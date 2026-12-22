@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Python-3.9%2B-3776AB?style=flat-square" alt="Python 3.9+"> <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11-4B5563?style=flat-square" alt="Platform: Windows 10/11"> <img src="https://img.shields.io/badge/Version-1.1.0-F59E0B?style=flat-square" alt="Version 1.1.0"> <a href="./LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-22C55E?style=flat-square" alt="License: GPL-3.0"></a>
+  <img src="https://img.shields.io/badge/Python-3.9%2B-3776AB?style=flat-square" alt="Python 3.9+"> <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11-4B5563?style=flat-square" alt="Platform: Windows 10/11"> <img src="https://img.shields.io/badge/Version-1.1.1-F59E0B?style=flat-square" alt="Version 1.1.1"> <a href="./LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-22C55E?style=flat-square" alt="License: GPL-3.0"></a>
 </p>
 
 PDF2CAD converts printed or exported vector PDFs into editable DXF files while reconstructing dimensions, engineering symbols, tables, and geometric contours. Scanned PDFs and image files are NOT supported — the input must contain vector content. The wxPython desktop interface (`pdf2cad.ui`) is decoupled from the conversion engine (`pdf2cad.core` and `pdf2cad.ocr`), allowing standalone library usage, CLI batch processing, and single-command Windows executable packaging.
@@ -43,6 +43,18 @@ PDF2CAD converts printed or exported vector PDFs into editable DXF files while r
 | Built-in OCR with SHX topology | Decodes pure digits and single-stroke engineering glyphs via built-in geometric topology; complex glyphs fall back to the bundled offline RapidOCR — no configuration needed. |
 | Standard layers & review marking | Entities are grouped into four standard layers (text / dimension / contour / frame, zh / en / bilingual naming); unrecognized text is emitted red with `?` placeholders for manual review. |
 | Bilingual desktop GUI and CLI | Ships a drag-and-drop wxPython GUI (Simplified Chinese default / English, saved in `~/.pdf2cad/gui.json`) alongside a scriptable CLI and Python API. |
+
+## Core Strengths: Dimensions, Text and Hatch
+
+PDF2CAD's key differentiator is rebuilding the three most important engineering drawing primitives — **dimensions, text and hatch fills** — instead of merely exploding a PDF into loose line segments:
+
+| Primitive | Conversion result | Compared with ordinary PDF-to-DXF |
+|---|---|---|
+| Dimensions | Rebuilt as native CAD `DIMENSION` entities (linear, aligned, diameter, angular, etc.) whose text remains editable; 1:1 millimetre scale is calibrated automatically from dimension values | Loose dimension lines, arrowheads and numbers with no editable dimension object |
+| Text | Embedded PDF text is extracted as editable `TEXT`; SHX single-stroke shape text (title blocks and drawing area, horizontal and vertical) is restored to `TEXT` via stroke-topology decoding with bundled offline RapidOCR fallback; GBK + `txt.shx`/`gbcbig.shx` prevent mojibake, unrecognized glyphs are marked red with `?` | Text becomes meaningless polylines or loses Chinese characters |
+| Hatch | Parallel hatch-line bundles, concrete aggregate polygons and `SOLID` fills are spatially clustered into `HATCH_REGION_k` blocks, so one click on any hatch line selects, moves or deletes the whole filled region | Hatch lines scatter into hundreds of independent line segments that are hard to select and maintain |
+
+> Note: these capabilities target printed (vector) PDFs; scanned PDFs and images are out of scope. Complex overlapping or arbitrarily rotated SHX glyphs are still limited by offline OCR accuracy, and failed recognitions keep their original vector strokes instead of losing geometry.
 
 ## Architecture
 
@@ -197,7 +209,7 @@ python -m venv .venv-build
 .venv-build\Scripts\python packaging\build_exe.py
 ```
 
-This produces a standalone onedir bundle at `dist/PDF2CAD/PDF2CAD.exe` (around 255 MB including OCR models) that runs without Python installed. `build_exe.py` also supports `--check` (environment check only) and `--clean-only`.
+This produces a standalone onedir bundle at `dist/PDF2CAD/PDF2CAD.exe` (around 157 MB including OCR models) that runs without Python installed. `build_exe.py` also supports `--check` (environment check only) and `--clean-only`.
 
 ### Development Checks
 

@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Python-3.9%2B-3776AB?style=flat-square" alt="Python 3.9+"> <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11-4B5563?style=flat-square" alt="Platform: Windows 10/11"> <img src="https://img.shields.io/badge/Version-1.1.0-F59E0B?style=flat-square" alt="Version 1.1.0"> <a href="./LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-22C55E?style=flat-square" alt="License: GPL-3.0"></a>
+  <img src="https://img.shields.io/badge/Python-3.9%2B-3776AB?style=flat-square" alt="Python 3.9+"> <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11-4B5563?style=flat-square" alt="Platform: Windows 10/11"> <img src="https://img.shields.io/badge/Version-1.1.1-F59E0B?style=flat-square" alt="Version 1.1.1"> <a href="./LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-22C55E?style=flat-square" alt="License: GPL-3.0"></a>
 </p>
 
 PDF2CAD 可将打印或导出的矢量 PDF 转换为可编辑的标准 DXF 文件，自动还原尺寸标注、工程符号、表格与几何轮廓。不支持扫描版 PDF 与图片输入——输入必须含矢量内容。项目将 wxPython 桌面界面（`pdf2cad.ui`）与转换引擎（`pdf2cad.core`、`pdf2cad.ocr`）彻底解耦，既可作为独立 Python 库与命令行工具使用，也支持一键打包为 Windows 独立可执行程序。
@@ -43,6 +43,18 @@ PDF2CAD 可将打印或导出的矢量 PDF 转换为可编辑的标准 DXF 文�
 | 内置 OCR 与 SHX 拓扑解析 | 纯数字与单线工程字形优先走内置几何拓扑引擎解析，复杂字形兜底走内置离线 RapidOCR，完全无需配置。 |
 | 标准图层与人工校色 | 图元自动归入四个标准图层（文字/标注/轮廓/图框，支持中/英/双语命名）；识别不出的文字以红色 `?` 占位输出，便于人工校正。 |
 | 双语桌面界面与命令行 | 提供支持拖拽的 wxPython 极简界面（简体中文（默认）/ 英文，配置保存在 `~/.pdf2cad/gui.json`），同时提供命令行批量处理与 Python API。 |
+
+## 核心优势：尺寸、文字、填充
+
+PDF2CAD 的差异化能力集中在工程图纸最关键的三类图元——**尺寸标注、文字、填充**，而不是只把 PDF 拆成零散线段：
+
+| 关键图元 | 转换结果 | 对比普通 PDF 转 DXF |
+|---|---|---|
+| 尺寸标注 | 重建为 CAD 原生 `DIMENSION` 实体（线性、对齐、直径、角度等），标注文字可直接编辑；按尺寸数值自动标定 1:1 毫米比例 | 普通转换只保留尺寸线、箭头、数字的散线，无法作为标注编辑 |
+| 文字 | PDF 内嵌文本直接提取为可编辑 `TEXT`；SHX 单线形文字（含图签与图形区、横排与竖排）通过笔画拓扑识别 + 离线 RapidOCR 兜底还原为 `TEXT`；GBK + `txt.shx`/`gbcbig.shx` 防乱码，未识别字符以红色 `?` 标记 | 普通转换把文字拆成大量无意义折线，或丢失中文 |
+| 填充 | 平行剖面线束、混凝土骨料多边形与 `SOLID` 填充按空间邻近聚类为 `HATCH_REGION_k` 块，单击任一剖面线即可整体选中、移动或删除 | 剖面线散落为成百上千条独立线段，难以选择和维护 |
+
+> 说明：以上能力针对打印版（矢量）PDF；纯扫描件与图片不在支持范围内。复杂重叠或任意角度的 SHX 字形仍受离线 OCR 精度限制，识别失败会保留原始矢量线条，不会丢失几何信息。
 
 ## 架构设计
 
@@ -197,7 +209,7 @@ python -m venv .venv-build
 .venv-build\Scripts\python packaging\build_exe.py
 ```
 
-构建产物位于 `dist/PDF2CAD/PDF2CAD.exe`（单目录分发，含 OCR 模型约 255 MB），目标机无需安装 Python 即可双击运行。`build_exe.py` 同时支持 `--check`（仅环境体检）与 `--clean-only`（仅清理构建产物）。
+构建产物位于 `dist/PDF2CAD/PDF2CAD.exe`（单目录分发，含 OCR 模型约 157 MB），目标机无需安装 Python 即可双击运行。`build_exe.py` 同时支持 `--check`（仅环境体检）与 `--clean-only`（仅清理构建产物）。
 
 ### 开发检查
 

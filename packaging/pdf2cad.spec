@@ -56,6 +56,8 @@ excludes = [
     "torch", "torchvision", "torchaudio", "transformers", "tokenizers",
     "tensorflow", "tensorboard", "keras", "jax",
     "PyQt5", "PySide2", "PySide6", "gi",
+    # 光栅管线已移除：构建环境若残留 cv2 / PIL 一并排除，防止被间接拉入
+    "cv2", "PIL",
     "matplotlib", "scipy", "sklearn", "pandas", "sympy", "mpmath",
     "notebook", "IPython", "jupyter", "pytest",
     "unittest", "pydoc_data",

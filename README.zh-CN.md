@@ -1,28 +1,20 @@
 <h1 align="center">PDF2CAD</h1>
 
-<p align="center">将打印版（矢量）PDF 工程图纸转换为可编辑 CAD (DXF)，自动重建原生尺寸标注、符号块并支持 GBK/SHX 国标字库。仅支持打印版 PDF，不支持扫描版与图片。</p>
+<p align="center">Convert printed (vector) PDF engineering drawings into editable CAD (DXF) with native dimensions, symbol blocks, and GBK/SHX font support. Printed PDFs only — no scanned or image input.</p>
 
 <p align="center">
-  <a href="./README.md">English</a> | <a href="./README.zh-CN.md">简体中文</a>
+  <b>English</b> | <a href="./README.md">简体中文</a>
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Python-3.9%2B-3776AB?style=flat-square" alt="Python 3.9+"> <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11-4B5563?style=flat-square" alt="Platform: Windows 10/11"> <img src="https://img.shields.io/badge/Version-1.1.0-F59E0B?style=flat-square" alt="Version 1.1.0"> <a href="./LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-22C55E?style=flat-square" alt="License: GPL-3.0"></a>
 </p>
 
-PDF2CAD 可将打印或导出的矢量 PDF 转换为可编辑的标准 DXF 文件，自动还原尺寸标注、工程符号、表格与几何轮廓。不支持扫描版 PDF 与图片输入——输入必须含矢量内容。项目将 wxPython 桌面界面（`pdf2cad.ui`）与转换引擎（`pdf2cad.core`、`pdf2cad.ocr`）彻底解耦，既可作为独立 Python 库与命令行工具使用，也支持一键打包为 Windows 独立可执行程序。
+PDF2CAD converts printed or exported vector PDFs into editable DXF files while reconstructing dimensions, engineering symbols, tables, and geometric contours. Scanned PDFs and image files are NOT supported — the input must contain vector content. The wxPython desktop interface (`pdf2cad.ui`) is decoupled from the conversion engine (`pdf2cad.core` and `pdf2cad.ocr`), allowing standalone library usage, CLI batch processing, and single-command Windows executable packaging.
 
-## 界面截图
+## Screenshots
 
 <table>
-  <tr>
-    <td><img src="docs/gui_main_zh.png" alt="主界面（简体中文）" width="420"></td>
-    <td><img src="docs/gui_settings_zh.png" alt="转换参数设置（简体中文）" width="420"></td>
-  </tr>
-  <tr>
-    <td align="center">主界面（简体中文）</td>
-    <td align="center">转换参数设置（简体中文）</td>
-  </tr>
   <tr>
     <td><img src="docs/gui_main_en.png" alt="Main window (English)" width="420"></td>
     <td><img src="docs/gui_settings_en.png" alt="Conversion settings (English)" width="420"></td>
@@ -31,119 +23,127 @@ PDF2CAD 可将打印或导出的矢量 PDF 转换为可编辑的标准 DXF 文�
     <td align="center">Main window (English)</td>
     <td align="center">Conversion settings (English)</td>
   </tr>
+  <tr>
+    <td><img src="docs/gui_main_zh.png" alt="Main window (Chinese)" width="420"></td>
+    <td><img src="docs/gui_settings_zh.png" alt="Conversion settings (Chinese)" width="420"></td>
+  </tr>
+  <tr>
+    <td align="center">主界面（简体中文）</td>
+    <td align="center">转换参数设置（简体中文）</td>
+  </tr>
 </table>
 
-## 核心亮点
+## Highlights
 
-| 核心能力 | 实际价值 |
+| Highlight | Why it matters |
 |---|---|
-| 中文与工程符号防乱码 | 采用 GBK（`ANSI_936`）编码并绑定 `txt.shx` / `gbcbig.shx` 国标双字库，GB2312 范围外字符自动转义为 `\U+XXXX`。 |
-| 原生标注与工程符号重建 | 重建线性、对齐、直径、角度 `DIMENSION` 实体，以及焊缝、引出、坡度、标高、粗糙度、形位公差框 (FCF)、基准、工程表格、标题栏与 `HATCH_REGION` 剖面填充。 |
-| 高精度几何拟合与块复用 | 拟合真圆、圆弧、倒圆角与相贯线，基于 SVD 点云重建中心线与圆弧，并对重复符号块归一化后以 `INSERT` 实例化复用。 |
-| 内置 OCR 与 SHX 拓扑解析 | 纯数字与单线工程字形优先走内置几何拓扑引擎解析，复杂字形兜底走内置离线 RapidOCR，完全无需配置。 |
-| 标准图层与人工校色 | 图元自动归入四个标准图层（文字/标注/轮廓/图框，支持中/英/双语命名）；识别不出的文字以红色 `?` 占位输出，便于人工校正。 |
-| 双语桌面界面与命令行 | 提供支持拖拽的 wxPython 极简界面（简体中文（默认）/ 英文，配置保存在 `~/.pdf2cad/gui.json`），同时提供命令行批量处理与 Python API。 |
+| Zero-garbage Chinese and symbol encoding | Writes GBK (`ANSI_936`) bound to `txt.shx` and `gbcbig.shx` fonts, escaping characters outside GB2312 as `\U+XXXX`. |
+| Native CAD dimensions and blocks | Reconstructs `DIMENSION` entities (linear, aligned, diameter, angular), weld/leader/slope/elevation/roughness/FCF/datum symbols, engineering tables, title blocks, and `HATCH_REGION` areas. |
+| High-accuracy geometry and block reuse | Fits true circles, arcs, fillets, and intersection curves; reconstructs centerlines and arcs via SVD; deduplicates repeated symbol blocks with `INSERT` references. |
+| Built-in OCR with SHX topology | Decodes pure digits and single-stroke engineering glyphs via built-in geometric topology; complex glyphs fall back to the bundled offline RapidOCR — no configuration needed. |
+| Standard layers & review marking | Entities are grouped into four standard layers (text / dimension / contour / frame, zh / en / bilingual naming); unrecognized text is emitted red with `?` placeholders for manual review. |
+| Bilingual desktop GUI and CLI | Ships a drag-and-drop wxPython GUI (Simplified Chinese default / English, saved in `~/.pdf2cad/gui.json`) alongside a scriptable CLI and Python API. |
 
-## 架构设计
+## Architecture
 
-入口层（`pdf2cad.cli` 与 `pdf2cad.ui`）仅通过 `core.converter.convert_any_to_dxf` 调用转换引擎。`core/` 与 `ocr/` 不导入 `wx`，可在无界面环境中独立运行或替换为其他 GUI 框架。
+The entry layer (`pdf2cad.cli` and `pdf2cad.ui`) invokes the conversion engine exclusively through `core.converter.convert_any_to_dxf`. `core/` and `ocr/` do not import `wx`, so the GUI can be replaced or omitted in headless environments.
 
 ```text
 ┌─────────────────┐    ┌───────────────────┐    ┌───────────────────────┐    ┌─────────────────┐
 │   Entry Layer   │    │  Dispatch Engine  │    │  Conversion Pipeline  │    │   DXF Output    │
-│                 │    │                   │    │    （仅打印版 PDF）    │    │                 │
+│                 │    │                   │    │  (printed PDFs only)  │    │                 │
 │ pdf2cad.cli     │───▶│ core.converter    │───▶│ core.vector_pdf       │───▶│ core.dxf_writer │
 │ pdf2cad.ui (wx) │    │ convert_any_to_dxf│    │ (geometry, contour,   │    │ + core.encoding │
 │ via convert_api │    │                   │    │  annotations, blocks) │    │ GBK + SHX fonts │
 └─────────────────┘    └───────────────────┘    └───────────────────────┘    └─────────────────┘
                                                             ▲
-                                                            │ SHX 拓扑解析（RapidOCR 兜底）
+                                                            │ SHX topology (+ RapidOCR fallback)
                                                 ┌─────────────────────────┐
                                                 │ ocr.recognizer          │
                                                 └─────────────────────────┘
 ```
 
-核心目录说明：
+Key package directories:
 
-- `pdf2cad/core/`：转换引擎（`config.py`、`encoding.py`、`geometry.py`、`text_extract.py`、`annotations.py`、`contour.py`、`blocks.py`、`vector_pdf.py`、`dxf_writer.py`、`converter.py`）。
-- `pdf2cad/ocr/`：`recognizer.py`（`UniversalTextRecognizer`，内置 RapidOCR 与 SHX 拓扑解析；如需接入其他 OCR 引擎，开发者直接修改本模块扩展识别链路）。
-- `pdf2cad/ui/`：wxPython 界面层（`app.py`、`helpers.py`、`convert_api.py`）。
-- `packaging/`：PyInstaller 打包脚本（`build_exe.py`）、配置（`pdf2cad.spec`）与运行期钩子（`runtime_hook.py`）。
+- `pdf2cad/core/`: Conversion engine (`config.py`, `encoding.py`, `geometry.py`, `text_extract.py`, `annotations.py`, `contour.py`, `blocks.py`, `vector_pdf.py`, `dxf_writer.py`, `converter.py`).
+- `pdf2cad/ocr/`: `recognizer.py` (`UniversalTextRecognizer` with bundled RapidOCR and SHX topology; to integrate other OCR engines, developers extend the recognition chain in this module directly).
+- `pdf2cad/ui/`: wxPython GUI (`app.py`, `helpers.py`, `convert_api.py`).
+- `packaging/`: PyInstaller build script (`build_exe.py`), spec (`pdf2cad.spec`), and runtime hook (`runtime_hook.py`).
 
-## 快速安装
+## Quick Install
 
-从源码安装运行依赖：
+Install runtime dependencies from source:
 
 ```bash
 pip install -r requirements.txt
 ```
 
-可选依赖：
+Optional extras:
 
 ```bash
-# 可选：可编辑安装并附带开发依赖（pyinstaller、pyflakes）
+# Optional: editable package install with dev tools (pyinstaller, pyflakes)
 pip install -e ".[dev]"
 ```
 
-**环境要求：**
+**Prerequisites:**
 
-- Python 3.9 及以上版本。
-- wxPython 桌面界面与 Windows exe 打包在 Windows 10/11 上验证（`win32` 平台自动安装 `wxPython`）；转换引擎（`pdf2cad.core` 与 `pdf2cad.ocr`）本身跨平台。
+- Python 3.9 or higher.
+- Windows 10/11 for the wxPython GUI and PyInstaller executable build (`wxPython` is installed automatically on `win32`). The conversion engine (`pdf2cad.core` and `pdf2cad.ocr`) is cross-platform.
 
-## 快速开始
+## Quick Start
 
-不带参数直接启动桌面图形界面：
+Launch the desktop GUI (no arguments):
 
 ```bash
 python -m pdf2cad
 ```
 
-将打印版 PDF（或整个文件夹）拖入文件列表，点击 **开始转换** 即可。生成的 DXF 文件默认保存在原图同目录下并附加统一批次时间戳后缀（`drawing_YYYYMMDD_HHMMSS.dxf`），转换进度与统计信息显示在下方日志区。
+Drag and drop printed PDF files (or folders) into the file list and click **Start**. Converted DXF files are written next to the source drawings with a shared batch timestamp suffix (`drawing_YYYYMMDD_HHMMSS.dxf`), and progress is printed in the log pane.
 
-也可以直接通过命令行转换单个图纸：
+Or convert a single drawing directly from the command line:
 
 ```bash
 python -m pdf2cad drawing.pdf -o out.dxf
 ```
 
-命令执行后会写出 `out.dxf`，并在终端输出包含图元统计信息的 JSON 摘要。
+The command writes `out.dxf` and prints a JSON summary of reconstructed entities and conversion statistics.
 
-## 命令与 CLI 参数
+## Commands and CLI Options
 
-通过 `pip install -e .` 安装后，除 `python -m pdf2cad` 外，还可直接使用 `pdf2cad` 与 `pdf2cad-gui` 命令入口。
+If installed as a package (`pip install -e .`), the `pdf2cad` and `pdf2cad-gui` console entry points are also available in addition to `python -m pdf2cad`.
 
 ```bash
-# 单文件转换（显式指定输出路径）
+# Single file with explicit output path
 python -m pdf2cad drawing.pdf -o out.dxf
 
-# 目录批量转换（自动附加同一批次 YYYYMMDD_HHMMSS 时间戳后缀）
+# Batch conversion for a directory (appends a shared YYYYMMDD_HHMMSS timestamp suffix)
 python -m pdf2cad drawing_dir -o out_dir
 
-# 输出 DXF R2000 LWPOLYLINE 轻量多段线以减小文件体积
+# Modern DXF R2000 LWPOLYLINE output for smaller files
 python -m pdf2cad drawing.pdf -o out.dxf --lwpolyline
 
-# 保留 PDF 原始图层名（默认按 文字/标注/轮廓/图框 标准图层输出）
+# Keep the original PDF layer names instead of the four standard layers
 python -m pdf2cad drawing.pdf -o out.dxf --keep-layers
 
-# 标准图层使用英文命名（或双语）
+# Standard layers named in English (or bilingual)
 python -m pdf2cad drawing.pdf -o out.dxf --layer-naming en
 
 ```
 
-| 参数 | 默认值 | 说明 |
+| Flag | Default | Description |
 |---|---|---|
-| `input` | *(无)* | 输入打印版 PDF 路径或目录；不提供时启动图形界面。 |
-| `-o`, `--output` | *(无)* | 输出 `.dxf` 文件路径（单文件）或输出目录（批量）。 |
-| `--scale` | `None` | 手动指定比例（毫米/磅）；留空时依据尺寸标注自动 1:1 标定。 |
-| `--lwpolyline` | `False` | 使用 DXF R2000（`AC1015`）`LWPOLYLINE` 替代 `POLYLINE`，显著减小输出体积。 |
-| `--keep-layers` | `False` | 保留 PDF 原始图层名；默认将图元归入文字/标注/轮廓/图框四个标准图层。 |
-| `--layer-naming` | `zh` | 标准图层命名：`zh` 中文 / `en` 英文 / `bilingual` 双语。 |
-| `--gui` | `False` | 强制启动 wxPython 图形界面。 |
-| `-v`, `--version` | — | 输出版本号与版权信息。 |
+| `input` | *(none)* | Input printed-PDF path(s) or folder(s). Launching with no input starts the GUI. |
+| `-o`, `--output` | *(none)* | Output `.dxf` file path (single file) or output directory (batch). |
+| `--scale` | `None` | Manual scale factor in mm/pt. Omit for automatic 1:1 calibration from dimensions. |
+| `--lwpolyline` | `False` | Emit DXF R2000 (`AC1015`) `LWPOLYLINE` entities instead of `POLYLINE` to reduce file size. |
+| `--keep-layers` | `False` | Keep the original PDF layer names; by default entities are grouped into four standard layers (text / dimension / contour / frame). |
+| `--layer-naming` | `zh` | Naming of the standard layers: `zh` (Chinese), `en` (English), or `bilingual`. |
+| `--gui` | `False` | Force launching the wxPython GUI. |
+| `-v`, `--version` | — | Print version and copyright information. |
 
-### 输出命名规则
+### Output Naming
 
-在图形界面和命令行批量模式下，同一次转换的所有输出共用同一个时间戳后缀（`<原文件名>_YYYYMMDD_HHMMSS.dxf`），默认写入各自原图所在目录（或在指定 `-o` 目录时写入该目录），避免重复转换互相覆盖。
+In GUI and batch CLI modes, all files converted in one run share a single timestamp suffix (`<name>_YYYYMMDD_HHMMSS.dxf`), written next to each source file (or inside `-o` when an output directory is specified) so repeated runs do not overwrite earlier outputs.
 
 ## Python API
 
@@ -155,41 +155,41 @@ stats = pdf2cad.convert_any_to_dxf("drawing.pdf", "out.dxf", config=cfg)
 print(stats)
 ```
 
-`pdf2cad` 导出的公开接口：
+Public entry points exported by `pdf2cad`:
 
-- `EngineConfig`：配置数据类，包含 `standard_layers`、`layer_naming`、`user_scale`、`use_lwpolyline` 与 `output_dir`。
-- `convert_any_to_dxf(input_path, output_dxf_path, config=None)`：仅接受 `.pdf` 输入（打印版矢量 PDF）；其他扩展名抛出明确错误。
-- `convert_pdf_to_dxf(pdf_path, out_dxf_path, config=None)`：矢量 PDF 转换入口。页面无矢量内容（扫描版）时抛出错误。
+- `EngineConfig`: Dataclass for `standard_layers`, `layer_naming`, `user_scale`, `use_lwpolyline`, and `output_dir`.
+- `convert_any_to_dxf(input_path, output_dxf_path, config=None)`: Only accepts `.pdf` inputs (printed vector PDFs); other extensions raise a clear error.
+- `convert_pdf_to_dxf(pdf_path, out_dxf_path, config=None)`: Vector PDF pipeline. Raises an error when a page contains no vector content (scanned PDF).
 
-## 配置与打包
+## Configuration and Packaging
 
-### 内置文字识别
+### Built-in Text Recognition
 
-内置 RapidOCR（ONNX Runtime，完全离线），PP-OCRv4 模型随包分发，无需任何配置。纯数字与工程单线字形优先由内置几何拓扑解析器直接识别，无需调用 OCR 模型。如需接入其他 OCR 引擎，开发者直接修改 `pdf2cad/ocr/recognizer.py` 扩展识别链路。
+Bundled RapidOCR (ONNX Runtime, fully offline) with PP-OCRv4 models shipped with the package — no configuration needed. Pure digits and single-stroke engineering glyphs are decoded first by the built-in geometric topology parser without invoking an OCR model. To integrate other OCR engines, developers extend the recognition chain in `pdf2cad/ocr/recognizer.py` directly.
 
-### 标准图层与人工校正
+### Standard Layers and Review Marking
 
-默认（`standard_layers=True`）将全部图元归入四个标准图层，命名可选（`layer_naming`：`zh` / `en` / `bilingual`）：
+By default (`standard_layers=True`) all entities are re-grouped into four standard layers, with configurable naming (`layer_naming`: `zh` / `en` / `bilingual`):
 
-| 图层（中文） | 图层（英文） | 颜色 | 内容 |
+| Layer (zh) | Layer (en) | Color | Contents |
 |---|---|---|---|
-| 文字 | TEXT | 绿 | 独立文字、表格文字 |
-| 标注 | DIM | 黄 | 尺寸标注、引线、形位公差 |
-| 轮廓 | CONTOUR | 白 | 零件轮廓、直线、圆、圆弧、填充 |
-| 图框 | FRAME | 白 | 标题栏与图幅边框 |
+| 文字 | TEXT | green | standalone text, table text |
+| 标注 | DIM | yellow | dimensions, leaders, tolerance frames |
+| 轮廓 | CONTOUR | white | part outlines, lines, circles, arcs, hatches |
+| 图框 | FRAME | white | title block and sheet border |
 
-设 `standard_layers=False`（CLI `--keep-layers`）可保留 PDF 原始图层名。识别失败（拓扑解码含未识别字形且 OCR 无结果）的文字以**红色（ACI 1）**写入，未识别字形以 `?` 占位——在 CAD 中按颜色筛选即可定位并人工校正；转换统计 JSON 中以 `unrecognized_texts` 字段给出数量。
+Set `standard_layers=False` (CLI `--keep-layers`) to keep the original PDF layer names. Text that fails recognition is written in **red (ACI 1)** with `?` placeholders for undecoded glyphs — filter by color in CAD to locate and correct them manually; the conversion stats JSON reports the count as `unrecognized_texts`.
 
-### 环境变量与界面配置
+### Environment Variables and GUI Settings
 
-- `STANDARD_LAYERS`：设为 `0` 时默认关闭标准图层分组。
-- `LAYER_NAMING`：标准图层命名默认值（`zh` / `en` / `bilingual`）。
+- `STANDARD_LAYERS`: Set to `0` to disable standard-layer grouping by default.
+- `LAYER_NAMING`: Default standard-layer naming (`zh` / `en` / `bilingual`).
 
-- `DXF_LWPOLYLINE`：设为 `1`、`true` 或 `yes` 时默认启用 `LWPOLYLINE` 输出。
-- `PDF2CAD_SMOKE_PDF`：可选，指定 `packaging/build_exe.py` 打包后进行端到端冒烟测试的示例图纸路径。
-- `~/.pdf2cad/gui.json`：记录图形界面偏好，包括界面语言（`Language` 菜单，默认简体中文）。
+- `DXF_LWPOLYLINE`: Set to `1`, `true`, or `yes` to enable `LWPOLYLINE` output by default.
+- `PDF2CAD_SMOKE_PDF`: Optional path to a sample drawing used by `packaging/build_exe.py` for end-to-end smoke testing.
+- `~/.pdf2cad/gui.json`: Stores GUI preferences such as the selected interface language (`Language` menu, Simplified Chinese by default).
 
-### 打包 Windows 可执行程序
+### Building the Windows Executable
 
 ```bash
 python -m venv .venv-build
@@ -197,23 +197,23 @@ python -m venv .venv-build
 .venv-build\Scripts\python packaging\build_exe.py
 ```
 
-构建产物位于 `dist/PDF2CAD/PDF2CAD.exe`（单目录分发，含 OCR 模型约 255 MB），目标机无需安装 Python 即可双击运行。`build_exe.py` 同时支持 `--check`（仅环境体检）与 `--clean-only`（仅清理构建产物）。
+This produces a standalone onedir bundle at `dist/PDF2CAD/PDF2CAD.exe` (around 255 MB including OCR models) that runs without Python installed. `build_exe.py` also supports `--check` (environment check only) and `--clean-only`.
 
-### 开发检查
+### Development Checks
 
 ```bash
 python -m pyflakes pdf2cad app.py
 python -m pdf2cad --version
 ```
 
-## 社区与支持
+## Community & Support
 
-- 源码仓库与问题反馈：[zly258/PDF2CAD](https://github.com/zly258/PDF2CAD)
-- 作者：[zly258](https://github.com/zly258)
-- 赞助支持：[爱发电 (Afdian)](https://ifdian.net/order/create?user_id=3db8e630e6dc11f1b37452540025c377)
+- Source repository and issue tracker: [zly258/PDF2CAD](https://github.com/zly258/PDF2CAD)
+- Author: [zly258](https://github.com/zly258)
+- Sponsor: [爱发电 (Afdian)](https://ifdian.net/order/create?user_id=3db8e630e6dc11f1b37452540025c377)
 
-## 许可证
+## License
 
-本项目基于 [GNU General Public License v3.0 (GPL-3.0)](./LICENSE) 开源发布。
+This project is licensed under the [GNU General Public License v3.0 (GPL-3.0)](./LICENSE).
 
 Copyright (C) 2026 zhangly1403 <zhangly1403@gmail.com>

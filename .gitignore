@@ -27,3 +27,7 @@ error.log
 Thumbs.db
 Desktop.ini
 .DS_Store
+
+# 工具工作目录（. 开头的目录一律忽略）
+.zcode/
+.

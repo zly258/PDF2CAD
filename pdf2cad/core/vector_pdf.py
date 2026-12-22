@@ -36,6 +36,33 @@ from .config import EngineConfig
 from ..version import __version__, __copyright__
 
 
+# 预编译内容流解析正则，消除数十万次动态正则查找开销
+_RE_NORM_1 = re.compile(
+    r'(?<!\S)(m|l|re|c|v|y|h|S|s|f|F|f\*|B|B\*|b|b\*|n|q|Q|cm|BT|ET|Tm|RG|rg|Do)\s+(?=[-\d\[/qQBT])'
+)
+_RE_NORM_2 = re.compile(r'\s+(S|s|f|F|f\*|B|B\*|b|b\*)\s*$', flags=re.MULTILINE)
+_RE_OC = re.compile(r'/OC\s+(/oc\d+)\s+BDC')
+_RE_DASH = re.compile(r'^\[([^\]]*)\]\s*[\d.\-]+\s+d$')
+_RE_NUM = re.compile(r'^-?[\d.]+$')
+_RE_TF = re.compile(r'/F\d+\s+([\d.]+)\s+Tf')
+
+_PAINT_OPS = frozenset(('S', 's', 'f', 'F', 'f*', 'b', 'b*', 'B', 'B*'))
+_FILL_OPS = frozenset(('f', 'F', 'f*', 'b', 'B', 'b*', 'B*'))
+_CLOSE_PAINT_OPS = frozenset(('s', 'b', 'b*', 'f', 'F', 'f*'))
+_CURVE_END_OPS = frozenset(('S', 's', 'f', 'F', 'b', 'B'))
+
+
+def _collect_block_sub_layers(sym_blocks_out):
+    out = []
+    for sb in sym_blocks_out:
+        out.append(sb["layer"])
+        for key in ("polylines", "lines", "solids", "circles", "arcs", "texts"):
+            for item in sb.get(key, []):
+                if item:
+                    out.append(item[0])
+    return out
+
+
 def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: EngineConfig, plumber_doc=None):
     page = reader.pages[page_index]
     rotate = int(page.get('/Rotate') or 0) % 360
@@ -101,6 +128,7 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
     fill_rgb = (1.0, 1.0, 1.0)
     dash_ltype = "CONTINUOUS"
     in_bt = False
+    has_bt_block = False
     last_tf_size = 12.0
     last_tm_info = (0.0, 0.0, 0.0, 12.0)
 
@@ -124,23 +152,13 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
 
     def normalize_pdf_stream(s_text):
         # 将同一行内连续排列的多个 PDF 算子拆分为独立行，兼容紧凑型 PDF 生成器
-        s_norm = re.sub(
-            r'(?<!\S)(m|l|re|c|v|y|h|S|s|f|F|f\*|B|B\*|b|b\*|n|q|Q|cm|BT|ET|Tm|RG|rg|Do)\s+(?=[-\d\[/qQBT])',
-            r'\1\n',
-            s_text
-        )
-        # 紧凑型 PDF（pymupdf 等）会把颜色算子与描边算子并置一行（如 "0 0 0 RG S"）：
-        # 把行尾的描边算子拆到独立行，否则 S 永远不会被 op_token 命中，路径无法落盘
-        s_norm = re.sub(
-            r'\s+(S|s|f|F|f\*|B|B\*|b|b\*)\s*$',
-            r'\n\1',
-            s_norm,
-            flags=re.MULTILINE,
-        )
+        s_norm = _RE_NORM_1.sub(r'\1\n', s_text)
+        # 紧凑型 PDF（pymupdf 等）会把颜色算子与描边算子并置一行（如 "0 0 0 RG S"）
+        s_norm = _RE_NORM_2.sub(r'\n\1', s_norm)
         return s_norm.splitlines()
 
     def parse_stream_lines(stream_text):
-        nonlocal ctm, current_layer, stroke_rgb, fill_rgb, dash_ltype, in_bt, last_tf_size, last_tm_info
+        nonlocal ctm, current_layer, stroke_rgb, fill_rgb, dash_ltype, in_bt, has_bt_block, last_tf_size, last_tm_info
         nonlocal curr_subpath, curr_has_bezier, subpaths
 
         for raw_line in normalize_pdf_stream(stream_text):
@@ -148,21 +166,29 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
             if not line:
                 continue
 
-            op_token = line.split()[0] if line else ''
-            if not in_bt and op_token in ('S', 's', 'f', 'F', 'f*', 'b', 'b*', 'B', 'B*'):
+            parts = line.split()
+            n_parts = len(parts)
+            op_first = parts[0]
+            op_last = parts[-1]
+
+            if not in_bt and op_first in _PAINT_OPS:
                 if len(curr_subpath) >= 2:
-                    subpaths.append((curr_subpath, op_token in ('s', 'b', 'b*', 'f', 'F', 'f*'), curr_has_bezier))
+                    subpaths.append((curr_subpath, op_first in _CLOSE_PAINT_OPS, curr_has_bezier))
                 curr_subpath = []
                 curr_has_bezier = False
 
-                aci = rgb_to_aci(stroke_rgb if op_token in ('S', 's') else fill_rgb)
+                aci = rgb_to_aci(stroke_rgb if op_first in ('S', 's') else fill_rgb)
                 eff_lay = effective_layer()
-                if op_token in ('f', 'F', 'f*', 'b', 'B', 'b*', 'B*'):
+                if op_first in _FILL_OPS:
                     subpaths = merge_split_arrow_subpaths(subpaths)
 
                 for sp_pts, is_closed, has_bez in subpaths:
-                    if op_token in ('f', 'F', 'f*', 'b', 'b*', 'B', 'B*') and 3 <= len(sp_pts) <= 5:
-                        u_pts = sp_pts[:-1] if (len(sp_pts) > 3 and math.hypot(sp_pts[0][0] - sp_pts[-1][0], sp_pts[0][1] - sp_pts[-1][1]) < 1e-4) else sp_pts
+                    if op_first in _FILL_OPS and 3 <= len(sp_pts) <= 5:
+                        u_pts = (
+                            sp_pts[:-1]
+                            if (len(sp_pts) > 3 and math.hypot(sp_pts[0][0] - sp_pts[-1][0], sp_pts[0][1] - sp_pts[-1][1]) < 1e-4)
+                            else sp_pts
+                        )
                         if 3 <= len(u_pts) <= 4:
                             solids_pt.append((eff_lay, aci, u_pts, len(all_strokes_pt)))
                             continue
@@ -174,170 +200,197 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
                         'has_bezier': has_bez,
                     })
                 subpaths = []
-                m_oc = re.search(r'/OC\s+(/oc\d+)\s+BDC', line)
-                if m_oc:
-                    current_layer = oc_map.get(m_oc.group(1), "0")
+                if '/OC' in line and 'BDC' in line:
+                    m_oc = _RE_OC.search(line)
+                    if m_oc:
+                        current_layer = oc_map.get(m_oc.group(1), "0")
                 continue
 
-            m_oc = re.search(r'/OC\s+(/oc\d+)\s+BDC', line)
-            if m_oc:
-                current_layer = oc_map.get(m_oc.group(1), "0")
+            if '/OC' in line and 'BDC' in line:
+                m_oc = _RE_OC.search(line)
+                if m_oc:
+                    current_layer = oc_map.get(m_oc.group(1), "0")
 
-            m_do = re.match(r'^(/[^\s]+)\s+Do$', line)
-            if m_do and m_do.group(1) in form_xobjects:
-                fmat, fdata = form_xobjects[m_do.group(1)]
+            if op_last == 'Do' and n_parts == 2 and op_first in form_xobjects:
+                fmat, fdata = form_xobjects[op_first]
                 saved_state = (ctm, stroke_rgb, fill_rgb, dash_ltype)
                 ctm = mat_mul(fmat, ctm)
                 parse_stream_lines(fdata)
                 ctm, stroke_rgb, fill_rgb, dash_ltype = saved_state
                 continue
 
-            m_dash = re.match(r'^\[([^\]]*)\]\s*[\d\.\-]+\s+d$', line)
-            if m_dash:
-                nums = [float(x) for x in m_dash.group(1).split() if re.match(r'^-?[\d\.]+$', x)]
-                if not nums or sum(nums) <= 1e-3:
-                    dash_ltype = "CONTINUOUS"
-                elif len(nums) >= 4:
-                    dash_ltype = "CENTER"
-                else:
-                    dash_ltype = "DASHED"
-                continue
+            if op_last == 'd' and line[0] == '[':
+                m_dash = _RE_DASH.match(line)
+                if m_dash:
+                    nums = [float(x) for x in m_dash.group(1).split() if _RE_NUM.match(x)]
+                    if not nums or sum(nums) <= 1e-3:
+                        dash_ltype = "CONTINUOUS"
+                    elif len(nums) >= 4:
+                        dash_ltype = "CENTER"
+                    else:
+                        dash_ltype = "DASHED"
+                    continue
 
-            m_tf = re.search(r'/F\d+\s+([\d\.]+)\s+Tf', line)
-            if m_tf:
-                last_tf_size = float(m_tf.group(1))
+            if 'Tf' in line:
+                m_tf = _RE_TF.search(line)
+                if m_tf:
+                    last_tf_size = float(m_tf.group(1))
 
-            m_tm = re.match(r'^(-?[\d\.]+)\s+(-?[\d\.]+)\s+(-?[\d\.]+)\s+(-?[\d\.]+)\s+(-?[\d\.]+)\s+(-?[\d\.]+)\s+Tm$', line)
-            if m_tm:
-                ta, tb, tc, td, te, tf_val = map(float, m_tm.groups())
-                ux, uy = transform_pt(te, tf_val)
-                bt_records.append((ux, uy, effective_layer(), len(all_strokes_pt)))
-                t_scale = math.hypot(ta, tb) * math.hypot(ctm[0], ctm[1])
-                ang = math.degrees(math.atan2(tb, ta))
-                if rotate == 270:
-                    ang = (ang + 90.0) % 360.0
-                if abs(ang) < 1.5 or abs(ang - 360.0) < 1.5:
-                    ang = 0.0
-                elif abs(ang - 90.0) < 1.5 or abs(ang - 270.0) < 1.5:
-                    ang = 90.0
-                last_tm_info = (ux, uy, ang, max(last_tf_size * t_scale, 4.0))
-                continue
+            if op_last == 'Tm' and n_parts == 7:
+                try:
+                    ta, tb, tc, td, te, tf_val = (float(parts[0]), float(parts[1]), float(parts[2]),
+                                                  float(parts[3]), float(parts[4]), float(parts[5]))
+                    ux, uy = transform_pt(te, tf_val)
+                    bt_records.append((ux, uy, effective_layer(), len(all_strokes_pt)))
+                    t_scale = math.hypot(ta, tb) * math.hypot(ctm[0], ctm[1])
+                    ang = math.degrees(math.atan2(tb, ta))
+                    if rotate == 270:
+                        ang = (ang + 90.0) % 360.0
+                    if abs(ang) < 1.5 or abs(ang - 360.0) < 1.5:
+                        ang = 0.0
+                    elif abs(ang - 90.0) < 1.5 or abs(ang - 270.0) < 1.5:
+                        ang = 90.0
+                    last_tm_info = (ux, uy, ang, max(last_tf_size * t_scale, 4.0))
+                    continue
+                except ValueError:
+                    pass
 
             if line == r'(\/) Tj':
                 escaped_slashes.append(last_tm_info)
                 continue
 
-            if line == 'BT' or line.startswith('BT '):
+            if op_first == 'BT':
                 in_bt = True
+                has_bt_block = True
                 continue
-            if line == 'ET' or line.startswith('ET '):
+            if op_first == 'ET':
                 in_bt = False
                 continue
             if in_bt:
                 continue
 
-            if line == 'q' or line.startswith('q '):
+            if op_first == 'q':
                 ctm_stack.append((ctm, stroke_rgb, fill_rgb, dash_ltype))
                 continue
-            if line == 'Q' or line.startswith('Q '):
+            if op_first == 'Q':
                 if ctm_stack:
                     ctm, stroke_rgb, fill_rgb, dash_ltype = ctm_stack.pop()
                 continue
 
-            m_cm = re.match(r'^(-?[\d\.]+)\s+(-?[\d\.]+)\s+(-?[\d\.]+)\s+(-?[\d\.]+)\s+(-?[\d\.]+)\s+(-?[\d\.]+)\s+cm$', line)
-            if m_cm:
-                new_m = tuple(map(float, m_cm.groups()))
-                ctm = mat_mul(new_m, ctm)
-                continue
+            if op_last == 'l' and n_parts == 3:
+                try:
+                    curr_subpath.append(transform_pt(float(parts[0]), float(parts[1])))
+                    continue
+                except ValueError:
+                    pass
+            elif op_last == 'h' and n_parts == 4 and parts[2] == 'l':
+                try:
+                    curr_subpath.append(transform_pt(float(parts[0]), float(parts[1])))
+                    if len(curr_subpath) >= 2:
+                        subpaths.append((curr_subpath, True, curr_has_bezier))
+                        curr_subpath = []
+                        curr_has_bezier = False
+                    continue
+                except ValueError:
+                    pass
 
-            m_rg = re.match(r'^([\d\.]+)\s+([\d\.]+)\s+([\d\.]+)\s+RG\s*$', line)
-            if m_rg:
-                stroke_rgb = tuple(map(float, m_rg.groups()))
-                continue
-            m_rg2 = re.match(r'^([\d\.]+)\s+([\d\.]+)\s+([\d\.]+)\s+rg\s*$', line)
-            if m_rg2:
-                fill_rgb = tuple(map(float, m_rg2.groups()))
-                continue
+            if op_last == 'm' and n_parts == 3:
+                try:
+                    if len(curr_subpath) >= 2:
+                        subpaths.append((curr_subpath, False, curr_has_bezier))
+                    curr_subpath = [transform_pt(float(parts[0]), float(parts[1]))]
+                    curr_has_bezier = False
+                    continue
+                except ValueError:
+                    pass
 
-            if 'W n' in line or 'W* n' in line or line == 'n':
+            if op_last == 'cm' and n_parts == 7:
+                try:
+                    new_m = (float(parts[0]), float(parts[1]), float(parts[2]),
+                             float(parts[3]), float(parts[4]), float(parts[5]))
+                    ctm = mat_mul(new_m, ctm)
+                    continue
+                except ValueError:
+                    pass
+
+            if op_last == 'RG' and n_parts == 4:
+                try:
+                    stroke_rgb = (float(parts[0]), float(parts[1]), float(parts[2]))
+                    continue
+                except ValueError:
+                    pass
+            if op_last == 'rg' and n_parts == 4:
+                try:
+                    fill_rgb = (float(parts[0]), float(parts[1]), float(parts[2]))
+                    continue
+                except ValueError:
+                    pass
+
+            if line == 'n' or 'W n' in line or 'W* n' in line:
                 curr_subpath = []
                 curr_has_bezier = False
                 subpaths = []
                 continue
 
-            m_re = re.match(r'^(-?[\d\.]+)\s+(-?[\d\.]+)\s+(-?[\d\.]+)\s+(-?[\d\.]+)\s+re$', line)
-            if m_re:
-                if len(curr_subpath) >= 2:
-                    subpaths.append((curr_subpath, False, curr_has_bezier))
-                    curr_subpath = []
-                    curr_has_bezier = False
-                rx, ry, rw, rh = map(float, m_re.groups())
-                r_pts = [
-                    transform_pt(rx, ry),
-                    transform_pt(rx + rw, ry),
-                    transform_pt(rx + rw, ry + rh),
-                    transform_pt(rx, ry + rh),
-                ]
-                subpaths.append((r_pts, True, False))
-                continue
+            if op_last == 're' and n_parts == 5:
+                try:
+                    if len(curr_subpath) >= 2:
+                        subpaths.append((curr_subpath, False, curr_has_bezier))
+                        curr_subpath = []
+                        curr_has_bezier = False
+                    rx, ry, rw, rh = float(parts[0]), float(parts[1]), float(parts[2]), float(parts[3])
+                    r_pts = [
+                        transform_pt(rx, ry),
+                        transform_pt(rx + rw, ry),
+                        transform_pt(rx + rw, ry + rh),
+                        transform_pt(rx, ry + rh),
+                    ]
+                    subpaths.append((r_pts, True, False))
+                    continue
+                except ValueError:
+                    pass
 
-            m_m = re.match(r'^(-?[\d\.]+)\s+(-?[\d\.]+)\s+m$', line)
-            if m_m:
-                if len(curr_subpath) >= 2:
-                    subpaths.append((curr_subpath, False, curr_has_bezier))
-                curr_subpath = [transform_pt(float(m_m.group(1)), float(m_m.group(2)))]
-                curr_has_bezier = False
-                continue
+            if curr_subpath and ((op_last == 'c' and n_parts == 7) or (n_parts == 8 and parts[6] == 'c' and op_last in _CURVE_END_OPS)):
+                try:
+                    p0 = curr_subpath[-1]
+                    p1 = transform_pt(float(parts[0]), float(parts[1]))
+                    p2 = transform_pt(float(parts[2]), float(parts[3]))
+                    p3 = transform_pt(float(parts[4]), float(parts[5]))
+                    curr_subpath.extend(cubic_bezier(p0, p1, p2, p3, steps=12)[1:])
+                    curr_has_bezier = True
+                    if n_parts == 8:
+                        op2 = op_last
+                        subpaths.append((curr_subpath, op2 in ('s', 'b', 'f', 'F'), curr_has_bezier))
+                        curr_subpath = []
+                        curr_has_bezier = False
+                        aci = rgb_to_aci(stroke_rgb if op2 in ('S', 's') else fill_rgb)
+                        eff_lay = effective_layer()
+                        for sp_pts, is_closed, has_bez in subpaths:
+                            all_strokes_pt.append({
+                                'layer': eff_lay,
+                                'aci': aci,
+                                'pts': sp_pts,
+                                'closed': is_closed,
+                                'has_bezier': has_bez,
+                            })
+                        subpaths = []
+                    continue
+                except ValueError:
+                    pass
 
-            m_l = re.match(r'^(-?[\d\.]+)\s+(-?[\d\.]+)\s+l(?:\s+(h))?$', line)
-            if m_l:
-                curr_subpath.append(transform_pt(float(m_l.group(1)), float(m_l.group(2))))
-                if m_l.group(3) == 'h' and len(curr_subpath) >= 2:
-                    subpaths.append((curr_subpath, True, curr_has_bezier))
-                    curr_subpath = []
-                    curr_has_bezier = False
-                continue
-
-            m_c = re.match(
-                r'^(-?[\d\.]+)\s+(-?[\d\.]+)\s+(-?[\d\.]+)\s+(-?[\d\.]+)\s+(-?[\d\.]+)\s+(-?[\d\.]+)\s+c(?:\s+(S|s|f|F|b|B))?$',
-                line
-            )
-            if m_c and curr_subpath:
-                p0 = curr_subpath[-1]
-                p1 = transform_pt(float(m_c.group(1)), float(m_c.group(2)))
-                p2 = transform_pt(float(m_c.group(3)), float(m_c.group(4)))
-                p3 = transform_pt(float(m_c.group(5)), float(m_c.group(6)))
-                curr_subpath.extend(cubic_bezier(p0, p1, p2, p3, steps=12)[1:])
-                curr_has_bezier = True
-                if m_c.group(7):
-                    op2 = m_c.group(7)
-                    subpaths.append((curr_subpath, op2 in ('s', 'b', 'f', 'F'), curr_has_bezier))
-                    curr_subpath = []
-                    curr_has_bezier = False
-                    aci = rgb_to_aci(stroke_rgb if op2 in ('S', 's') else fill_rgb)
-                    eff_lay = effective_layer()
-                    for sp_pts, is_closed, has_bez in subpaths:
-                        all_strokes_pt.append({
-                            'layer': eff_lay,
-                            'aci': aci,
-                            'pts': sp_pts,
-                            'closed': is_closed,
-                            'has_bezier': has_bez,
-                        })
-                    subpaths = []
-                continue
-
-            m_vy = re.match(r'^(-?[\d\.]+)\s+(-?[\d\.]+)\s+(-?[\d\.]+)\s+(-?[\d\.]+)\s+([vy])$', line)
-            if m_vy and curr_subpath:
-                p0 = curr_subpath[-1]
-                pa = transform_pt(float(m_vy.group(1)), float(m_vy.group(2)))
-                pb = transform_pt(float(m_vy.group(3)), float(m_vy.group(4)))
-                if m_vy.group(5) == 'v':
-                    curr_subpath.extend(cubic_bezier(p0, p0, pa, pb, steps=12)[1:])
-                else:
-                    curr_subpath.extend(cubic_bezier(p0, pa, pb, pb, steps=12)[1:])
-                curr_has_bezier = True
-                continue
+            if curr_subpath and n_parts == 5 and op_last in ('v', 'y'):
+                try:
+                    p0 = curr_subpath[-1]
+                    pa = transform_pt(float(parts[0]), float(parts[1]))
+                    pb = transform_pt(float(parts[2]), float(parts[3]))
+                    if op_last == 'v':
+                        curr_subpath.extend(cubic_bezier(p0, p0, pa, pb, steps=12)[1:])
+                    else:
+                        curr_subpath.extend(cubic_bezier(p0, pa, pb, pb, steps=12)[1:])
+                    curr_has_bezier = True
+                    continue
+                except ValueError:
+                    pass
 
             if line == 'h':
                 if len(curr_subpath) >= 2:
@@ -348,9 +401,13 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
 
     parse_stream_lines(data)
 
-    pdf_texts_pt = extract_sorted_pdf_texts(
-        pdf_path, bt_records, escaped_slashes, all_strokes_pt, page_index=page_index, plumber_doc=plumber_doc
-    )
+    # 若页面无任何 BT/ET 内嵌文本块（纯 SHX 矢量图纸），直接跳过耗时的 pdfplumber 全页解析
+    if has_bt_block or bt_records or escaped_slashes:
+        pdf_texts_pt = extract_sorted_pdf_texts(
+            pdf_path, bt_records, escaped_slashes, all_strokes_pt, page_index=page_index, plumber_doc=plumber_doc
+        )
+    else:
+        pdf_texts_pt = []
 
     # 若当前页为纯扫描件（无矢量笔画且无内嵌文字），返回 None 由上层触发光栅回退
     if len(all_strokes_pt) < 5 and len(pdf_texts_pt) == 0:
@@ -475,8 +532,6 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
         circles_out=circles_out, dimensions_out=dimensions_out
     )
 
-
-
     solids_out = [
         (layer, aci, [(p[0] * scale_from_pt, p[1] * scale_from_pt) for p in pts])
         for idx, (layer, aci, pts, _) in enumerate(solids_pt)
@@ -597,7 +652,7 @@ def convert_vector_pdf_to_dxf(pdf_path, out_dxf_path, config: EngineConfig = Non
         + [p[0] for p in polylines_out]
         + [t[0] for t in texts_out]
         + [d["layer"] for d in dimensions_out]
-        + [b["layer"] for b in sym_blocks_out]
+        + _collect_block_sub_layers(sym_blocks_out)
         + ["0"]
     ))
     sym_blocks_out, unique_blk_defs = deduplicate_and_instantiate_block_references(sym_blocks_out)
@@ -629,7 +684,7 @@ def convert_vector_pdf_to_dxf(pdf_path, out_dxf_path, config: EngineConfig = Non
             + [p[0] for p in polylines_out]
             + [t[0] for t in texts_out]
             + [d["layer"] for d in dimensions_out]
-            + [b["layer"] for b in sym_blocks_out]
+            + _collect_block_sub_layers(sym_blocks_out)
             + ["0"]
         ))
 

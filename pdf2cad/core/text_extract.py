@@ -11,6 +11,8 @@
 # 您应已随本程序收到 GNU 通用公共许可证副本；若无，请见
 # <https://www.gnu.org/licenses/>。
 """原生 PDF 文本提取与基线聚类器（支持表格竖线阻断、空格恢复、重影去重与字高校准）（参考脚本 §4）。"""
+from bisect import bisect_left, bisect_right
+from collections import defaultdict
 import math
 import re
 
@@ -29,12 +31,15 @@ from .encoding import (
 # 4. 原生 PDF 文本提取与基线聚类器（支持表格竖线阻断、空格恢复、重影去重与字高校准）
 # ==============================================================================
 
+_RE_RC_FRAC = re.compile(r'^Rc\s*(\d)/(\d)$')
+
+
 def extract_sorted_pdf_texts(pdf_path, bt_records, escaped_slashes=None, all_strokes_pt=None, page_index=0, plumber_doc=None):
     escaped_slashes = escaped_slashes or []
     all_strokes_pt = all_strokes_pt or []
     out_groups = []
 
-    # 收集图纸中的竖直分隔线段（如标题栏/明细表单元格竖线），防止同一行不同单元格的文字跨竖线合并
+    # 收集图纸中的竖直分隔线段（如标题栏/明细表单元格竖线），按 vx 排序并用二分检索加速
     vert_barriers = []
     for st in all_strokes_pt:
         pts = st['pts']
@@ -44,17 +49,22 @@ def extract_sorted_pdf_texts(pdf_path, bt_records, escaped_slashes=None, all_str
                 vx = 0.5 * (p0[0] + p1[0])
                 vy0, vy1 = min(p0[1], p1[1]), max(p0[1], p1[1])
                 vert_barriers.append((vx, vy0, vy1))
+    vert_barriers.sort(key=lambda b: b[0])
+    vb_xs = [b[0] for b in vert_barriers]
 
     def crosses_vertical_barrier(c1, c2):
-        if abs(c1["angle"]) > 5.0:
+        if not vert_barriers or abs(c1["angle"]) > 5.0:
             return False
         x_left = min(c1["e"], c2["e"]) + 0.5
         x_right = max(c1["e"], c2["e"]) - 0.5
         if x_right <= x_left:
             return False
         ym = 0.5 * (c1["f"] + c2["f"])
-        for vx, vy0, vy1 in vert_barriers:
-            if x_left < vx < x_right and (vy0 + 0.5 <= ym <= vy1 - 0.5):
+        lo = bisect_right(vb_xs, x_left)
+        hi = bisect_left(vb_xs, x_right)
+        for idx in range(lo, hi):
+            _, vy0, vy1 = vert_barriers[idx]
+            if vy0 + 0.5 <= ym <= vy1 - 0.5:
                 return True
         return False
 
@@ -84,22 +94,23 @@ def extract_sorted_pdf_texts(pdf_path, bt_records, escaped_slashes=None, all_str
                 angle = raw_angle
 
             rad = math.radians(angle)
-            font_h = abs(ch["width"] * math.sin(rad)) + abs(ch["height"] * math.cos(rad))
-            char_w = abs(ch["width"] * math.cos(rad)) + abs(ch["height"] * math.sin(rad))
+            cos_r, sin_r = math.cos(rad), math.sin(rad)
+            font_h = abs(ch["width"] * sin_r) + abs(ch["height"] * cos_r)
+            char_w = abs(ch["width"] * cos_r) + abs(ch["height"] * sin_r)
             if txt_raw not in (".", "-", "_"):
                 font_h = max(font_h, 2.0)
             fn_name = str(ch.get("fontname", "")).upper()
             c_txt = GDT_SYMBOL_MAP.get(txt_raw, txt_raw) if "GDT" in fn_name else txt_raw
 
-            # 过滤同坐标重影字符（防止 CAD 虚拟打印加粗导致 '250x200' 变成 '225500xx220000'、'下' 变成 '下下'）
+            # 过滤同坐标重影字符
             dedup_key = (c_txt, round(e, 1), round(f_mat, 1), round(angle, 0))
             if dedup_key in seen_char_pos:
                 continue
             seen_char_pos.add(dedup_key)
 
             color = ch.get("non_stroking_color") or (1.0, 1.0, 1.0)
-            along = e * math.cos(rad) + f_mat * math.sin(rad)
-            perp = -e * math.sin(rad) + f_mat * math.cos(rad)
+            along = e * cos_r + f_mat * sin_r
+            perp = -e * sin_r + f_mat * cos_r
             char_items.append({
                 "txt": c_txt,
                 "e": e,
@@ -116,8 +127,9 @@ def extract_sorted_pdf_texts(pdf_path, bt_records, escaped_slashes=None, all_str
         for sx, sy, s_ang, s_fh in escaped_slashes:
             if not any(math.hypot(c["e"] - sx, c["f"] - sy) < s_fh * 0.25 and c["txt"] == "/" for c in char_items):
                 rad = math.radians(s_ang)
-                along = sx * math.cos(rad) + sy * math.sin(rad)
-                perp = -sx * math.sin(rad) + sy * math.cos(rad)
+                cos_r, sin_r = math.cos(rad), math.sin(rad)
+                along = sx * cos_r + sy * sin_r
+                perp = -sx * sin_r + sy * cos_r
                 char_items.append({
                     "txt": "/",
                     "e": sx,
@@ -131,6 +143,14 @@ def extract_sorted_pdf_texts(pdf_path, bt_records, escaped_slashes=None, all_str
                     "color": (0.0, 0.0, 0.0),
                 })
 
+        # 按 (角度桶, perp 空间桶) 索引字符，避免每次聚类 O(N^2) 扫描全部字符
+        perp_cell = 4.0
+        buckets = defaultdict(list)
+        for idx_c, c in enumerate(char_items):
+            r_key = int(round(c["rad"] * 20.0))
+            p_key = int(math.floor(c["perp"] / perp_cell))
+            buckets[(r_key, p_key)].append(idx_c)
+
         used = [False] * len(char_items)
         for i in range(len(char_items)):
             if used[i]:
@@ -138,6 +158,7 @@ def extract_sorted_pdf_texts(pdf_path, bt_records, escaped_slashes=None, all_str
             seed = char_items[i]
             used[i] = True
             cluster = [seed]
+            seed_rk = int(round(seed["rad"] * 20.0))
             changed = True
             while changed:
                 changed = False
@@ -147,35 +168,50 @@ def extract_sorted_pdf_texts(pdf_path, bt_records, escaped_slashes=None, all_str
                 non_dot_hs = [c["font_h"] for c in cluster if c["txt"] not in (".", "°", "/")]
                 base_h = max(non_dot_hs) if non_dot_hs else max(c["font_h"] for c in cluster)
                 has_pm = any("%%p" in c["txt"] for c in cluster)
-                for j in range(len(char_items)):
-                    if used[j]:
-                        continue
-                    cand = char_items[j]
-                    if abs(cand["rad"] - seed["rad"]) > 0.05:
-                        continue
-                    if abs(cand["perp"] - base_perp) > base_h * 0.20:
-                        continue
-                    if cand["txt"] not in (".", "°", "/"):
-                        h_ratio = min(cand["font_h"], base_h) / max(cand["font_h"], base_h)
-                        allow_small = (
-                            has_pm
-                            or ("%%p" in cand["txt"])
-                            or (cand["txt"] in ("h", "F", "H", "g", "6", "7") and any("%%c" in c["txt"] or "M" in c["txt"] for c in cluster))
-                        )
-                        if h_ratio < (0.62 if allow_small else 0.86):
+                perp_tol = base_h * 0.20
+                pk_lo = int(math.floor((base_perp - perp_tol) / perp_cell))
+                pk_hi = int(math.floor((base_perp + perp_tol) / perp_cell))
+                max_gap = base_h * 0.44
+
+                for rk in (seed_rk - 1, seed_rk, seed_rk + 1):
+                    for pk in range(pk_lo, pk_hi + 1):
+                        cand_indices = buckets.get((rk, pk))
+                        if not cand_indices:
                             continue
-                    c_start = cand["along"]
-                    c_end = cand["along"] + cand["char_w"]
-                    max_gap = base_h * 0.44
-                    if (a_min - max_gap <= c_end) and (c_start <= a_max + max_gap):
-                        # 仅当字符间存在明显跨单元格间隙 (char_gap > base_h * 0.08) 时检查是否跨越表格竖线，防止工程图中紧邻字符（如 250x200）压过背景轮廓竖线时被误拆
-                        nearest_c = min(cluster, key=lambda c: abs(c["along"] - cand["along"]))
-                        char_gap = max(cand["along"] - (nearest_c["along"] + nearest_c["char_w"]), nearest_c["along"] - (cand["along"] + cand["char_w"]))
-                        if char_gap > base_h * 0.08 and crosses_vertical_barrier(nearest_c, cand):
-                            continue
-                        cluster.append(cand)
-                        used[j] = True
-                        changed = True
+                        for j in cand_indices:
+                            if used[j]:
+                                continue
+                            cand = char_items[j]
+                            if abs(cand["rad"] - seed["rad"]) > 0.05:
+                                continue
+                            if abs(cand["perp"] - base_perp) > perp_tol:
+                                continue
+                            if cand["txt"] not in (".", "°", "/"):
+                                h_ratio = min(cand["font_h"], base_h) / max(cand["font_h"], base_h)
+                                allow_small = (
+                                    has_pm
+                                    or ("%%p" in cand["txt"])
+                                    or (cand["txt"] in ("h", "F", "H", "g", "6", "7") and any("%%c" in c["txt"] or "M" in c["txt"] for c in cluster))
+                                )
+                                if h_ratio < (0.62 if allow_small else 0.86):
+                                    continue
+                            c_start = cand["along"]
+                            c_end = cand["along"] + cand["char_w"]
+                            if (a_min - max_gap <= c_end) and (c_start <= a_max + max_gap):
+                                nearest_c = min(cluster, key=lambda c: abs(c["along"] - cand["along"]))
+                                char_gap = max(
+                                    cand["along"] - (nearest_c["along"] + nearest_c["char_w"]),
+                                    nearest_c["along"] - (cand["along"] + cand["char_w"]),
+                                )
+                                if char_gap > base_h * 0.08 and crosses_vertical_barrier(nearest_c, cand):
+                                    continue
+                                cluster.append(cand)
+                                used[j] = True
+                                changed = True
+                                if c_start < a_min:
+                                    a_min = c_start
+                                if c_end > a_max:
+                                    a_max = c_end
 
             cluster.sort(key=lambda c: c["along"])
             parts = []
@@ -193,7 +229,7 @@ def extract_sorted_pdf_texts(pdf_path, bt_records, escaped_slashes=None, all_str
             if "()" in raw_str and len(raw_str) > 2:
                 inner = raw_str.replace("()", "").strip()
                 raw_str = f"({inner})"
-            raw_str = re.sub(r'^Rc\s*(\d)/(\d)$', r'Rc \1/\2', raw_str)
+            raw_str = _RE_RC_FRAC.sub(r'Rc \1/\2', raw_str)
             raw_str = restore_english_spacing(raw_str)
 
             sx, sy = cluster[0]["e"], cluster[0]["f"]

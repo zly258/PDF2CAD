@@ -13,9 +13,7 @@
 """SHX 字形几何拓扑解析器（参考脚本 §3），可选 RapidOCR 兜底。
 
 仅用于矢量（打印版）PDF 内 SHX 单线字形的识别：拓扑解析为主，
-RapidOCR 作为纯矢量字形识别失败的兜底（按需延迟加载）。
-如需接入其他 OCR 引擎（如百度 PaddleOCR、第三方视觉大模型 LLM API），
-开发者可直接在本模块仿照 `get_rapid_ocr` 的延迟加载方式自行扩展。
+RapidOCR 作为纯矢量字形识别失败的兜底（按需延迟加载 + 归一化字形簇缓存 + NumPy 向量化光栅化）。
 """
 import math
 
@@ -36,6 +34,8 @@ class UniversalTextRecognizer:
 
     def __init__(self, config: EngineConfig = None):
         self.cfg = config or EngineConfig()
+        # 同图纸重复 SHX 字形簇识别缓存（归一化几何签名 -> (text, uncertain, used_ocr)）
+        self._cluster_cache = {}
 
     def get_rapid_ocr(self):
         """按需延迟加载并全局共享 RapidOCR 实例（基于 ONNXRuntime，轻量极速）。"""
@@ -59,58 +59,115 @@ class UniversalTextRecognizer:
             for x, y in pts
         ]
 
-    def render_strokes_to_pil(self, strokes_pt, angle_deg=0.0, target_height=80):
+    def rotate_strokes_upright(self, strokes_pt, angle_deg=0.0):
+        """将字形簇笔画旋转至水平正向（不执行光栅化，供拓扑解析优先零开销使用）。"""
+        if not strokes_pt:
+            return []
+        if abs(angle_deg % 360.0) < 1e-3:
+            return strokes_pt
         all_pts = [p for s in strokes_pt for p in s]
+        if not all_pts:
+            return strokes_pt
         cx = 0.5 * (min(p[0] for p in all_pts) + max(p[0] for p in all_pts))
         cy = 0.5 * (min(p[1] for p in all_pts) + max(p[1] for p in all_pts))
-
         rad = -math.radians(angle_deg)
-        rot_strokes = [self.rotate_pts(s, (cx, cy), rad) for s in strokes_pt]
-        r_pts = [p for s in rot_strokes for p in s]
+        return [self.rotate_pts(s, (cx, cy), rad) for s in strokes_pt]
 
-        x0, y0 = min(p[0] for p in r_pts), min(p[1] for p in r_pts)
-        x1, y1 = max(p[0] for p in r_pts), max(p[1] for p in r_pts)
+    @staticmethod
+    def _cluster_signature(rot_strokes):
+        """计算字形簇的平移/缩放无关几何签名，用于复用同图纸重复标注（如 Rc 1/4、3.2、M8）的 OCR 结果。"""
+        all_pts = [p for s in rot_strokes for p in s]
+        if len(all_pts) < 2:
+            return None
+        xs = [p[0] for p in all_pts]
+        ys = [p[1] for p in all_pts]
+        x0, x1 = min(xs), max(xs)
+        y0, y1 = min(ys), max(ys)
+        w, h = max(x1 - x0, 1e-3), max(y1 - y0, 1e-3)
+        aspect_q = int(round((w / h) * 10.0))
+        sig_strokes = []
+        for s in rot_strokes:
+            if not s:
+                continue
+            # 取首、中、尾三点与顶点数作为紧凑拓扑签名
+            idxs = (0, len(s) // 2, len(s) - 1) if len(s) >= 3 else tuple(range(len(s)))
+            pts_q = tuple(
+                (int(round(((s[k][0] - x0) / w) * 20.0)), int(round(((s[k][1] - y0) / h) * 20.0)))
+                for k in idxs
+            )
+            sig_strokes.append((len(s), pts_q))
+        sig_strokes.sort()
+        return (aspect_q, len(sig_strokes), tuple(sig_strokes))
+
+    def render_strokes_to_pil(self, strokes_pt, angle_deg=0.0, target_height=80, rot_strokes=None):
+        """纯 NumPy 向量化笔画光栅化（替代逐像素 Python 双重循环，显著降低高密度 SHX 图纸耗时）。"""
+        if rot_strokes is None:
+            rot_strokes = self.rotate_strokes_upright(strokes_pt, angle_deg=angle_deg)
+        r_pts = [p for s in rot_strokes for p in s]
+        if not r_pts:
+            return np.full((target_height + 40, 48), 255, dtype=np.uint8), rot_strokes
+
+        x0 = min(p[0] for p in r_pts)
+        y0 = min(p[1] for p in r_pts)
+        x1 = max(p[0] for p in r_pts)
+        y1 = max(p[1] for p in r_pts)
         w, h = max(x1 - x0, 1e-3), max(y1 - y0, 1e-3)
 
         scale = target_height / h
         pad = 20
-        img_w = max(48, int(math.ceil(w * scale)) + 2 * pad)
+        img_w = max(48, min(4096, int(math.ceil(w * scale)) + 2 * pad))
         img_h = target_height + 2 * pad
 
-        # 纯 numpy 逐线段光栅化（Bresenham），不再依赖 OpenCV/PIL —— 拓扑解析只需二值网格
         canvas = np.full((img_h, img_w), 255, dtype=np.uint8)
         stroke_w = max(2, int(round(target_height / 18.0)))
         half = stroke_w // 2
 
-        def _draw_line(x0i, y0i, x1i, y1i):
-            dx, dy = abs(x1i - x0i), abs(y1i - y0i)
-            sx = 1 if x0i < x1i else -1
-            sy = 1 if y0i < y1i else -1
-            err = dx - dy
-            while True:
-                for ox in range(-half, half + 1):
-                    for oy in range(-half, half + 1):
-                        px, py = x0i + ox, y0i + oy
-                        if 0 <= py < img_h and 0 <= px < img_w:
-                            canvas[py, px] = 0
-                if x0i == x1i and y0i == y1i:
-                    break
-                e2 = 2 * err
-                if e2 > -dy:
-                    err -= dy
-                    x0i += sx
-                if e2 < dx:
-                    err += dx
-                    y0i += sy
-
+        # 收集全部线段端点并用 NumPy 向量化采样所有像素点
+        seg_x0, seg_y0, seg_x1, seg_y1 = [], [], [], []
         for s in rot_strokes:
             if len(s) >= 2:
                 for k in range(len(s) - 1):
-                    x0i = int(round(pad + (s[k][0] - x0) * scale))
-                    y0i = int(round(img_h - pad - (s[k][1] - y0) * scale))
-                    x1i = int(round(pad + (s[k + 1][0] - x0) * scale))
-                    y1i = int(round(img_h - pad - (s[k + 1][1] - y0) * scale))
-                    _draw_line(x0i, y0i, x1i, y1i)
+                    seg_x0.append(pad + (s[k][0] - x0) * scale)
+                    seg_y0.append(img_h - pad - (s[k][1] - y0) * scale)
+                    seg_x1.append(pad + (s[k + 1][0] - x0) * scale)
+                    seg_y1.append(img_h - pad - (s[k + 1][1] - y0) * scale)
+
+        if seg_x0:
+            ax0 = np.asarray(seg_x0, dtype=np.float32)
+            ay0 = np.asarray(seg_y0, dtype=np.float32)
+            ax1 = np.asarray(seg_x1, dtype=np.float32)
+            ay1 = np.asarray(seg_y1, dtype=np.float32)
+            steps_arr = np.maximum(np.abs(ax1 - ax0), np.abs(ay1 - ay0))
+            max_steps = int(np.ceil(float(np.max(steps_arr)))) if steps_arr.size else 1
+            max_steps = max(1, min(max_steps, 4096))
+
+            # 对较短/中等线段按统一网格一次性矢量化采样，避免 Python 逐像素循环
+            xs_all = []
+            ys_all = []
+            for i in range(ax0.size):
+                n_st = max(1, int(math.ceil(float(steps_arr[i]))))
+                if n_st == 1:
+                    xs_all.append(np.array([int(round(float(ax0[i]))), int(round(float(ax1[i])))], dtype=np.int32))
+                    ys_all.append(np.array([int(round(float(ay0[i]))), int(round(float(ay1[i])))], dtype=np.int32))
+                else:
+                    t = np.linspace(0.0, 1.0, n_st + 1, dtype=np.float32)
+                    xs_all.append(np.rint(ax0[i] + (ax1[i] - ax0[i]) * t).astype(np.int32))
+                    ys_all.append(np.rint(ay0[i] + (ay1[i] - ay0[i]) * t).astype(np.int32))
+
+            px = np.concatenate(xs_all)
+            py = np.concatenate(ys_all)
+            for oy in range(-half, half + 1):
+                py_o = py + oy
+                valid_y = (py_o >= 0) & (py_o < img_h)
+                if not np.any(valid_y):
+                    continue
+                py_v = py_o[valid_y]
+                px_v = px[valid_y]
+                for ox in range(-half, half + 1):
+                    px_o = px_v + ox
+                    valid_x = (px_o >= 0) & (px_o < img_w)
+                    if np.any(valid_x):
+                        canvas[py_v[valid_x], px_o[valid_x]] = 0
 
         return canvas, rot_strokes
 
@@ -135,12 +192,38 @@ class UniversalTextRecognizer:
         aspect = w / max(h, 1e-4)
         n_strokes = len(glyph_strokes)
 
+        cx_box = 0.5 * (x0 + x1)
+        cy_box = 0.5 * (y0 + y1)
+        box_diag = max(w, h, 1e-4)
+
         if n_strokes == 3 and all(len(s) == 2 for s in glyph_strokes):
-            return "*"
+            # 仅当 3 条直线段均经过字框中心且方向各异时才判定为 '*'，避免误判 '工'/'三'/'H'/'N'/'F'/'Z'
+            mids_centered = all(
+                math.hypot(0.5 * (s[0][0] + s[1][0]) - cx_box, 0.5 * (s[0][1] + s[1][1]) - cy_box) <= 0.22 * box_diag
+                for s in glyph_strokes
+            )
+            angs = [math.degrees(math.atan2(s[1][1] - s[0][1], s[1][0] - s[0][0])) % 180.0 for s in glyph_strokes]
+            distinct_angs = (
+                min(abs(angs[0] - angs[1]), 180.0 - abs(angs[0] - angs[1])) > 20.0
+                and min(abs(angs[1] - angs[2]), 180.0 - abs(angs[1] - angs[2])) > 20.0
+                and min(abs(angs[0] - angs[2]), 180.0 - abs(angs[0] - angs[2])) > 20.0
+            )
+            if mids_centered and distinct_angs:
+                return "*"
         if n_strokes == 2:
             lens = sorted(len(s) for s in glyph_strokes)
             if lens == [2, 2]:
-                return "+"
+                # 仅当一横一竖且在中心正交相交时才判定为 '+'，避免误判 'T'/'X'/'V'/'二'/'八'/'人'
+                s0, s1 = glyph_strokes[0], glyph_strokes[1]
+                d0x, d0y = abs(s0[1][0] - s0[0][0]), abs(s0[1][1] - s0[0][1])
+                d1x, d1y = abs(s1[1][0] - s1[0][0]), abs(s1[1][1] - s1[0][1])
+                is_hv = (d0y <= 0.2 * max(d0x, 1e-4) and d1x <= 0.2 * max(d1y, 1e-4)) or                         (d1y <= 0.2 * max(d1x, 1e-4) and d0x <= 0.2 * max(d0y, 1e-4))
+                mids_centered = all(
+                    math.hypot(0.5 * (s[0][0] + s[1][0]) - cx_box, 0.5 * (s[0][1] + s[1][1]) - cy_box) <= 0.22 * box_diag
+                    for s in glyph_strokes
+                )
+                if is_hv and mids_centered:
+                    return "+"
             if lens == [2, 3]:
                 return "A"
             if lens[0] == 2 and lens[1] >= 10:
@@ -192,9 +275,10 @@ class UniversalTextRecognizer:
 
         items.sort(key=lambda it: (it[0], it[1]))
         overlap_counts = []
+        margin_x = 0.1 * total_h
         for i, it in enumerate(items):
             ic = 0.5 * (it[0] + it[1])
-            cnt = sum(1 for j, other in enumerate(items) if i != j and (other[0] - 0.1 * total_h <= ic <= other[1] + 0.1 * total_h))
+            cnt = sum(1 for j, other in enumerate(items) if i != j and (other[0] - margin_x <= ic <= other[1] + margin_x))
             overlap_counts.append(cnt)
 
         char_boxes = []
@@ -243,6 +327,20 @@ class UniversalTextRecognizer:
             final_str.append(ch)
         return "".join(final_str), unknown_boxes, char_boxes
 
+    @staticmethod
+    def is_plausible_ocr_text(txt):
+        """过滤由孤立几何线段误触 OCR 产生的纯标点/噪声输出。"""
+        if not txt:
+            return False
+        s = str(txt).strip()
+        if not s:
+            return False
+        # 至少包含一个字母、数字、中文字符或典型工程符号
+        return any(
+            ch.isalnum() or (0x4E00 <= ord(ch) <= 0x9FFF) or ch in "ØΦ∅±°∠⊥∥◎○"
+            for ch in s
+        )
+
     def run_rapid_on_image(self, arr_rgb):
         """调用 RapidOCR (rapidocr_onnxruntime / rapidocr) 识别单块图像文字。"""
         rapid_inst = self.get_rapid_ocr()
@@ -267,6 +365,40 @@ class UniversalTextRecognizer:
         except Exception:
             return ""
 
+    def recognize_cluster_detailed(self, strokes_pt, angle_deg=0.0):
+        """单次完成字形簇的旋转、拓扑解码、按需光栅化与 RapidOCR 兜底（带缓存，杜绝重复计算）。
+
+        返回 (text, uncertain, topo_str, unk_cnt, char_boxes, used_ocr)。
+        """
+        rot_strokes = self.rotate_strokes_upright(strokes_pt, angle_deg=angle_deg)
+
+        # 1. 纯数字/ASCII 工程单线符号优先走零误差几何拓扑解析（无需光栅化，零 OCR 开销）
+        topo_ascii, unk_ascii, char_boxes = self.segment_and_decode_upright_strokes(rot_strokes)
+        if unk_ascii == 0 and topo_ascii:
+            return topo_ascii, False, topo_ascii, 0, char_boxes, False
+
+        # 2. 查询同图纸重复字形簇缓存，避免对重复标注（如多处相同文字/代号）重复执行光栅化与 OCR
+        sig = self._cluster_signature(rot_strokes)
+        if sig is not None and sig in self._cluster_cache:
+            c_txt, c_unc, c_used_ocr = self._cluster_cache[sig]
+            return c_txt, c_unc, topo_ascii, unk_ascii, char_boxes, c_used_ocr
+
+        # 3. 仅当 RapidOCR 可用时才执行光栅化与离线识别
+        if self.get_rapid_ocr() is not None:
+            img, _ = self.render_strokes_to_pil(strokes_pt, angle_deg=angle_deg, rot_strokes=rot_strokes)
+            txt = self.run_rapid_on_image(img)
+            if txt and self.is_plausible_ocr_text(txt):
+                if sig is not None:
+                    self._cluster_cache[sig] = (txt, False, True)
+                return txt, False, topo_ascii, unk_ascii, char_boxes, True
+
+        # 4. 未识别：保留拓扑解析出的部分（未知字形以 ? 占位），交由上层按区域策略处理
+        res_txt = topo_ascii.strip()
+        res_unc = bool(res_txt)
+        if sig is not None:
+            self._cluster_cache[sig] = (res_txt, res_unc, False)
+        return res_txt, res_unc, topo_ascii, unk_ascii, char_boxes, False
+
     def recognize_cluster(self, strokes_pt, angle_deg=0.0):
         """识别一个字形簇：拓扑解析优先，失败回退 RapidOCR。
 
@@ -274,17 +406,5 @@ class UniversalTextRecognizer:
         - 拓扑全部解出或 OCR 成功 → (识别文本, False)
         - 拓扑含未解码字形（?占位）且 OCR 也没给出结果 → (含 ? 的拓扑文本, True)，由上层标红提示人工校正
         """
-        img, rot_strokes = self.render_strokes_to_pil(strokes_pt, angle_deg=angle_deg)
-
-        # 1. 纯数字/ASCII 工程单线符号优先走零误差几何拓扑解析
-        topo_ascii, unk_ascii, char_boxes = self.segment_and_decode_upright_strokes(rot_strokes)
-        if unk_ascii == 0 and topo_ascii:
-            return topo_ascii, False
-
-        # 2. 内置 RapidOCR（轻量高速离线识别）
-        txt = self.run_rapid_on_image(np.array(img))
-        if txt:
-            return txt, False
-
-        # 3. 未识别：保留拓扑解析出的部分（未知字形以 ? 占位），交由上层标红
-        return topo_ascii.strip(), bool(topo_ascii)
+        txt, uncertain, _, _, _, _ = self.recognize_cluster_detailed(strokes_pt, angle_deg=angle_deg)
+        return txt, uncertain

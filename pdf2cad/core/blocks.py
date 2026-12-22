@@ -23,7 +23,7 @@ from .encoding import (
     is_title_or_frame_layer,
     parse_dimension_numeric_value,
 )
-from .geometry import simplify_collinear_pts
+from .geometry import SpatialGrid2D, simplify_collinear_pts
 
 
 def _weld_leader_geometry(polylines_rel, lines_rel, tol=0.6):
@@ -451,21 +451,27 @@ def detect_and_assemble_hatch_regions(lines_out, polylines_out, solids_out, alen
         dy = max(0.0, b1[1] - b2[3], b2[1] - b1[3])
         return math.hypot(dx, dy) <= gap
 
+    h_grid = SpatialGrid2D(cell_size=max(cluster_gap * 1.5, 20.0))
+    for idx_h, h_it in enumerate(hatch_items):
+        hb = h_it[4]
+        h_grid.insert_bbox(hb[0] - cluster_gap, hb[1] - cluster_gap, hb[2] + cluster_gap, hb[3] + cluster_gap, idx_h)
+
     for i in range(len(hatch_items)):
         if used_h[i]:
             continue
         used_h[i] = True
         comp = [hatch_items[i]]
-        changed = True
-        while changed:
-            changed = False
-            for j in range(len(hatch_items)):
+        queue = [i]
+        while queue:
+            curr_idx = queue.pop()
+            cb = hatch_items[curr_idx][4]
+            for j in h_grid.query_bbox(cb[0] - cluster_gap, cb[1] - cluster_gap, cb[2] + cluster_gap, cb[3] + cluster_gap):
                 if used_h[j]:
                     continue
-                if any(boxes_close(hatch_items[j][4], c_it[4], cluster_gap) for c_it in comp):
-                    comp.append(hatch_items[j])
+                if boxes_close(hatch_items[j][4], cb, cluster_gap):
                     used_h[j] = True
-                    changed = True
+                    comp.append(hatch_items[j])
+                    queue.append(j)
 
         hx0 = min(it[4][0] for it in comp)
         hy0 = min(it[4][1] for it in comp)

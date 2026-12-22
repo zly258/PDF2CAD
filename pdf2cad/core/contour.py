@@ -49,6 +49,14 @@ def merge_collinear_lines(lines_list, angle_tol_sin=0.012, perp_tol=0.08, gap_to
                 out_lines.append((layer, aci, p1, p2))
             continue
 
+        # 按量化角度桶分桶，避免跨方向 O(N^2) 全量扫描
+        ang_step = max(angle_tol_sin * 2.0, 0.02)
+        n_ang_bins = max(1, int(math.ceil(math.pi / ang_step)))
+        ang_buckets = defaultdict(list)
+        for idx_it, (ang_it, _, _) in enumerate(items):
+            b_idx = int(ang_it / ang_step) % n_ang_bins
+            ang_buckets[b_idx].append(idx_it)
+
         used = [False] * len(items)
         for i in range(len(items)):
             if used[i]:
@@ -63,22 +71,25 @@ def merge_collinear_lines(lines_list, angle_tol_sin=0.012, perp_tol=0.08, gap_to
             u2 = p2_i[0] * ux + p2_i[1] * uy
             collinear_intervals = [(min(u1, u2), max(u1, u2), p1_i if u1 <= u2 else p2_i, p2_i if u1 <= u2 else p1_i)]
 
-            for j in range(i + 1, len(items)):
-                if used[j]:
-                    continue
-                ang_j, q1, q2 = items[j]
-                if abs(math.sin(ang_i - ang_j)) > angle_tol_sin:
-                    continue
-                n_q1 = q1[0] * nx + q1[1] * ny
-                n_q2 = q2[0] * nx + q2[1] * ny
-                if abs(n_q1 - base_n) > perp_tol or abs(n_q2 - base_n) > perp_tol:
-                    continue
-                uq1 = q1[0] * ux + q1[1] * uy
-                uq2 = q2[0] * ux + q2[1] * uy
-                collinear_intervals.append(
-                    (min(uq1, uq2), max(uq1, uq2), q1 if uq1 <= uq2 else q2, q2 if uq1 <= uq2 else q1)
-                )
-                used[j] = True
+            b_center = int(ang_i / ang_step) % n_ang_bins
+            cand_bins = {(b_center - 1) % n_ang_bins, b_center, (b_center + 1) % n_ang_bins}
+            for b_id in cand_bins:
+                for j in ang_buckets.get(b_id, ()):
+                    if j <= i or used[j]:
+                        continue
+                    ang_j, q1, q2 = items[j]
+                    if abs(math.sin(ang_i - ang_j)) > angle_tol_sin:
+                        continue
+                    n_q1 = q1[0] * nx + q1[1] * ny
+                    n_q2 = q2[0] * nx + q2[1] * ny
+                    if abs(n_q1 - base_n) > perp_tol or abs(n_q2 - base_n) > perp_tol:
+                        continue
+                    uq1 = q1[0] * ux + q1[1] * uy
+                    uq2 = q2[0] * ux + q2[1] * uy
+                    collinear_intervals.append(
+                        (min(uq1, uq2), max(uq1, uq2), q1 if uq1 <= uq2 else q2, q2 if uq1 <= uq2 else q1)
+                    )
+                    used[j] = True
 
             collinear_intervals.sort(key=lambda x: x[0])
             _, curr_max, curr_p0, curr_p1 = collinear_intervals[0]

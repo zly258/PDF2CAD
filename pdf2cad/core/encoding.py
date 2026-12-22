@@ -11,6 +11,7 @@
 # 您应已随本程序收到 GNU 通用公共许可证副本；若无，请见
 # <https://www.gnu.org/licenses/>。
 """基础矩阵运算、颜色映射、AIGDT 工程符号解码与全自动防乱码编码器（参考脚本 §1）。"""
+from functools import lru_cache
 import re
 
 
@@ -47,7 +48,8 @@ GDT_SYMBOL_MAP = {
 
 ANNOTATION_LAYERS_KEYWORDS = (
     "DIM", "TXT", "TEXT", "ANNO", "LEADER", "WELD", "GRID", "AXIS_NUM", "TABLE",
-    "螺栓", "载荷", "标注", "文字", "引线", "尺寸", "说明", "符号", "焊缝", "轴号", "表格"
+    "NOTE", "CALLOUT", "LABEL", "SYMBOL", "MARK", "TAG",
+    "螺栓", "载荷", "标注", "文字", "引线", "尺寸", "说明", "符号", "焊缝", "轴号", "表格", "技术要求"
 )
 GEOMETRY_LAYERS_KEYWORDS = (
     "DRAW", "HATCH", "CENTER", "DASH", "HIDE", "HIDDEN", "DIVIDE", "TK", "TC_ATTRIB", "MAX-",
@@ -66,17 +68,33 @@ STANDARD_LAYER_NAMES = {
     "FRAME":    {"zh": "图框",   "en": "FRAME",   "bilingual": "FRAME-图框"},
 }
 
+# 预编译正则，消除高频调用时的重复正则查找开销
+_RE_RESTORE_1 = re.compile(r'([a-zA-Z]\.:)(?=[A-Za-z0-9])')
+_RE_RESTORE_2 = re.compile(r'\.(?=[A-Za-z]{2,})')
+_RE_RESTORE_3 = re.compile(r',(?=[A-Za-z])')
+_RE_RESTORE_4 = re.compile(r'([a-z]{2,})([A-Z][a-z]{2,})')
+_RE_RESTORE_5 = re.compile(r'([A-Za-z]{6,})')
+_RE_SYMBOL_ILLEGAL = re.compile(
+    r'[\x00-\x1f\x7f<>/?":;*|,=`\\&\s()\[\]{}（）【】｛｝！！＃＄％＾＆－＿＋＝、。·．]+'
+)
+_RE_MULTI_UNDERSCORE = re.compile(r'_+')
+_RE_PHI_SPACE = re.compile(r'Ø\s*')
+_RE_DIM_NUM = re.compile(r'^(\d+(?:\.\d+)?)(.*)$')
 
+
+@lru_cache(maxsize=512)
 def is_title_or_frame_layer(layer_name):
     lu = str(layer_name).upper()
     return any(k in lu for k in TITLE_OR_FRAME_KEYWORDS)
 
 
+@lru_cache(maxsize=512)
 def is_geometry_layer(layer_name):
     lu = str(layer_name).upper()
     return any(k in lu for k in GEOMETRY_LAYERS_KEYWORDS)
 
 
+@lru_cache(maxsize=512)
 def is_annotation_layer(layer_name):
     lu = str(layer_name).upper()
     if is_geometry_layer(lu):
@@ -84,6 +102,7 @@ def is_annotation_layer(layer_name):
     return any(k in lu for k in ANNOTATION_LAYERS_KEYWORDS) or lu in ("0",)
 
 
+@lru_cache(maxsize=512)
 def is_pure_dim_or_text_layer(layer_name):
     lu = str(layer_name).upper()
     if is_geometry_layer(lu):
@@ -91,6 +110,27 @@ def is_pure_dim_or_text_layer(layer_name):
     return any(k in lu for k in ANNOTATION_LAYERS_KEYWORDS)
 
 
+@lru_cache(maxsize=512)
+def is_shx_text_candidate_layer(layer_name):
+    """判断图层是否可能包含 SHX 单线矢量文字。
+
+    除标准标注/文字层及默认层 '0' 外，还允许非几何轮廓/非剖面/非中心/非虚线层
+    （例如标题栏文字层、自定义注释层、未分类图层），确保图形区与图签区的 SHX 文字均可进入候选。
+    """
+    lu = str(layer_name).upper()
+    if not lu or lu == "0":
+        return True
+    if any(k in lu for k in ANNOTATION_LAYERS_KEYWORDS):
+        return True
+    if any(k in lu for k in ("TITLE", "标题", "TC_ATTRIB")):
+        return True
+    # 明确排除纯几何/剖面/中心线/虚线/图框外框层，避免几何区域大量假阳性
+    if is_geometry_layer(lu):
+        return False
+    return True
+
+
+@lru_cache(maxsize=512)
 def classify_standard_layer(layer_name, is_text=False, is_dimension=False):
     """将任意 PDF 图层名归入标准四层键：TEXT / DIM / CONTOUR / FRAME。
 
@@ -239,52 +279,96 @@ def restore_english_spacing(s):
     """
     if not s or len(s) < 5:
         return s
-    s = re.sub(r'([a-zA-Z]\.:)(?=[A-Za-z0-9])', r'\1 ', s)
-    s = re.sub(r'\.(?=[A-Za-z]{2,})', '. ', s)
-    s = re.sub(r',(?=[A-Za-z])', ', ', s)
-    s = re.sub(r'([a-z]{2,})([A-Z][a-z]{2,})', r'\1 \2', s)
-    s = re.sub(r'([A-Za-z]{6,})', lambda m: segment_concatenated_english_token(m.group(1)), s)
+    s = _RE_RESTORE_1.sub(r'\1 ', s)
+    s = _RE_RESTORE_2.sub('. ', s)
+    s = _RE_RESTORE_3.sub(', ', s)
+    s = _RE_RESTORE_4.sub(r'\1 \2', s)
+    s = _RE_RESTORE_5.sub(lambda m: segment_concatenated_english_token(m.group(1)), s)
     return s
 
 
-def sanitize_layer_name(name):
-    """PDF 图层名 → DXF 合法表项目名（LAYER/BLOCK/STYLE 共用规则）。
+def _ensure_gb2312_symbol_chars(s):
+    """确保符号表名称（LAYER/BLOCK/STYLE）中所有字符均可由 GB2312/GBK 无损编码，且不含反斜杠转义。"""
+    out_chars = []
+    for ch in s:
+        code = ord(ch)
+        if 32 <= code <= 126:
+            out_chars.append(ch)
+        elif code > 127:
+            try:
+                ch.encode("gb2312")
+                out_chars.append(ch)
+            except UnicodeEncodeError:
+                out_chars.append(f"U{code:04X}")
+        else:
+            out_chars.append("_")
+    return "".join(out_chars)
 
-    AutoCAD 拒绝的符号名非法字符：<>/?":;*|,=` 与一切括号（半角 () [] {} 及对应全角 （）【】｛｝，
-    全角括号若不在此清洗，会在 format_cad_text 归一化成半角 () 后触发 'DXF 输入无效' 而整图被放弃）。
-    其余不可见/多字节标点统一折为下划线。
+
+@lru_cache(maxsize=512)
+def sanitize_layer_name(name):
+    """PDF 图层名 → DXF 合法表项目名（LAYER/STYLE 及非匿名 BLOCK 共用规则）。
+
+    AutoCAD 拒绝的符号名非法字符：<>/?":;*|,=`\\ 与一切括号（半角 () [] {} 及对应全角 （）【】｛｝），
+    同时确保不含 \\U+XXXX 转义（反斜杠在符号名中非法），且总长受控。
     """
     s = auto_fix_pdf_mojibake(str(name).strip())
-    cleaned = re.sub(r'[<>/?":;*|,=`&\s()\[\]{}（）【】｛｝！！＃＄％＾＆－＿＋＝、。·．]', '_', s)
-    cleaned = re.sub(r'_+', '_', cleaned).strip('_')
+    cleaned = _RE_SYMBOL_ILLEGAL.sub('_', s)
+    cleaned = _ensure_gb2312_symbol_chars(cleaned)
+    cleaned = _RE_MULTI_UNDERSCORE.sub('_', cleaned).strip('_')
+    if len(cleaned) > 120:
+        cleaned = cleaned[:120].rstrip('_')
     return cleaned if cleaned else "0"
+
+
+@lru_cache(maxsize=512)
+def sanitize_block_name(name, allow_anonymous=False):
+    """块名合法化：
+    - 当 allow_anonymous=True 且名称以 '*' 开头（如标注匿名块 '*D1'、'*Model_Space'）时，
+      严格保留首字符 '*'，仅对后续部分执行合法化，避免触发 AutoCAD 匿名块标志 70=1 与块名不匹配的致命错误；
+    - 非匿名块名按标准符号名规则清洗，绝不以 '*' 开头。
+    """
+    raw = str(name).strip()
+    if allow_anonymous and raw.startswith("*"):
+        suffix = sanitize_layer_name(raw[1:])
+        return f"*{suffix}" if suffix else "*D0"
+    cleaned = sanitize_layer_name(raw)
+    if cleaned == "0":
+        return "BLK_0"
+    return cleaned
 
 
 def format_cad_text(text, for_layer_or_block=False):
     """
     全自动处理 CAD 工程符号与中文字符：
-    1. 将工程符号统一转换为 CAD 标准控制码或 GB2312 (gbcbig.shx) 原生支持的国标字符；
-    2. 规范化全角括号/冒号等标点并恢复粘连英文空格；
-    3. 对任何不在 GB2312 字库内的生僻字符自动转为 AutoCAD 标准 Unicode 转义 `\\U+XXXX`，
+    1. 若用于图层或块名（for_layer_or_block=True），直接委托 sanitize_layer_name 保证符号名合法；
+    2. 将工程符号统一转换为 CAD 标准控制码或 GB2312 (gbcbig.shx) 原生支持的国标字符；
+    3. 规范化全角括号/冒号等标点并恢复粘连英文空格，剥离会破坏 DXF 行结构的换行符；
+    4. 对任何不在 GB2312 字库内的生僻字符自动转为 AutoCAD 标准 Unicode 转义 `\\U+XXXX`，
        彻底杜绝 4 字节 GB18030 序列在 ANSI_936 (GBK) 下产生错位乱码或 `?` 问号。
     """
+    if for_layer_or_block:
+        return sanitize_layer_name(text)
     if not text:
         return ""
     s = auto_fix_pdf_mojibake(str(text))
+    # 剥离单行 TEXT 中非法的回车/换行符，防止破坏 DXF 组码行对结构
+    s = s.replace("\r\n", " ").replace("\r", " ").replace("\n", " ")
     if len(s) >= 2 and len(s) % 2 == 0 and all(s[k] == s[k + 1] for k in range(0, len(s), 2)):
         s = s[::2]
     s = s.replace("↧", "深").replace("⌴", "锪平").replace("↗", "↑")
     s = s.replace("（", "(").replace("）", ")").replace("：", ":").replace("～", "~")
-    if not for_layer_or_block:
-        s = restore_english_spacing(s)
-        s = re.sub(r'Ø\s*', '%%c', s)
-        s = s.replace('∅', '%%c').replace('±', '%%p').replace('°', '%%d')
+    s = restore_english_spacing(s)
+    s = _RE_PHI_SPACE.sub('%%c', s)
+    s = s.replace('∅', '%%c').replace('±', '%%p').replace('°', '%%d')
 
     out_chars = []
     for ch in s:
         code = ord(ch)
-        if code <= 127:
+        if 32 <= code <= 126:
             out_chars.append(ch)
+        elif code < 32 or code == 127:
+            out_chars.append(" ")
         else:
             try:
                 ch.encode("gb2312")
@@ -303,7 +387,7 @@ def parse_dimension_numeric_value(txt):
         s = s[1:-1].strip()
     if any(k in s for k in ("X", "x", "°", "%%d", "/", "↧", "深", "均布")):
         return None
-    m = re.match(r'^(\d+(?:\.\d+)?)(.*)$', s)
+    m = _RE_DIM_NUM.match(s)
     if not m:
         return None
     val = float(m.group(1))

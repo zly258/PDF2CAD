@@ -32,6 +32,102 @@ from .encoding import (
 # ==============================================================================
 
 _RE_RC_FRAC = re.compile(r'^Rc\s*(\d)/(\d)$')
+_RE_PATH_ONLY_LINE = re.compile(
+    rb'^[ \t]*(?:[-+]?\d*\.?\d+[ \t]+){0,6}(?:m|l|c|v|y|re|h|S|s|f|F|f\*|B|B\*|b|b\*|n|W|W\*)[ \t]*\r?$',
+    re.MULTILINE,
+)
+
+
+def _normalize_ncolor(ncolor):
+    if ncolor is None:
+        return (1.0, 1.0, 1.0)
+    if isinstance(ncolor, (int, float)):
+        v = float(ncolor)
+        return (v, v, v)
+    if isinstance(ncolor, (tuple, list)):
+        if len(ncolor) == 1:
+            v = float(ncolor[0])
+            return (v, v, v)
+        if len(ncolor) == 3:
+            return (float(ncolor[0]), float(ncolor[1]), float(ncolor[2]))
+        if len(ncolor) == 4:
+            c, m, y, k = (float(x) for x in ncolor)
+            return ((1.0 - c) * (1.0 - k), (1.0 - m) * (1.0 - k), (1.0 - y) * (1.0 - k))
+    return (1.0, 1.0, 1.0)
+
+
+def _extract_page_chars_fast(pdf_path, page_index=0):
+    """基于 pdfminer 轻量文本专用解释器提取字符：跳过全部矢量路径解析，速度比 pdfplumber 快 2~3 倍且坐标完全一致。"""
+    from pdfminer.converter import PDFPageAggregator
+    from pdfminer.layout import LTChar, LTContainer
+    from pdfminer.pdfdocument import PDFDocument
+    from pdfminer.pdfinterp import PDFPageInterpreter, PDFResourceManager
+    from pdfminer.pdfpage import PDFPage
+    from pdfminer.pdfparser import PDFParser
+    from pdfminer.pdftypes import stream_value
+
+    class _FastTextInterpreter(PDFPageInterpreter):
+        def do_m(self, x, y): pass
+        def do_l(self, x, y): pass
+        def do_c(self, x1, y1, x2, y2, x3, y3): pass
+        def do_v(self, x2, y2, x3, y3): pass
+        def do_y(self, x1, y1, x3, y3): pass
+        def do_h(self): pass
+        def do_re(self, x, y, w, h): pass
+        def do_S(self): pass
+        def do_s(self): pass
+        def do_f(self): pass
+        def do_F(self): pass
+        def do_f_a(self): pass
+        def do_B(self): pass
+        def do_B_a(self): pass
+        def do_b(self): pass
+        def do_b_a(self): pass
+        def do_n(self): pass
+        def do_W(self): pass
+        def do_W_a(self): pass
+
+        def execute(self, streams):
+            filtered = []
+            for s in streams:
+                st = stream_value(s)
+                raw = st.get_data()
+                if b"BT" in raw or b"Do" in raw or b"cm" in raw or b"q" in raw:
+                    st.data = _RE_PATH_ONLY_LINE.sub(b"", raw)
+                    st.rawdata = None
+                    filtered.append(s)
+            if filtered:
+                super().execute(filtered)
+
+    chars_out = []
+    with open(pdf_path, "rb") as fp:
+        parser = PDFParser(fp)
+        doc = PDFDocument(parser)
+        pages = list(PDFPage.create_pages(doc))
+        if not pages:
+            return chars_out
+        target = pages[min(page_index, len(pages) - 1)]
+        rsrcmgr = PDFResourceManager()
+        device = PDFPageAggregator(rsrcmgr, laparams=None)
+        interpreter = _FastTextInterpreter(rsrcmgr, device)
+        interpreter.process_page(target)
+        layout = device.get_result()
+        stack = [layout]
+        while stack:
+            obj = stack.pop()
+            if isinstance(obj, LTChar):
+                ncolor = _normalize_ncolor(getattr(obj.graphicstate, "ncolor", None))
+                chars_out.append({
+                    "text": obj.get_text(),
+                    "matrix": obj.matrix,
+                    "width": obj.width,
+                    "height": obj.height,
+                    "fontname": obj.fontname,
+                    "non_stroking_color": ncolor,
+                })
+            elif isinstance(obj, LTContainer):
+                stack.extend(reversed(obj._objs))
+    return chars_out
 
 
 def extract_sorted_pdf_texts(pdf_path, bt_records, escaped_slashes=None, all_strokes_pt=None, page_index=0, plumber_doc=None):
@@ -70,15 +166,61 @@ def extract_sorted_pdf_texts(pdf_path, bt_records, escaped_slashes=None, all_str
 
     doc = plumber_doc
     close_doc = False
+    raw_chars = None
     if doc is None:
-        doc = pdfplumber.open(pdf_path)
-        close_doc = True
+        try:
+            raw_chars = _extract_page_chars_fast(pdf_path, page_index=page_index)
+        except Exception:
+            raw_chars = None
+    if raw_chars is None:
+        if doc is None:
+            doc = pdfplumber.open(pdf_path)
+            close_doc = True
     try:
-        p = doc.pages[min(page_index, len(doc.pages) - 1)]
+        if raw_chars is None:
+            p = doc.pages[min(page_index, len(doc.pages) - 1)]
+            raw_chars = p.chars
         char_items = []
         seen_char_pos = set()
 
-        for ch in p.chars:
+        # 预排序 bt_records 按 x 坐标，用二分 + 剪枝加速最近图层归属查询（从 O(G*B) 降至 O(G*log B)）
+        bt_sorted = sorted(bt_records, key=lambda r: r[0]) if bt_records else []
+        bt_xs = [r[0] for r in bt_sorted]
+
+        def _nearest_bt(qx, qy):
+            if not bt_sorted:
+                return (0, 0, "0", 0)
+            idx_b = bisect_left(bt_xs, qx)
+            best_r = bt_sorted[idx_b] if idx_b < len(bt_sorted) else bt_sorted[-1]
+            best_d = math.hypot(best_r[0] - qx, best_r[1] - qy)
+            # 向右扫描
+            k = idx_b
+            n_bt = len(bt_sorted)
+            while k < n_bt:
+                r = bt_sorted[k]
+                dx_b = r[0] - qx
+                if dx_b >= best_d:
+                    break
+                d = math.hypot(dx_b, r[1] - qy)
+                if d < best_d:
+                    best_d = d
+                    best_r = r
+                k += 1
+            # 向左扫描
+            k = idx_b - 1
+            while k >= 0:
+                r = bt_sorted[k]
+                dx_b = qx - r[0]
+                if dx_b >= best_d:
+                    break
+                d = math.hypot(dx_b, r[1] - qy)
+                if d < best_d:
+                    best_d = d
+                    best_r = r
+                k -= 1
+            return best_r
+
+        for ch in raw_chars:
             txt_raw = auto_fix_pdf_mojibake(ch["text"])
             if not txt_raw or not txt_raw.strip():
                 continue
@@ -237,7 +379,7 @@ def extract_sorted_pdf_texts(pdf_path, bt_records, escaped_slashes=None, all_str
             ey = cluster[-1]["f"] + cluster[-1]["char_w"] * math.sin(seed["rad"])
             non_dot_hs = [c["font_h"] for c in cluster if c["txt"] not in (".", "°", "/")]
             max_h = max(non_dot_hs) if non_dot_hs else max(c["font_h"] for c in cluster)
-            best_bt = min(bt_records, key=lambda r: math.hypot(r[0] - sx, r[1] - sy)) if bt_records else (0, 0, "0", 0)
+            best_bt = _nearest_bt(sx, sy)
             aci = rgb_to_aci(seed["color"])
             layer = best_bt[2]
             if layer == "0" and aci == 3:

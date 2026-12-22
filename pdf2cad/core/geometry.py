@@ -119,22 +119,39 @@ def cubic_bezier(p0, p1, p2, p3, steps=12, flatness_tol=0.03):
 
 def is_degenerate_collinear_loop(pts, tol=1e-2):
     """检测因 PDF `m ... l h S` 闭合指令产生的零面积共线往返线段，若共线则返回其两端极值点 `(p_start, p_end)`。"""
-    if len(pts) < 2:
+    n = len(pts)
+    if n < 2:
         return None
-    p_start, p_end = pts[0], pts[-1]
-    max_d = -1.0
-    for i in range(len(pts)):
-        for j in range(i + 1, len(pts)):
-            d = math.hypot(pts[j][0] - pts[i][0], pts[j][1] - pts[i][1])
-            if d > max_d:
-                max_d = d
-                p_start, p_end = pts[i], pts[j]
-    if max_d < 1e-4:
+    # 两遍线性扫描 O(N) 求直径极值端点（对共线点集严格等价于 O(N^2) 全对扫描）
+    p0x, p0y = pts[0]
+    p_a = pts[0]
+    max_d2 = -1.0
+    for p in pts:
+        dx = p[0] - p0x
+        dy = p[1] - p0y
+        d2 = dx * dx + dy * dy
+        if d2 > max_d2:
+            max_d2 = d2
+            p_a = p
+    pax, pay = p_a
+    p_b = p_a
+    max_d2 = -1.0
+    for p in pts:
+        dx = p[0] - pax
+        dy = p[1] - pay
+        d2 = dx * dx + dy * dy
+        if d2 > max_d2:
+            max_d2 = d2
+            p_b = p
+    if max_d2 < 1e-8:
         return None
-    ux, uy = (p_end[0] - p_start[0]) / max_d, (p_end[1] - p_start[1]) / max_d
-    if all(abs((p[0] - p_start[0]) * (-uy) + (p[1] - p_start[1]) * ux) <= tol for p in pts):
-        return (p_start, p_end)
-    return None
+    max_d = math.sqrt(max_d2)
+    ux = (p_b[0] - pax) / max_d
+    uy = (p_b[1] - pay) / max_d
+    for p in pts:
+        if abs((p[0] - pax) * (-uy) + (p[1] - pay) * ux) > tol:
+            return None
+    return (p_a, p_b)
 
 
 def simplify_collinear_pts(pts, tol=1e-2):
@@ -233,15 +250,25 @@ def fit_circle_or_arc(pts, rel_tol=0.022, layer_name="", scale_Hint=1.0, is_clos
     end_gap = math.hypot(pts[0][0] - pts[-1][0], pts[0][1] - pts[-1][1])
     is_closed_loop = bool(is_closed_hint) or (end_gap < max(0.15 * span, 1e-2))
 
-    mx, my = np.mean(x), np.mean(y)
-    u, v = x - mx, y - my
-    A = np.column_stack([u, v, np.ones_like(u)])
-    b = -(u**2 + v**2)
-    try:
-        sol, _, _, _ = np.linalg.lstsq(A, b, rcond=None)
-    except Exception:
+    mx = float(np.mean(x))
+    my = float(np.mean(y))
+    u = x - mx
+    v = y - my
+    # u, v 已去均值（sum(u)=sum(v)=0），3x3 法方程解耦为 2x2 闭式解析解，与 lstsq 数学等价且无 SVD 开销
+    u2 = u * u
+    v2 = v * v
+    r2 = u2 + v2
+    suu = float(np.sum(u2))
+    svv = float(np.sum(v2))
+    suv = float(np.sum(u * v))
+    det = suu * svv - suv * suv
+    if abs(det) <= 1e-12:
         return None
-    D, E, F = sol
+    su_r2 = float(np.sum(u * r2))
+    sv_r2 = float(np.sum(v * r2))
+    D = -(svv * su_r2 - suv * sv_r2) / det
+    E = -(suu * sv_r2 - suv * su_r2) / det
+    F = -float(np.mean(r2))
     uc, vc = -D / 2.0, -E / 2.0
     r_sq = uc**2 + vc**2 - F
     if r_sq <= 1e-6:

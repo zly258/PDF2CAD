@@ -237,17 +237,22 @@ def assemble_all_annotations(solids_pt, all_strokes_pt, pdf_texts_pt, recognizer
             math.hypot(unique_pts[0][0] - unique_pts[2][0], unique_pts[0][1] - unique_pts[2][1]),
             math.hypot(unique_pts[0][0] - unique_pts[1][0], unique_pts[0][1] - unique_pts[1][1]),
         ]
-        tip_idx = int(np.argmin(dists))
+        tip_idx = 0 if (dists[0] <= dists[1] and dists[0] <= dists[2]) else (1 if dists[1] <= dists[2] else 2)
         base_len = dists[tip_idx]
         side_len = 0.5 * (dists[(tip_idx + 1) % 3] + dists[(tip_idx + 2) % 3])
-        if side_len < base_len * 1.3:
+        # 严格校验等腰 CAD 实心箭头几何比例（长宽比 1.3..6.5，长度 1.2..35pt，中线垂直底边），
+        # 过滤由粗线/表格边框三角剖分产生的细长直角三角形（避免产生数百个假尺寸标注）
+        if base_len < 1e-5 or side_len < base_len * 1.3 or side_len > base_len * 6.5:
             continue
         tip = unique_pts[tip_idx]
         b1, b2 = unique_pts[(tip_idx + 1) % 3], unique_pts[(tip_idx + 2) % 3]
         base_mid = (0.5 * (b1[0] + b2[0]), 0.5 * (b1[1] + b2[1]))
         vx, vy = tip[0] - base_mid[0], tip[1] - base_mid[1]
         vlen = math.hypot(vx, vy)
-        if vlen < 1e-4:
+        if vlen < 1.2 or vlen > 35.0:
+            continue
+        bx, by = b2[0] - b1[0], b2[1] - b1[1]
+        if abs(vx * bx + vy * by) / (base_len * base_len) > 0.28:
             continue
         ux, uy = vx / vlen, vy / vlen
         if abs(ux) < 0.05:

@@ -890,6 +890,116 @@ def reconstruct_dashed_and_center_entities(lines_out, circles_out, arcs_out, pol
     # 1. 对 HATCH 图层上的极小 3 点砂砾碎折线自动闭合为微三角形；
     # 2. 对几何/图框层上的开放多边形（如 4 点 U 形槽、倒角法兰、六角螺母头、子环拆分后的外腔室），若其首尾连线 100% 被图纸已有共线边界覆盖，则自动闭合为完整闭合轮廓；
     # 3. 对正交 3 点 L 形折线（如矩形图框/零件外框的其中两边），若其对应矩形的另外两边 100% 被已有共线边界覆盖，则自动补全第 4 角点并闭合为完整矩形 POLYLINE，同时吸收同图层被完全覆盖的冗余单边 LINE。
+    # 空间网格 + 方向分桶索引：将 check_edge_covered 从 O(M*N) 降至 O(1) 均摊，同时保持与全量扫描完全等价的数学结果
+    _cov_cell = max(alen_mm * 6.0, 25.0)
+    _inv_cov_cell = 1.0 / _cov_cell
+
+    def _build_cov_index(raw_segs):
+        # 90 个方向桶（每桶 2°，覆盖 [0°, 180°)），每个桶内按 2D 网格索引短/中线段，超长跨格线段单独存放
+        grid_by_ang = [{} for _ in range(90)]
+        long_by_ang = [[] for _ in range(90)]
+        entries = []
+        for s0, s1, sp_idx, sl_idx, s_lay in raw_segs:
+            dx = s1[0] - s0[0]
+            dy = s1[1] - s0[1]
+            slen = math.hypot(dx, dy)
+            if slen < 1e-3:
+                continue
+            sux, suy = dx / slen, dy / slen
+            ang_b = int(math.degrees(math.atan2(dy, dx)) % 180.0 // 2.0) % 90
+            e_idx = len(entries)
+            entries.append((s0, s1, sux, suy, sp_idx, sl_idx, s_lay))
+            gx0 = int(math.floor(min(s0[0], s1[0]) * _inv_cov_cell))
+            gx1 = int(math.floor(max(s0[0], s1[0]) * _inv_cov_cell))
+            gy0 = int(math.floor(min(s0[1], s1[1]) * _inv_cov_cell))
+            gy1 = int(math.floor(max(s0[1], s1[1]) * _inv_cov_cell))
+            if (gx1 - gx0 + 1) * (gy1 - gy0 + 1) > 16:
+                long_by_ang[ang_b].append(e_idx)
+            else:
+                gmap = grid_by_ang[ang_b]
+                for gx in range(gx0, gx1 + 1):
+                    for gy in range(gy0, gy1 + 1):
+                        key = (gx, gy)
+                        bucket = gmap.get(key)
+                        if bucket is None:
+                            gmap[key] = [e_idx]
+                        else:
+                            bucket.append(e_idx)
+        return entries, grid_by_ang, long_by_ang
+
+    def _make_edge_checker(cov_index):
+        entries, grid_by_ang, long_by_ang = cov_index
+
+        def check_edge_covered(q0, q1, exclude_p_idx, cov_tol):
+            qdx = q1[0] - q0[0]
+            qdy = q1[1] - q0[1]
+            seg_len = math.hypot(qdx, qdy)
+            if seg_len < 0.25:
+                return False, []
+            ux, uy = qdx / seg_len, qdy / seg_len
+            q_ang_b = int(math.degrees(math.atan2(qdy, qdx)) % 180.0 // 2.0) % 90
+            gx0 = int(math.floor((min(q0[0], q1[0]) - cov_tol) * _inv_cov_cell))
+            gx1 = int(math.floor((max(q0[0], q1[0]) + cov_tol) * _inv_cov_cell))
+            gy0 = int(math.floor((min(q0[1], q1[1]) - cov_tol) * _inv_cov_cell))
+            gy1 = int(math.floor((max(q0[1], q1[1]) + cov_tol) * _inv_cov_cell))
+
+            cand_ids = set()
+            for nb in ((q_ang_b - 1) % 90, q_ang_b, (q_ang_b + 1) % 90):
+                if long_by_ang[nb]:
+                    cand_ids.update(long_by_ang[nb])
+                gmap = grid_by_ang[nb]
+                if gmap:
+                    for gx in range(gx0, gx1 + 1):
+                        for gy in range(gy0, gy1 + 1):
+                            b = gmap.get((gx, gy))
+                            if b:
+                                cand_ids.update(b)
+
+            if not cand_ids:
+                return False, []
+
+            q0x, q0y = q0[0], q0[1]
+            intervals = []
+            sub_line_ids = []
+            for e_idx in cand_ids:
+                s0, s1, sux, suy, sp_idx, sl_idx, s_lay = entries[e_idx]
+                if sp_idx == exclude_p_idx:
+                    continue
+                if abs(sux * uy - suy * ux) > 0.015:
+                    continue
+                d0x, d0y = s0[0] - q0x, s0[1] - q0y
+                perp0 = abs(-d0x * uy + d0y * ux)
+                if perp0 > cov_tol:
+                    continue
+                d1x, d1y = s1[0] - q0x, s1[1] - q0y
+                perp1 = abs(-d1x * uy + d1y * ux)
+                if perp1 > cov_tol:
+                    continue
+                t0 = d0x * ux + d0y * uy
+                t1 = d1x * ux + d1y * uy
+                tmin, tmax = (t0, t1) if t0 <= t1 else (t1, t0)
+                ta = 0.0 if tmin < 0.0 else tmin
+                tb = seg_len if tmax > seg_len else tmax
+                if tb - ta > 1e-2:
+                    intervals.append((ta, tb))
+                    if sl_idx >= 0 and tmin >= -cov_tol and tmax <= seg_len + cov_tol:
+                        sub_line_ids.append((sl_idx, s_lay))
+            if not intervals:
+                return False, []
+            intervals.sort()
+            merged_iv = [list(intervals[0])]
+            gap_tol = cov_tol * 1.5
+            for ta, tb in intervals[1:]:
+                if ta <= merged_iv[-1][1] + gap_tol:
+                    if tb > merged_iv[-1][1]:
+                        merged_iv[-1][1] = tb
+                else:
+                    merged_iv.append([ta, tb])
+            cov_sum = sum(b - a for a, b in merged_iv)
+            return (cov_sum >= seg_len * 0.96), sub_line_ids
+
+        return check_edge_covered
+
     all_cov_segs = []
     for l_idx, (l_lay, _, lp0, lp1) in enumerate(merged_solid_lines):
         if "HATCH" not in str(l_lay).upper():
@@ -900,44 +1010,7 @@ def reconstruct_dashed_and_center_entities(lines_out, circles_out, arcs_out, pol
             for k_v in range(n_v if is_cl else n_v - 1):
                 all_cov_segs.append((pts[k_v], pts[(k_v + 1) % n_v], p_idx, -1, p_lay))
 
-    def check_edge_covered(q0, q1, exclude_p_idx, cov_tol):
-        seg_len = math.hypot(q1[0] - q0[0], q1[1] - q0[1])
-        if seg_len < 0.25:
-            return False, []
-        ux, uy = (q1[0] - q0[0]) / seg_len, (q1[1] - q0[1]) / seg_len
-        intervals = []
-        sub_line_ids = []
-        for s0, s1, sp_idx, sl_idx, s_lay in all_cov_segs:
-            if sp_idx == exclude_p_idx:
-                continue
-            slen = math.hypot(s1[0] - s0[0], s1[1] - s0[1])
-            if slen < 1e-3:
-                continue
-            cross = abs((s1[0] - s0[0]) * uy - (s1[1] - s0[1]) * ux) / slen
-            if cross > 0.015:
-                continue
-            perp0 = abs((s0[0] - q0[0]) * (-uy) + (s0[1] - q0[1]) * ux)
-            perp1 = abs((s1[0] - q0[0]) * (-uy) + (s1[1] - q0[1]) * ux)
-            if max(perp0, perp1) > cov_tol:
-                continue
-            t0 = (s0[0] - q0[0]) * ux + (s0[1] - q0[1]) * uy
-            t1 = (s1[0] - q0[0]) * ux + (s1[1] - q0[1]) * uy
-            ta, tb = max(0.0, min(t0, t1)), min(seg_len, max(t0, t1))
-            if tb - ta > 1e-2:
-                intervals.append((ta, tb))
-                if sl_idx >= 0 and min(t0, t1) >= -cov_tol and max(t0, t1) <= seg_len + cov_tol:
-                    sub_line_ids.append((sl_idx, s_lay))
-        if not intervals:
-            return False, []
-        intervals.sort()
-        merged_iv = [list(intervals[0])]
-        for ta, tb in intervals[1:]:
-            if ta <= merged_iv[-1][1] + cov_tol * 1.5:
-                merged_iv[-1][1] = max(merged_iv[-1][1], tb)
-            else:
-                merged_iv.append([ta, tb])
-        cov_sum = sum(b - a for a, b in merged_iv)
-        return (cov_sum >= seg_len * 0.96), sub_line_ids
+    check_edge_covered = _make_edge_checker(_build_cov_index(all_cov_segs))
 
     cov_tol_mm = max(0.025 * alen_mm, 0.25)
     absorbed_cov_line_ids = set()
@@ -992,16 +1065,14 @@ def reconstruct_dashed_and_center_entities(lines_out, circles_out, arcs_out, pol
             for k_v in range(n_v):
                 closed_cov_segs.append((pts[k_v], pts[(k_v + 1) % n_v], p_idx, -1, p_lay))
     if closed_cov_segs:
-        saved_all_cov = all_cov_segs
-        all_cov_segs = closed_cov_segs
+        check_closed_covered = _make_edge_checker(_build_cov_index(closed_cov_segs))
         dedup_clean_polys = []
         for p_idx, (p_lay, p_aci, pts, is_cl) in enumerate(clean_polys):
             if not is_cl and 2 <= len(pts) <= 5 and "HATCH" not in str(p_lay).upper() and "DASH" not in str(p_lay).upper():
-                if all(check_edge_covered(pts[k_e], pts[k_e + 1], p_idx, cov_tol_mm)[0] for k_e in range(len(pts) - 1)):
+                if all(check_closed_covered(pts[k_e], pts[k_e + 1], p_idx, cov_tol_mm)[0] for k_e in range(len(pts) - 1)):
                     continue
             dedup_clean_polys.append((p_lay, p_aci, pts, is_cl))
         clean_polys = dedup_clean_polys
-        all_cov_segs = saved_all_cov
 
     circles_out, final_arcs = deduplicate_and_merge_circles_arcs(
         circles_out, final_arcs, pos_tol=max(0.03 * alen_mm, 0.25), r_tol=max(0.025 * alen_mm, 0.22)

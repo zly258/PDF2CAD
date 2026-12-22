@@ -12,6 +12,7 @@
 # <https://www.gnu.org/licenses/>。
 """复合标注块组装器：引出线/粗糙度/形位公差/基准/标高/坡度/表格/标题栏/剖面填充块与块引用归一化（参考脚本 §6 后半）。"""
 import re
+from bisect import bisect_left, bisect_right
 import math
 from collections import defaultdict
 
@@ -423,15 +424,23 @@ def detect_and_assemble_hatch_regions(lines_out, polylines_out, solids_out, alen
         hatch_items.append(('SOLID', lay, aci, pts, sb))
     kept_solids = []
 
+    solid_boxes.sort(key=lambda sb: sb[0])
+    solid_x0s = [sb[0] for sb in solid_boxes]
+
     kept_polys = []
     for p_item in polylines_out:
         lay, aci, pts, is_cl = p_item
         pxs, pys = [p[0] for p in pts], [p[1] for p in pts]
         pb = (min(pxs), min(pys), max(pxs), max(pys))
-        matches_solid_outline = is_cl and any(
-            abs(pb[0] - sb[0]) <= 0.5 and abs(pb[1] - sb[1]) <= 0.5 and abs(pb[2] - sb[2]) <= 0.5 and abs(pb[3] - sb[3]) <= 0.5
-            for sb in solid_boxes
-        )
+        matches_solid_outline = False
+        if is_cl and solid_boxes:
+            lo_s = bisect_left(solid_x0s, pb[0] - 0.5)
+            hi_s = bisect_right(solid_x0s, pb[0] + 0.5)
+            for s_idx in range(lo_s, hi_s):
+                sb = solid_boxes[s_idx]
+                if abs(pb[1] - sb[1]) <= 0.5 and abs(pb[2] - sb[2]) <= 0.5 and abs(pb[3] - sb[3]) <= 0.5:
+                    matches_solid_outline = True
+                    break
         if (("HATCH" in str(lay).upper() or "剖面" in str(lay).upper()) and is_cl) or matches_solid_outline:
             hatch_items.append(('POLY', lay, aci, (pts, is_cl), pb))
         else:

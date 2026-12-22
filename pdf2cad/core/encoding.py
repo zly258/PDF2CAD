@@ -272,6 +272,7 @@ def segment_concatenated_english_token(token):
     return token
 
 
+@lru_cache(maxsize=2048)
 def restore_english_spacing(s):
     """
     通用零硬编码英文空格恢复器：基于通用工程词典 DP 分词与标点/驼峰规则自动恢复 PDF 粘连英文，
@@ -338,24 +339,18 @@ def sanitize_block_name(name, allow_anonymous=False):
     return cleaned
 
 
-def format_cad_text(text, for_layer_or_block=False):
-    """
-    全自动处理 CAD 工程符号与中文字符：
-    1. 若用于图层或块名（for_layer_or_block=True），直接委托 sanitize_layer_name 保证符号名合法；
-    2. 将工程符号统一转换为 CAD 标准控制码或 GB2312 (gbcbig.shx) 原生支持的国标字符；
-    3. 规范化全角括号/冒号等标点并恢复粘连英文空格，剥离会破坏 DXF 行结构的换行符；
-    4. 对任何不在 GB2312 字库内的生僻字符自动转为 AutoCAD 标准 Unicode 转义 `\\U+XXXX`，
-       彻底杜绝 4 字节 GB18030 序列在 ANSI_936 (GBK) 下产生错位乱码或 `?` 问号。
-    """
-    if for_layer_or_block:
-        return sanitize_layer_name(text)
-    if not text:
-        return ""
-    s = auto_fix_pdf_mojibake(str(text))
+@lru_cache(maxsize=2048)
+def _format_cad_text_cached(raw_str: str) -> str:
+    s = auto_fix_pdf_mojibake(raw_str)
     # 剥离单行 TEXT 中非法的回车/换行符，防止破坏 DXF 组码行对结构
     s = s.replace("\r\n", " ").replace("\r", " ").replace("\n", " ")
-    if len(s) >= 2 and len(s) % 2 == 0 and all(s[k] == s[k + 1] for k in range(0, len(s), 2)):
-        s = s[::2]
+    # 仅对真正的多字符重影串（如“制制图图”或长英文重影“DDAATTEE”）去重，
+    # 绝不误伤工程尺寸数字（如 88 / 66 / 55 / 11 / 2200）或短字母代码（如 mm / AA）
+    if len(s) >= 4 and len(s) % 2 == 0 and all(s[k] == s[k + 1] for k in range(0, len(s), 2)):
+        n_uniq = len(set(s))
+        has_non_ascii = any(ord(ch) > 127 for ch in s)
+        if (has_non_ascii and n_uniq >= 2) or (not s.isdigit() and len(s) >= 6 and n_uniq >= 3):
+            s = s[::2]
     s = s.replace("↧", "深").replace("⌴", "锪平").replace("↗", "↑")
     s = s.replace("（", "(").replace("）", ")").replace("：", ":").replace("～", "~")
     s = restore_english_spacing(s)
@@ -376,6 +371,22 @@ def format_cad_text(text, for_layer_or_block=False):
             except UnicodeEncodeError:
                 out_chars.append(f"\\U+{code:04X}")
     return "".join(out_chars)
+
+
+def format_cad_text(text, for_layer_or_block=False):
+    """
+    全自动处理 CAD 工程符号与中文字符：
+    1. 若用于图层或块名（for_layer_or_block=True），直接委托 sanitize_layer_name 保证符号名合法；
+    2. 将工程符号统一转换为 CAD 标准控制码或 GB2312 (gbcbig.shx) 原生支持的国标字符；
+    3. 规范化全角括号/冒号等标点并恢复粘连英文空格，剥离会破坏 DXF 行结构的换行符；
+    4. 对任何不在 GB2312 字库内的生僻字符自动转为 AutoCAD 标准 Unicode 转义 `\\U+XXXX`，
+       彻底杜绝 4 字节 GB18030 序列在 ANSI_936 (GBK) 下产生错位乱码或 `?` 问号。
+    """
+    if for_layer_or_block:
+        return sanitize_layer_name(text)
+    if not text:
+        return ""
+    return _format_cad_text_cached(str(text))
 
 
 def parse_dimension_numeric_value(txt):

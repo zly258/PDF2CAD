@@ -32,3 +32,47 @@ def convert_any_to_dxf(input_path, output_dxf_path, config: EngineConfig = None)
             f"本程序不再支持图片（JPG/PNG 等）与扫描版 PDF，请先确认图纸为打印/导出的矢量 PDF。"
         )
     return convert_vector_pdf_to_dxf(input_path, output_dxf_path, config=cfg)
+
+
+def _convert_task_worker(task_tuple):
+    """顶层可序列化批处理工作函数（兼容 Windows spawn 多进程与 PyInstaller）。"""
+    input_path, output_dxf_path, cfg_dict = task_tuple
+    cfg = EngineConfig(**cfg_dict)
+    stats = convert_any_to_dxf(input_path, output_dxf_path, config=cfg)
+    return {"input": input_path, "output": output_dxf_path, "stats": stats}
+
+
+def convert_batch_to_dxf(file_pairs, config: EngineConfig = None, workers: int = 1):
+    """批量转换多个 (input_pdf, output_dxf) 任务；workers > 1 且任务数 >= 2 时使用进程池并行加速。"""
+    cfg = config or EngineConfig()
+    pairs = list(file_pairs)
+    if not pairs:
+        return []
+    n_workers = int(workers) if workers is not None else 1
+    if n_workers <= 0:
+        n_workers = min(len(pairs), os.cpu_count() or 1)
+    if n_workers <= 1 or len(pairs) <= 1:
+        return [
+            {"input": ip, "output": op, "stats": convert_any_to_dxf(ip, op, config=cfg)}
+            for ip, op in pairs
+        ]
+    from concurrent.futures import ProcessPoolExecutor
+
+    cfg_dict = {
+        "standard_layers": cfg.standard_layers,
+        "layer_naming": cfg.layer_naming,
+        "user_scale": cfg.user_scale,
+        "use_lwpolyline": cfg.use_lwpolyline,
+        "output_dir": cfg.output_dir,
+    }
+    task_args = [(ip, op, cfg_dict) for ip, op in pairs]
+    max_w = min(n_workers, len(task_args))
+    try:
+        with ProcessPoolExecutor(max_workers=max_w) as ex:
+            return list(ex.map(_convert_task_worker, task_args))
+    except Exception:
+        # 冻结/受限环境下无法启动子进程时安全回退顺序执行
+        return [
+            {"input": ip, "output": op, "stats": convert_any_to_dxf(ip, op, config=cfg)}
+            for ip, op in pairs
+        ]

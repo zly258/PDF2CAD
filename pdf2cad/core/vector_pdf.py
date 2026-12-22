@@ -572,11 +572,8 @@ def convert_vector_pdf_to_dxf(pdf_path, out_dxf_path, config: EngineConfig = Non
     scale_from_pt = cfg.user_scale or 1.0
     offset_x_mm = 0.0
 
+    # 延迟按需使用轻量文本专用提取器（无 BT 块页面零开销；仅在异常回退时才按需打开 pdfplumber）
     plumber_doc = None
-    try:
-        plumber_doc = pdfplumber.open(pdf_path)
-    except Exception:
-        pass
 
     try:
         for p_idx in range(num_pages):

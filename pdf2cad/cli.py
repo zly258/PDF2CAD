@@ -17,7 +17,7 @@ import os
 from datetime import datetime
 
 from .core.config import EngineConfig
-from .core.converter import convert_any_to_dxf
+from .core.converter import convert_any_to_dxf, convert_batch_to_dxf
 from .ui.helpers import _collect_input_files_from_folder, generate_timestamped_dxf_path
 from .version import GUI_TITLE, __copyright__, __version__
 
@@ -34,6 +34,7 @@ def main(argv=None):
     parser.add_argument("--lwpolyline", action="store_true", help="使用现代 DXF R2000 (AC1015) 的 LWPOLYLINE 轻量多段线，显著精简文件体积")
     parser.add_argument("--keep-layers", action="store_true", help="保留 PDF 原始图层名（默认按 文字/标注/轮廓/图框 标准图层输出）")
     parser.add_argument("--layer-naming", type=str, default="zh", choices=["zh", "en", "bilingual"], help="标准图层命名：zh=中文 / en=英文 / bilingual=双语（默认 zh）")
+    parser.add_argument("-j", "--jobs", type=int, default=1, help="批量转换并发进程数（默认 1；0 表示自动按 CPU 核心数并行）")
     parser.add_argument("--gui", action="store_true", help="强制启动图形界面")
     args = parser.parse_args(argv)
 
@@ -66,11 +67,11 @@ def main(argv=None):
                 print(json.dumps(res, ensure_ascii=False, indent=2))
             else:
                 out_dir = args.output if (args.output and os.path.isdir(args.output)) else None
-                batch_res = []
-                for fp in cli_files:
-                    op = generate_timestamped_dxf_path(fp, batch_ts=batch_ts, output_dir=out_dir)
-                    st = convert_any_to_dxf(fp, op, config=cfg)
-                    batch_res.append({"input": fp, "output": op, "stats": st})
+                task_pairs = [
+                    (fp, generate_timestamped_dxf_path(fp, batch_ts=batch_ts, output_dir=out_dir))
+                    for fp in cli_files
+                ]
+                batch_res = convert_batch_to_dxf(task_pairs, config=cfg, workers=args.jobs)
                 print(json.dumps({"batch_timestamp": batch_ts, "batch_count": len(batch_res), "results": batch_res}, ensure_ascii=False, indent=2))
     else:
         from .ui.app import launch

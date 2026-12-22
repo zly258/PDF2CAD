@@ -169,5 +169,15 @@ class TestDXFValidity(unittest.TestCase):
                 self.assertEqual(dims[0].dxf.dimstyle, "STANDARD")
 
 
+
+    def test_format_cad_text_preserves_double_digit_dimensions(self):
+        """回归测试：88/66/55/11/2200/mm 等真实工程尺寸与单位不得被重影去重误删为单字符。"""
+        for exact in ("88", "66", "55", "11", "2200", "1100", "mm", "AA"):
+            self.assertEqual(format_cad_text(exact), exact)
+        # 真实多字中文重影与长英文重影仍应正常去重
+        self.assertEqual(format_cad_text("制制图图"), "制图")
+        self.assertEqual(format_cad_text("DDAATTEE"), "DATE")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -16,17 +16,17 @@ import sys
 from datetime import datetime
 
 
-SUPPORTED_EXTS = (".pdf", ".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff")
+SUPPORTED_EXTS = (".pdf",)  # 仅支持打印版（矢量）PDF；不支持图片与扫描版
 
 
 def _collect_input_files_from_folder(folder_path):
-    """扫描指定文件夹下的所有支持图纸文件（排除已生成的 .dxf）。"""
+    """扫描指定文件夹下的所有 PDF 图纸（仅 .pdf，排除已生成的 .dxf）。"""
     if not folder_path or not os.path.isdir(folder_path):
         return []
     files = []
     for fn in sorted(os.listdir(folder_path)):
         full_p = os.path.join(folder_path, fn)
-        if os.path.isfile(full_p) and os.path.splitext(fn)[1].lower() in SUPPORTED_EXTS:
+        if os.path.isfile(full_p) and os.path.splitext(fn)[1].lower() in SUPPORTED_EXTS and fn.lower().endswith(".pdf"):
             files.append(os.path.abspath(full_p))
     return files
 

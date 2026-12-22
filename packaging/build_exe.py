@@ -26,8 +26,6 @@ APP_NAME = "PDF2CAD"
 
 RUNTIME_DEPS = [
     ("numpy", "numpy"),
-    ("cv2", "opencv-python"),
-    ("PIL", "Pillow"),
     ("pdfplumber", "pdfplumber"),
     ("pypdf", "pypdf"),
     ("rapidocr_onnxruntime", "rapidocr-onnxruntime"),
@@ -36,7 +34,7 @@ RUNTIME_DEPS = [
 ]
 
 # 明确不应出现在打包环境里的重依赖
-MUST_NOT_IMPORT = ["paddleocr", "torch", "tensorflow"]
+MUST_NOT_IMPORT = ["paddleocr", "torch", "tensorflow", "cv2", "PIL"]
 
 
 def run(cmd, **kw):
@@ -144,7 +142,7 @@ def verify():
         ok = False
 
     # 不应出现的重依赖（说明排除项生效）。wx 是本程序 GUI 必需依赖，不在此列
-    for junk in ("paddleocr", "torch", "PyQt5", "tensorflow", "tkinter"):
+    for junk in ("paddleocr", "torch", "PyQt5", "tensorflow", "tkinter", "cv2", "PIL"):
         if os.path.isdir(os.path.join(internal, junk)):
             print("  [FAIL] 意外打包了 %s" % junk)
             ok = False
@@ -154,7 +152,7 @@ def verify():
         ok = False
 
     # 端到端冒烟：用真实图纸跑一次转换。--version 只能证明进程能起，
-    # 而打包最常见的失败是 numpy/cv2/onnxruntime 的原扩展在冻结环境加载不了。
+    # 而打包最常见的失败是 numpy/onnxruntime 的原扩展在冻结环境加载不了。
     ok = smoke_convert(exe, app_dir) and ok
     err_log = os.path.join(app_dir, "error.log")
     if os.path.isfile(err_log):
@@ -178,7 +176,7 @@ def smoke_convert(exe, app_dir):
         os.remove(out)
     print("  端到端：使用 %s" % os.path.basename(pdf))
     try:
-        p = subprocess.run([exe, pdf, "-o", out, "--ocr", "rapidocr"],
+        p = subprocess.run([exe, pdf, "-o", out],
                            capture_output=True, text=True, encoding="utf-8",
                            errors="replace", cwd=app_dir, timeout=600)
     except subprocess.TimeoutExpired:

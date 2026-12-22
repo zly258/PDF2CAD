@@ -10,33 +10,29 @@
 #
 # 您应已随本程序收到 GNU 通用公共许可证副本；若无，请见
 # <https://www.gnu.org/licenses/>。
-"""极简三选一 OCR 识别器：RapidOCR / 百度 PaddleOCR / 第三方 LLM，含 SHX 字形几何拓扑解析（参考脚本 §3）。"""
-import base64
-import io
-import json
-import math
-import urllib.request
+"""SHX 字形几何拓扑解析器（参考脚本 §3），可选 RapidOCR 兜底。
 
-import cv2
+仅用于矢量（打印版）PDF 内 SHX 单线字形的识别：拓扑解析为主，
+RapidOCR 作为纯矢量字形识别失败的兜底（按需延迟加载）。
+如需接入其他 OCR 引擎（如百度 PaddleOCR、第三方视觉大模型 LLM API），
+开发者可直接在本模块仿照 `get_rapid_ocr` 的延迟加载方式自行扩展。
+"""
+import math
+
 import numpy as np
-from PIL import Image
 
 from ..core.config import EngineConfig
 
-HAS_PADDLE = True
-
 
 # ==============================================================================
-# 3. 极简三选一 OCR 识别器（RapidOCR / 百度 PaddleOCR 2.x&3.x / 第三方 LLM）
+# 3. 极简 OCR 识别器（内置 RapidOCR + 几何拓扑引擎）
 # ==============================================================================
 
 class UniversalTextRecognizer:
-    """支持 RapidOCR、百度 PaddleOCR (2.x/3.x) + 几何拓扑引擎，或接入第三方视觉大模型 LLM API。"""
+    """内置 RapidOCR + 几何拓扑引擎。"""
 
     _shared_rapid_ocr = None
     _rapid_init_attempted = False
-    _shared_paddle_ocr = None
-    _paddle_init_attempted = False
 
     def __init__(self, config: EngineConfig = None):
         self.cfg = config or EngineConfig()
@@ -53,28 +49,6 @@ class UniversalTextRecognizer:
                 except Exception:
                     continue
         return UniversalTextRecognizer._shared_rapid_ocr
-
-    def get_paddle_ocr(self):
-        """按需延迟加载并全局共享百度 PaddleOCR 实例，避免纯矢量/标准 SHX 图纸启动卡顿。"""
-        if not HAS_PADDLE:
-            return None
-        if UniversalTextRecognizer._shared_paddle_ocr is None and not UniversalTextRecognizer._paddle_init_attempted:
-            UniversalTextRecognizer._paddle_init_attempted = True
-            try:
-                from paddleocr import PaddleOCR
-                for kwargs in (
-                    {"use_angle_cls": True, "lang": "ch", "show_log": False},
-                    {"use_angle_cls": True, "lang": "ch"},
-                    {"lang": "ch"},
-                ):
-                    try:
-                        UniversalTextRecognizer._shared_paddle_ocr = PaddleOCR(**kwargs)
-                        break
-                    except Exception:
-                        continue
-            except Exception:
-                pass
-        return UniversalTextRecognizer._shared_paddle_ocr
 
     @staticmethod
     def rotate_pts(pts, center, angle_rad):
@@ -103,19 +77,42 @@ class UniversalTextRecognizer:
         img_w = max(48, int(math.ceil(w * scale)) + 2 * pad)
         img_h = target_height + 2 * pad
 
-        canvas = np.full((img_h, img_w, 3), 255, dtype=np.uint8)
+        # 纯 numpy 逐线段光栅化（Bresenham），不再依赖 OpenCV/PIL —— 拓扑解析只需二值网格
+        canvas = np.full((img_h, img_w), 255, dtype=np.uint8)
         stroke_w = max(2, int(round(target_height / 18.0)))
+        half = stroke_w // 2
+
+        def _draw_line(x0i, y0i, x1i, y1i):
+            dx, dy = abs(x1i - x0i), abs(y1i - y0i)
+            sx = 1 if x0i < x1i else -1
+            sy = 1 if y0i < y1i else -1
+            err = dx - dy
+            while True:
+                for ox in range(-half, half + 1):
+                    for oy in range(-half, half + 1):
+                        px, py = x0i + ox, y0i + oy
+                        if 0 <= py < img_h and 0 <= px < img_w:
+                            canvas[py, px] = 0
+                if x0i == x1i and y0i == y1i:
+                    break
+                e2 = 2 * err
+                if e2 > -dy:
+                    err -= dy
+                    x0i += sx
+                if e2 < dx:
+                    err += dx
+                    y0i += sy
 
         for s in rot_strokes:
             if len(s) >= 2:
-                pix_pts = np.array([
-                    [int(round(pad + (p[0] - x0) * scale)), int(round(img_h - pad - (p[1] - y0) * scale))]
-                    for p in s
-                ], dtype=np.int32)
-                cv2.polylines(canvas, [pix_pts], isClosed=False, color=(0, 0, 0), thickness=stroke_w, lineType=cv2.LINE_AA)
+                for k in range(len(s) - 1):
+                    x0i = int(round(pad + (s[k][0] - x0) * scale))
+                    y0i = int(round(img_h - pad - (s[k][1] - y0) * scale))
+                    x1i = int(round(pad + (s[k + 1][0] - x0) * scale))
+                    y1i = int(round(img_h - pad - (s[k + 1][1] - y0) * scale))
+                    _draw_line(x0i, y0i, x1i, y1i)
 
-        img = Image.fromarray(canvas)
-        return img, rot_strokes
+        return canvas, rot_strokes
 
     @staticmethod
     def is_standalone_ascii_stroke(stroke, total_h):
@@ -246,56 +243,14 @@ class UniversalTextRecognizer:
             final_str.append(ch)
         return "".join(final_str), unknown_boxes, char_boxes
 
-    def call_llm_ocr(self, img: Image.Image) -> str:
-        url = self.cfg.llm_url.strip()
-        if not url:
-            return ""
-        buf = io.BytesIO()
-        img.save(buf, format="PNG")
-        b64 = base64.b64encode(buf.getvalue()).decode("ascii")
-        model_name = self.cfg.llm_model.strip() or "deepseek-ai/DeepSeek-OCR"
-
-        is_deepseek = "deepseek" in model_name.lower()
-        prompt = "Free OCR." if is_deepseek else "请准确识别图中的CAD工程文字或尺寸数字，仅输出识别出的纯文本内容，不要任何解释。"
-
-        headers = {"Content-Type": "application/json"}
-        if self.cfg.llm_key.strip():
-            headers["Authorization"] = f"Bearer {self.cfg.llm_key.strip()}"
-
-        if ":11434" in url or "/api/chat" in url or "/api/generate" in url:
-            payload = json.dumps({
-                "model": model_name,
-                "messages": [{"role": "user", "content": prompt, "images": [b64]}],
-                "stream": False,
-            }).encode("utf-8")
-            req = urllib.request.Request(url, data=payload, headers=headers)
-            with urllib.request.urlopen(req, timeout=12) as resp:
-                rjson = json.loads(resp.read().decode("utf-8"))
-                return rjson.get("message", {}).get("content", "").strip()
-
-        payload = json.dumps({
-            "model": model_name,
-            "messages": [{
-                "role": "user",
-                "content": [
-                    {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{b64}"}},
-                    {"type": "text", "text": prompt},
-                ]
-            }],
-            "temperature": 0.0,
-            "max_tokens": 128,
-        }).encode("utf-8")
-        req = urllib.request.Request(url, data=payload, headers=headers)
-        with urllib.request.urlopen(req, timeout=12) as resp:
-            rjson = json.loads(resp.read().decode("utf-8"))
-            return rjson["choices"][0]["message"]["content"].strip()
-
     def run_rapid_on_image(self, arr_rgb):
         """调用 RapidOCR (rapidocr_onnxruntime / rapidocr) 识别单块图像文字。"""
         rapid_inst = self.get_rapid_ocr()
         if rapid_inst is None:
             return ""
         try:
+            if arr_rgb.ndim == 2:
+                arr_rgb = np.stack([arr_rgb] * 3, axis=-1)
             out = rapid_inst(arr_rgb)
             res = out[0] if isinstance(out, tuple) else out
             if not res:
@@ -312,77 +267,24 @@ class UniversalTextRecognizer:
         except Exception:
             return ""
 
-    def run_paddle_on_image(self, arr_rgb):
-        """同时兼容百度 PaddleOCR 2.x (`[[box, (txt, score)], ...]`) 与 PaddleOCR 3.x (`[{'rec_texts': [...]}]`)。"""
-        paddle_inst = self.get_paddle_ocr()
-        if paddle_inst is None:
-            return ""
-        res = None
-        for call_fn in (
-            lambda: paddle_inst.ocr(arr_rgb, cls=False),
-            lambda: paddle_inst.ocr(arr_rgb),
-            lambda: paddle_inst.predict(arr_rgb),
-        ):
-            try:
-                res = call_fn()
-                break
-            except Exception:
-                continue
-        if not res:
-            return ""
-        lines_txt = []
-        first = res[0]
-        if isinstance(first, dict) or hasattr(first, "get"):
-            rec_texts = first.get("rec_texts") if hasattr(first, "get") else None
-            if rec_texts:
-                lines_txt.extend(str(t) for t in rec_texts if t)
-        elif isinstance(first, (list, tuple)):
-            for line in first:
-                if isinstance(line, dict) and "rec_texts" in line:
-                    lines_txt.extend(str(t) for t in line["rec_texts"] if t)
-                elif isinstance(line, (list, tuple)) and len(line) >= 2:
-                    if isinstance(line[1], (list, tuple)) and len(line[1]) >= 1:
-                        lines_txt.append(str(line[1][0]))
-                    elif isinstance(line[1], str):
-                        lines_txt.append(line[1])
-        return "".join(lines_txt).strip()
-
     def recognize_cluster(self, strokes_pt, angle_deg=0.0):
+        """识别一个字形簇：拓扑解析优先，失败回退 RapidOCR。
+
+        返回 (text, uncertain)：
+        - 拓扑全部解出或 OCR 成功 → (识别文本, False)
+        - 拓扑含未解码字形（?占位）且 OCR 也没给出结果 → (含 ? 的拓扑文本, True)，由上层标红提示人工校正
+        """
         img, rot_strokes = self.render_strokes_to_pil(strokes_pt, angle_deg=angle_deg)
-        mode = self.cfg.ocr_mode.lower()
 
         # 1. 纯数字/ASCII 工程单线符号优先走零误差几何拓扑解析
         topo_ascii, unk_ascii, char_boxes = self.segment_and_decode_upright_strokes(rot_strokes)
         if unk_ascii == 0 and topo_ascii:
-            return topo_ascii
+            return topo_ascii, False
 
-        # 2. 模式 3: 接入第三方 LLM (接口地址、模型名称、秘钥)
-        if mode == "llm":
-            try:
-                api_txt = self.call_llm_ocr(img)
-                if api_txt:
-                    return api_txt
-            except Exception:
-                pass
+        # 2. 内置 RapidOCR（轻量高速离线识别）
+        txt = self.run_rapid_on_image(np.array(img))
+        if txt:
+            return txt, False
 
-        # 3. 模式 1: RapidOCR (默认推荐，轻量高速离线识别)
-        if mode in ("rapidocr", "rapid", "builtin_1", "auto"):
-            txt = self.run_rapid_on_image(np.array(img))
-            if txt:
-                return txt
-            if mode == "auto":
-                txt_p = self.run_paddle_on_image(np.array(img))
-                if txt_p:
-                    return txt_p
-
-        # 4. 模式 2: 百度 PaddleOCR (PP-OCR 2.x / 3.x)
-        if mode in ("paddleocr", "paddle", "builtin_2"):
-            txt = self.run_paddle_on_image(np.array(img))
-            if txt:
-                return txt
-            txt_r = self.run_rapid_on_image(np.array(img))
-            if txt_r:
-                return txt_r
-
-        # 若模型未能识别出文字，返回已可靠解析出的 ASCII 拓扑部分
-        return topo_ascii.replace("?", "").strip()
+        # 3. 未识别：保留拓扑解析出的部分（未知字形以 ? 占位），交由上层标红
+        return topo_ascii.strip(), bool(topo_ascii)

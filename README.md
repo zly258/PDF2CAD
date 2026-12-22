@@ -1,16 +1,37 @@
 <h1 align="center">PDF2CAD</h1>
 
-<p align="center">Convert printed vector PDFs, scans, and image engineering drawings into editable CAD (DXF) with native dimensions, symbol blocks, and GBK/SHX font support.</p>
+<p align="center">Convert printed (vector) PDF engineering drawings into editable CAD (DXF) with native dimensions, symbol blocks, and GBK/SHX font support. Printed PDFs only — no scanned or image input.</p>
 
 <p align="center">
   <a href="./README.md">English</a> | <a href="./README.zh-CN.md">简体中文</a>
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Python-3.9%2B-3776AB?style=flat-square" alt="Python 3.9+"> <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11-4B5563?style=flat-square" alt="Platform: Windows 10/11"> <img src="https://img.shields.io/badge/Version-1.0.0-F59E0B?style=flat-square" alt="Version 1.0.0"> <a href="./LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-22C55E?style=flat-square" alt="License: GPL-3.0"></a>
+  <img src="https://img.shields.io/badge/Python-3.9%2B-3776AB?style=flat-square" alt="Python 3.9+"> <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11-4B5563?style=flat-square" alt="Platform: Windows 10/11"> <img src="https://img.shields.io/badge/Version-1.1.0-F59E0B?style=flat-square" alt="Version 1.1.0"> <a href="./LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-22C55E?style=flat-square" alt="License: GPL-3.0"></a>
 </p>
 
-PDF2CAD converts printed or exported vector PDFs, scanned PDFs, and raster image drawings into editable DXF files while reconstructing dimensions, engineering symbols, tables, and geometric contours. The wxPython desktop interface (`pdf2cad.ui`) is decoupled from the conversion engine (`pdf2cad.core` and `pdf2cad.ocr`), allowing standalone library usage, CLI batch processing, and single-command Windows executable packaging.
+PDF2CAD converts printed or exported vector PDFs into editable DXF files while reconstructing dimensions, engineering symbols, tables, and geometric contours. Scanned PDFs and image files are NOT supported — the input must contain vector content. The wxPython desktop interface (`pdf2cad.ui`) is decoupled from the conversion engine (`pdf2cad.core` and `pdf2cad.ocr`), allowing standalone library usage, CLI batch processing, and single-command Windows executable packaging.
+
+## Screenshots
+
+<table>
+  <tr>
+    <td><img src="docs/gui_main_en.png" alt="Main window (English)" width="420"></td>
+    <td><img src="docs/gui_settings_en.png" alt="Conversion settings (English)" width="420"></td>
+  </tr>
+  <tr>
+    <td align="center">Main window (English)</td>
+    <td align="center">Conversion settings (English)</td>
+  </tr>
+  <tr>
+    <td><img src="docs/gui_main_zh.png" alt="Main window (Chinese)" width="420"></td>
+    <td><img src="docs/gui_settings_zh.png" alt="Conversion settings (Chinese)" width="420"></td>
+  </tr>
+  <tr>
+    <td align="center">主界面（简体中文）</td>
+    <td align="center">转换参数设置（简体中文）</td>
+  </tr>
+</table>
 
 ## Highlights
 
@@ -19,8 +40,8 @@ PDF2CAD converts printed or exported vector PDFs, scanned PDFs, and raster image
 | Zero-garbage Chinese and symbol encoding | Writes GBK (`ANSI_936`) bound to `txt.shx` and `gbcbig.shx` fonts, escaping characters outside GB2312 as `\U+XXXX`. |
 | Native CAD dimensions and blocks | Reconstructs `DIMENSION` entities (linear, aligned, diameter, angular), weld/leader/slope/elevation/roughness/FCF/datum symbols, engineering tables, title blocks, and `HATCH_REGION` areas. |
 | High-accuracy geometry and block reuse | Fits true circles, arcs, fillets, and intersection curves; reconstructs centerlines and arcs via SVD; deduplicates repeated symbol blocks with `INSERT` references. |
-| Three-tier OCR with SHX topology | Decodes pure digits and single-stroke engineering glyphs via built-in geometric topology, backed by bundled offline RapidOCR, optional PaddleOCR, or an OpenAI-compatible LLM/VLM endpoint. |
-| Automatic raster fallback for scans | Processes image inputs and vector-less scanned PDFs with Otsu binarisation, morphological skeleton tracing, and Hough circle detection. |
+| Built-in OCR with SHX topology | Decodes pure digits and single-stroke engineering glyphs via built-in geometric topology; complex glyphs fall back to the bundled offline RapidOCR — no configuration needed. |
+| Standard layers & review marking | Entities are grouped into four standard layers (text / dimension / contour / frame, zh / en / bilingual naming); unrecognized text is emitted red with `?` placeholders for manual review. |
 | Bilingual desktop GUI and CLI | Ships a drag-and-drop wxPython GUI (Simplified Chinese default / English, saved in `~/.pdf2cad/gui.json`) alongside a scriptable CLI and Python API. |
 
 ## Architecture
@@ -29,33 +50,23 @@ The entry layer (`pdf2cad.cli` and `pdf2cad.ui`) invokes the conversion engine e
 
 ```text
 ┌─────────────────┐    ┌───────────────────┐    ┌───────────────────────┐    ┌─────────────────┐
-│   Entry Layer   │    │  Dispatch Engine  │    │  Conversion Pipelines │    │   DXF Output    │
-│                 │    │                   │    │                       │    │                 │
+│   Entry Layer   │    │  Dispatch Engine  │    │  Conversion Pipeline  │    │   DXF Output    │
+│                 │    │                   │    │  (printed PDFs only)  │    │                 │
 │ pdf2cad.cli     │───▶│ core.converter    │───▶│ core.vector_pdf       │───▶│ core.dxf_writer │
 │ pdf2cad.ui (wx) │    │ convert_any_to_dxf│    │ (geometry, contour,   │    │ + core.encoding │
 │ via convert_api │    │                   │    │  annotations, blocks) │    │ GBK + SHX fonts │
 └─────────────────┘    └───────────────────┘    └───────────────────────┘    └─────────────────┘
-                                 │                          │                         ▲
-                                 │ images                   │ scanned PDF             │
-                                 │                          ▼ fallback                │
-                                 │              ┌───────────────────────┐             │
-                                 └─────────────▶│ core.raster           │─────────────┘
-                                                │ (Otsu, skeleton,      │
-                                                │  Hough circles)       │
-                                                └───────────────────────┘
                                                             ▲
-                                                            │ OCR / SHX topology
-                                                ┌───────────────────────┐
-                                                │ ocr.recognizer        │
-                                                │ RapidOCR / PaddleOCR  │
-                                                │ / LLM + SHX topology  │
-                                                └───────────────────────┘
+                                                            │ SHX topology (+ RapidOCR fallback)
+                                                ┌─────────────────────────┐
+                                                │ ocr.recognizer          │
+                                                └─────────────────────────┘
 ```
 
 Key package directories:
 
-- `pdf2cad/core/`: Conversion engine (`config.py`, `encoding.py`, `geometry.py`, `text_extract.py`, `annotations.py`, `contour.py`, `blocks.py`, `vector_pdf.py`, `raster.py`, `dxf_writer.py`, `converter.py`).
-- `pdf2cad/ocr/`: `recognizer.py` (`UniversalTextRecognizer` with RapidOCR, PaddleOCR, LLM, and SHX topology).
+- `pdf2cad/core/`: Conversion engine (`config.py`, `encoding.py`, `geometry.py`, `text_extract.py`, `annotations.py`, `contour.py`, `blocks.py`, `vector_pdf.py`, `dxf_writer.py`, `converter.py`).
+- `pdf2cad/ocr/`: `recognizer.py` (`UniversalTextRecognizer` with bundled RapidOCR and SHX topology; to integrate other OCR engines, developers extend the recognition chain in this module directly).
 - `pdf2cad/ui/`: wxPython GUI (`app.py`, `helpers.py`, `convert_api.py`).
 - `packaging/`: PyInstaller build script (`build_exe.py`), spec (`pdf2cad.spec`), and runtime hook (`runtime_hook.py`).
 
@@ -70,9 +81,6 @@ pip install -r requirements.txt
 Optional extras:
 
 ```bash
-# Optional: Baidu PaddleOCR (higher accuracy on Chinese engineering drawings; large download)
-pip install paddleocr paddlepaddle
-
 # Optional: editable package install with dev tools (pyinstaller, pyflakes)
 pip install -e ".[dev]"
 ```
@@ -90,7 +98,7 @@ Launch the desktop GUI (no arguments):
 python -m pdf2cad
 ```
 
-Drag and drop PDF or image files (or folders) into the file list and click **Start**. Converted DXF files are written next to the source drawings with a shared batch timestamp suffix (`drawing_YYYYMMDD_HHMMSS.dxf`), and progress is printed in the log pane.
+Drag and drop printed PDF files (or folders) into the file list and click **Start**. Converted DXF files are written next to the source drawings with a shared batch timestamp suffix (`drawing_YYYYMMDD_HHMMSS.dxf`), and progress is printed in the log pane.
 
 Or convert a single drawing directly from the command line:
 
@@ -114,23 +122,22 @@ python -m pdf2cad drawing_dir -o out_dir
 # Modern DXF R2000 LWPOLYLINE output for smaller files
 python -m pdf2cad drawing.pdf -o out.dxf --lwpolyline
 
-# Use an OpenAI-compatible LLM/VLM endpoint (set LLM_API_KEY in environment)
-python -m pdf2cad drawing.pdf -o out.dxf --ocr llm \
-  --llm-url http://localhost:8000/v1/chat/completions \
-  --llm-model deepseek-ai/DeepSeek-OCR \
-  --llm-key "$LLM_API_KEY"
+# Keep the original PDF layer names instead of the four standard layers
+python -m pdf2cad drawing.pdf -o out.dxf --keep-layers
+
+# Standard layers named in English (or bilingual)
+python -m pdf2cad drawing.pdf -o out.dxf --layer-naming en
+
 ```
 
 | Flag | Default | Description |
 |---|---|---|
-| `input` | *(none)* | Input PDF/image path(s) or folder(s). Launching with no input starts the GUI. |
+| `input` | *(none)* | Input printed-PDF path(s) or folder(s). Launching with no input starts the GUI. |
 | `-o`, `--output` | *(none)* | Output `.dxf` file path (single file) or output directory (batch). |
 | `--scale` | `None` | Manual scale factor in mm/pt. Omit for automatic 1:1 calibration from dimensions. |
-| `--ocr` | `rapidocr` | OCR backend: `rapidocr`, `paddleocr`, or `llm` (legacy aliases `builtin_1`, `builtin_2`, `auto` are accepted). |
-| `--llm-url` | `$LLM_API_URL` or `http://localhost:8000/v1/chat/completions` | OpenAI-compatible chat completions endpoint URL. |
-| `--llm-model` | `$LLM_MODEL` or `deepseek-ai/DeepSeek-OCR` | Vision/OCR model identifier. |
-| `--llm-key` | `$LLM_API_KEY` | API key for the LLM endpoint. |
 | `--lwpolyline` | `False` | Emit DXF R2000 (`AC1015`) `LWPOLYLINE` entities instead of `POLYLINE` to reduce file size. |
+| `--keep-layers` | `False` | Keep the original PDF layer names; by default entities are grouped into four standard layers (text / dimension / contour / frame). |
+| `--layer-naming` | `zh` | Naming of the standard layers: `zh` (Chinese), `en` (English), or `bilingual`. |
 | `--gui` | `False` | Force launching the wxPython GUI. |
 | `-v`, `--version` | — | Print version and copyright information. |
 
@@ -143,37 +150,44 @@ In GUI and batch CLI modes, all files converted in one run share a single timest
 ```python
 import pdf2cad
 
-cfg = pdf2cad.EngineConfig(ocr_mode="rapidocr")
+cfg = pdf2cad.EngineConfig()
 stats = pdf2cad.convert_any_to_dxf("drawing.pdf", "out.dxf", config=cfg)
 print(stats)
 ```
 
 Public entry points exported by `pdf2cad`:
 
-- `EngineConfig`: Dataclass for OCR mode, LLM endpoint settings, `user_scale`, `use_lwpolyline`, and `output_dir`.
-- `convert_any_to_dxf(input_path, output_dxf_path, config=None)`: Dispatches `.pdf` to the vector pipeline (with raster fallback) and other extensions to the raster pipeline.
-- `convert_pdf_to_dxf(pdf_path, out_dxf_path, config=None)`: Vector PDF pipeline with automatic scanned-page fallback.
-- `convert_image_to_dxf(img_path, out_dxf_path, config=None, target_width_mm=841.0)`: Raster image pipeline.
+- `EngineConfig`: Dataclass for `standard_layers`, `layer_naming`, `user_scale`, `use_lwpolyline`, and `output_dir`.
+- `convert_any_to_dxf(input_path, output_dxf_path, config=None)`: Only accepts `.pdf` inputs (printed vector PDFs); other extensions raise a clear error.
+- `convert_pdf_to_dxf(pdf_path, out_dxf_path, config=None)`: Vector PDF pipeline. Raises an error when a page contains no vector content (scanned PDF).
 
 ## Configuration and Packaging
 
-### OCR Modes
+### Built-in Text Recognition
 
-| `--ocr` / `ocr_mode` | Backend | Notes |
-|---|---|---|
-| `rapidocr` (default) | RapidOCR + ONNX Runtime | Fully offline with bundled PP-OCRv4 models. |
-| `paddleocr` | Baidu PaddleOCR | Optional install (`pip install paddleocr paddlepaddle`); falls back to RapidOCR when unavailable. |
-| `llm` | OpenAI-compatible / DeepSeek-OCR / Ollama | Uses standard library `urllib`; requires endpoint URL, model name, and API key via flags or environment variables. |
+Bundled RapidOCR (ONNX Runtime, fully offline) with PP-OCRv4 models shipped with the package — no configuration needed. Pure digits and single-stroke engineering glyphs are decoded first by the built-in geometric topology parser without invoking an OCR model. To integrate other OCR engines, developers extend the recognition chain in `pdf2cad/ocr/recognizer.py` directly.
 
-Pure digits and single-stroke engineering glyphs are decoded first by the built-in geometric topology parser without invoking an OCR model.
+### Standard Layers and Review Marking
+
+By default (`standard_layers=True`) all entities are re-grouped into four standard layers, with configurable naming (`layer_naming`: `zh` / `en` / `bilingual`):
+
+| Layer (zh) | Layer (en) | Color | Contents |
+|---|---|---|---|
+| 文字 | TEXT | green | standalone text, table text |
+| 标注 | DIM | yellow | dimensions, leaders, tolerance frames |
+| 轮廓 | CONTOUR | white | part outlines, lines, circles, arcs, hatches |
+| 图框 | FRAME | white | title block and sheet border |
+
+Set `standard_layers=False` (CLI `--keep-layers`) to keep the original PDF layer names. Text that fails recognition is written in **red (ACI 1)** with `?` placeholders for undecoded glyphs — filter by color in CAD to locate and correct them manually; the conversion stats JSON reports the count as `unrecognized_texts`.
 
 ### Environment Variables and GUI Settings
 
-- `OCR_MODE`: Default `EngineConfig.ocr_mode` (default: `rapidocr`).
-- `LLM_API_URL`, `LLM_MODEL`, `LLM_API_KEY`: Default LLM endpoint configuration.
+- `STANDARD_LAYERS`: Set to `0` to disable standard-layer grouping by default.
+- `LAYER_NAMING`: Default standard-layer naming (`zh` / `en` / `bilingual`).
+
 - `DXF_LWPOLYLINE`: Set to `1`, `true`, or `yes` to enable `LWPOLYLINE` output by default.
 - `PDF2CAD_SMOKE_PDF`: Optional path to a sample drawing used by `packaging/build_exe.py` for end-to-end smoke testing.
-- `~/.pdf2cad/gui.json`: Stores GUI preferences such as the selected interface language (`Language` menu, Simplified Chinese by default) and OCR configuration (`OCR Config` menu).
+- `~/.pdf2cad/gui.json`: Stores GUI preferences such as the selected interface language (`Language` menu, Simplified Chinese by default).
 
 ### Building the Windows Executable
 

@@ -28,31 +28,21 @@ def main(argv=None):
                         epilog="不带参数运行时启动图形界面。"
     )
     parser.add_argument("-v", "--version", action="version", version=f"pdf2cad v{__version__} ({__copyright__})")
-    parser.add_argument("input", nargs="*", help="输入 PDF/图像路径，或包含图纸的目录")
+    parser.add_argument("input", nargs="*", help="输入打印版 PDF 路径，或包含 PDF 图纸的目录")
     parser.add_argument("-o", "--output", type=str, default=None, help="输出 .dxf 文件路径（单文件）或输出目录（批量）")
     parser.add_argument("--scale", type=float, default=None, help="手动指定比例（毫米/磅）；留空按尺寸标注自动 1:1 标定")
-    parser.add_argument(
-        "--ocr",
-        type=str,
-        default="rapidocr",
-        choices=["rapidocr", "paddleocr", "llm", "builtin_1", "builtin_2", "auto"],
-        help="识别方式：rapidocr（默认）/ paddleocr / llm",
-    )
-    parser.add_argument("--llm-url", type=str, default=os.environ.get("LLM_API_URL", "http://localhost:8000/v1/chat/completions"), help="LLM API endpoint URL")
-    parser.add_argument("--llm-model", type=str, default=os.environ.get("LLM_MODEL", "deepseek-ai/DeepSeek-OCR"), help="LLM model name")
-    parser.add_argument("--llm-key", type=str, default=os.environ.get("LLM_API_KEY", ""), help="LLM API Key")
     parser.add_argument("--lwpolyline", action="store_true", help="使用现代 DXF R2000 (AC1015) 的 LWPOLYLINE 轻量多段线，显著精简文件体积")
+    parser.add_argument("--keep-layers", action="store_true", help="保留 PDF 原始图层名（默认按 文字/标注/轮廓/图框 标准图层输出）")
+    parser.add_argument("--layer-naming", type=str, default="zh", choices=["zh", "en", "bilingual"], help="标准图层命名：zh=中文 / en=英文 / bilingual=双语（默认 zh）")
     parser.add_argument("--gui", action="store_true", help="强制启动图形界面")
     args = parser.parse_args(argv)
 
     if args.input and not args.gui:
         cfg = EngineConfig(
-            ocr_mode=args.ocr,
-            llm_url=args.llm_url,
-            llm_model=args.llm_model,
-            llm_key=args.llm_key,
             user_scale=args.scale,
             use_lwpolyline=args.lwpolyline,
+            standard_layers=not args.keep_layers,
+            layer_naming=args.layer_naming,
         )
         # 兼容 `pdf2cad input.pdf output.dxf` 显式指定输出文件名调用
         if len(args.input) == 2 and os.path.isfile(args.input[0]) and args.input[1].lower().endswith(".dxf") and args.output is None:
@@ -64,9 +54,12 @@ def main(argv=None):
                 if os.path.isdir(item):
                     cli_files.extend(_collect_input_files_from_folder(item))
                 elif os.path.isfile(item):
+                    if not item.lower().endswith(".pdf"):
+                        print(f"跳过 {item}：仅支持打印版 PDF（不支持图片/扫描版）")
+                        continue
                     cli_files.append(os.path.abspath(item))
             if not cli_files:
-                parser.error("未找到有效的输入文件或目录！")
+                parser.error("未找到有效的 PDF 文件或目录！（仅支持打印版 PDF，不支持图片与扫描版）")
             batch_ts = datetime.now().strftime("%Y%m%d_%H%M%S")
             if len(cli_files) == 1 and args.output and args.output.lower().endswith(".dxf"):
                 res = convert_any_to_dxf(cli_files[0], args.output, config=cfg)
@@ -81,5 +74,12 @@ def main(argv=None):
                 print(json.dumps({"batch_timestamp": batch_ts, "batch_count": len(batch_res), "results": batch_res}, ensure_ascii=False, indent=2))
     else:
         from .ui.app import launch
-        return launch()
+        # `pdf2cad --gui 文件/目录...` 时把输入预填进图形界面列表
+        prefill = []
+        for item in args.input:
+            if os.path.isdir(item):
+                prefill.extend(_collect_input_files_from_folder(item))
+            elif os.path.isfile(item) and item.lower().endswith(".pdf"):
+                prefill.append(os.path.abspath(item))
+        return launch(prefill_paths=prefill)
     return 0

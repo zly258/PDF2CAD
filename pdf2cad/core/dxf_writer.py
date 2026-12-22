@@ -14,7 +14,7 @@
 import math
 import numpy as np
 
-from .encoding import format_cad_text
+from .encoding import format_cad_text, sanitize_layer_name
 from ..version import __version__, __copyright__
 
 
@@ -200,7 +200,15 @@ def write_standard_dxf(
             wp(2, safe_lname)
             wp(70, 0)
             l_upper = lname.upper()
-            l_color = 1 if ("CENTER" in l_upper or "中心" in l_upper) else (3 if ("DIM" in l_upper or "标注" in l_upper) else (6 if ("DASH" in l_upper or "虚线" in l_upper) else 7))
+            # 标准四层固定配色：文字=3绿 标注=2黄 轮廓/图框=7白；其余沿用关键字规则
+            if l_upper in ("文字", "TEXT", "TEXT-文字"):
+                l_color = 3
+            elif l_upper in ("标注", "DIM", "DIM-标注"):
+                l_color = 2
+            elif l_upper in ("轮廓", "CONTOUR", "CONTOUR-轮廓", "图框", "FRAME", "FRAME-图框"):
+                l_color = 7
+            else:
+                l_color = 1 if ("CENTER" in l_upper or "中心" in l_upper) else (3 if ("DIM" in l_upper or "标注" in l_upper) else (6 if ("DASH" in l_upper or "虚线" in l_upper) else 7))
             l_type = "CENTER" if ("CENTER" in l_upper or "中心" in l_upper) else ("DASHED" if ("HIDE" in l_upper or "DASH" in l_upper or "虚线" in l_upper) else "CONTINUOUS")
             wp(62, l_color)
             wp(6, l_type)
@@ -212,7 +220,7 @@ def write_standard_dxf(
         for d in dimensions_out:
             wp(0, "BLOCK")
             wp(8, "0")
-            wp(2, d['block_name'])
+            wp(2, sanitize_layer_name(d['block_name']))
             wp(70, 1)
             wp(10, "0.0")
             wp(20, "0.0")
@@ -300,7 +308,7 @@ def write_standard_dxf(
             written_sym_block_names.add(sb['block_name'])
             wp(0, "BLOCK")
             wp(8, "0")
-            wp(2, sb['block_name'])
+            wp(2, sanitize_layer_name(sb['block_name']))
             wp(70, 0)
             wp(10, "0.0")
             wp(20, "0.0")
@@ -393,7 +401,7 @@ def write_standard_dxf(
             wp(0, "DIMENSION")
             wp(8, lay)
             wp(62, d['aci'])
-            wp(2, d['block_name'])
+            wp(2, sanitize_layer_name(d['block_name']))
             wp(10, f"{d['t2'][0]:.4f}")
             wp(20, f"{d['t2'][1]:.4f}")
             wp(30, "0.0")
@@ -413,8 +421,8 @@ def write_standard_dxf(
 
         for sb in sym_blocks_out:
             wp(0, "INSERT")
-            wp(8, format_cad_text(sb['layer'], for_layer_or_block=True))
-            wp(2, sb['block_name'])
+            wp(8, sanitize_layer_name(sb['layer']))
+            wp(2, sanitize_layer_name(sb['block_name']))
             wp(10, f"{sb['ins_pt'][0]:.4f}")
             wp(20, f"{sb['ins_pt'][1]:.4f}")
             wp(30, "0.0")

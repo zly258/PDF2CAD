@@ -38,7 +38,7 @@ CONFIG_PATH = os.path.join(CONFIG_DIR, "gui.json")
 AUTHOR_NAME = "zly258 (zhangly1403)"
 AUTHOR_URL = "https://github.com/zly258"
 PROJECT_URL = "https://github.com/zly258/PDF2CAD"
-EMAIL = "zhangly1403@gmail.com"
+EMAIL = "zhangly1403@qq.com"
 LICENSE_NAME = "GPL-3.0 License"
 LICENSE_URL = "https://www.gnu.org/licenses/gpl-3.0.html"
 SPONSOR_URL = "https://ifdian.net/order/create?user_id=3db8e630e6dc11f1b37452540025c377"
@@ -47,26 +47,23 @@ STR = {
     "en": {
         "title": "Print PDF Drawings to DXF",
         "menu_file": "File(&F)",
-        "menu_ocr": "OCR Config(&O)",
+        "menu_settings": "Settin&gs(&S)",
         "menu_help": "Help(&H)",
         "menu_lang": "Language(&G)",
         "lang_en": "English",
         "lang_zh": "中文（简体）",
         "add_files": "Add &Files...\tCtrl+O",
-        "add_files_help": "Add one or more PDF/image drawings to the list",
+        "add_files_help": "Add one or more printed (vector) PDF drawings to the list",
         "add_folder": "Add &Folder...\tCtrl+D",
-        "add_folder_help": "Scan a folder and add every drawing in it",
+        "add_folder_help": "Scan a folder and add every PDF drawing in it",
         "remove_sel": "&Remove Selected\tDel",
         "remove_sel_help": "Remove the selected drawings from the list",
         "clear_list": "&Clear List",
         "clear_list_help": "Clear the file list",
         "exit": "E&xit\tCtrl+Q",
         "exit_help": "Quit the program",
-        "ocr_rapid": "RapidOCR — Lightweight && Fast(&R)",
-        "ocr_paddle": "Baidu PaddleOCR — High Accuracy(&P)",
-        "ocr_llm": "LLM Vision API(&L)",
-        "ocr_settings": "OCR / Recognition Settings(&S)...\tCtrl+P",
-        "ocr_settings_help": "Configure RapidOCR / Baidu PaddleOCR / LLM endpoint and key",
+        "settings": "Conversion Settings(&S)...\tCtrl+P",
+        "settings_help": "Configure drawing scale and DXF output options",
         "usage": "&Usage Guide\tF1",
         "usage_help": "Show the quick guide",
         "about": "&About",
@@ -77,14 +74,19 @@ STR = {
         "btn_clear": "Clear List",
         "btn_open_dir": "Open Folder",
         "btn_start": "Start Conversion",
+        "btn_stop": "Stop",
+        "btn_stop_help": "Stop the batch after the file currently being converted finishes",
+        "stopped_row": "Stopped",
+        "log_stopped": "=== Batch stopped by user: {0}/{1} file(s) done, {2} skipped ===",
+        "dlg_stopped_title": "Conversion stopped",
+        "dlg_stopped": "Conversion stopped!\nOK: {0} / {1} file(s)\nSkipped: {2} file(s) (remain Pending)",
         "col0": "#",
         "col1": "Drawing File",
         "col2": "Source Folder",
         "col3": "Status / Generated DXF (batch timestamp)",
-        "ready": "Ready — click \"Add Files...\" or drag drawings into the list",
-        "statusbar_right": "OCR: {0}  |  v{1}  |  {2}",
-        "switched_ocr": "OCR engine switched to: {0}",
-        "updated_ocr": "OCR configuration updated: {0}",
+        "ready": "Ready — click \"Add Files...\" or drag printed PDFs into the list",
+        "statusbar_right": "v{1}  |  {2}",
+        "updated_settings": "Conversion settings updated",
         "list_total": "List has {0} file(s) ({1} added this time)",
         "removed": "Removed {0} item(s), {1} file(s) remain in the list",
         "cleared": "List cleared",
@@ -92,71 +94,65 @@ STR = {
         "converting": "Converting...",
         "done_row": "Done -> {0}",
         "failed_row": "Failed: {0}",
-        "dlg_add_files": "Add drawing files (single or multi-select)",
-        "wildcard": ("PDF and image drawings (*.pdf;*.jpg;*.jpeg;*.png;*.bmp;*.tif;*.tiff)"
-                     "|*.pdf;*.jpg;*.jpeg;*.png;*.bmp;*.tif;*.tiff|All files (*.*)|*.*"),
+        "dlg_add_files": "Add printed PDF drawings (single or multi-select)",
+        "wildcard": "Printed PDF drawings (*.pdf)|*.pdf|All files (*.*)|*.*",
         "dlg_add_folder": "Choose a folder containing drawings",
         "msg_warn_title": "Notice",
-        "msg_no_files": "No supported PDF or image drawings found in the selected folder!",
-        "msg_need_files": "Please click \"Add Files...\" or drag drawings into the list first!",
+        "msg_no_files": "No PDF drawings found in the selected folder!",
+        "msg_need_files": "Please click \"Add Files...\" or drag printed PDFs into the list first!",
         "msg_scale_invalid": "Scale must be a number (or leave it empty for automatic 1:1)!",
         "msg_lang_busy": "A conversion is running — please wait until it finishes before switching the language.",
-        "log_batch": "=== Conversion batch [{0}] started ({1} file(s), OCR={2}) ===",
+        "log_batch": "=== Conversion batch [{0}] started ({1} file(s)) ===",
         "status_converting": "Converting [{0}/{1}]: {2}",
         "log_ok": "[{0}/{1}] OK: {2} (dimensions={3}, blocks={4}, circles={5}, arcs={6})",
         "log_fail": "[{0}/{1}] FAILED ({2}): {3}",
         "done_summary": "Conversion finished: {0}/{1} file(s) OK (timestamp suffix _{2}.dxf)",
         "dlg_done_title": "Conversion finished",
         "dlg_done": "Conversion finished!\nOK: {0} / {1} file(s)\nBatch timestamp suffix: _{2}.dxf",
-        "dlg_ocr_title": "OCR / Recognition Settings",
-        "box_engine": " Select OCR engine ",
-        "box_llm": " LLM endpoint & drawing scale ",
-        "lbl_url": "LLM endpoint URL:",
-        "lbl_model": "LLM model name:",
-        "lbl_key": "LLM API key:",
+        "dlg_settings_title": "Conversion Settings",
+        "box_output": " Drawing scale & DXF output ",
         "lbl_scale": "Scale (empty = auto 1:1):",
         "lbl_lwpolyline": "Use LWPOLYLINE (CAD 2000+ compact format)",
+        "lbl_std_layers": "Output standard layers (text / dimension / contour / frame)",
+        "lbl_naming": "Layer naming:",
+        "naming_zh": "Chinese",
+        "naming_en": "English",
+        "naming_bi": "Bilingual",
         "btn_ok": "Save",
         "btn_cancel": "Cancel",
         "about_title": "About - {0}",
+        "about_intro": "Converts printed/exported PDF drawings and scans into fully editable AutoCAD DXF — 1:1 true scale, native dimensions, offline OCR.",
         "about_author": "Author:",
-        "about_project": "Project:",
         "about_email": "Email:",
-        "about_license": "License:",
+        "about_disclaimer": "Disclaimer: This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; conversion results should be reviewed before engineering use.",
+        "about_open_source": "Open Source:",
+        "about_open_source_text": "GPL-3.0 License (free to use, modify and redistribute)",
         "about_sponsor": "Sponsor:",
         "about_sponsor_text": "爱发电 · ifdian.net",
         "about_sponsor_hint": "Sponsorship is entirely optional and never gates any feature.",
         "about_close": "Close",
-        "about_links": " Project, license and sponsor ",
-        "about_features": " Key features ",
         "usage_title": "Usage Guide",
-        "ocr_label_rapidocr": "RapidOCR (lightweight & fast)",
-        "ocr_label_paddleocr": "Baidu PaddleOCR (high accuracy)",
-        "ocr_label_llm": "LLM vision API",
     },
     "zh": {
         "title": "打印PDF图纸转DXF",
         "menu_file": "文件(&F)",
-        "menu_ocr": "OCR配置(&O)",
+        "menu_settings": "设置(&S)",
         "menu_help": "帮助(&H)",
         "menu_lang": "语言(&G)",
         "lang_en": "English",
         "lang_zh": "中文（简体）",
         "add_files": "添加文件(&A)...\tCtrl+O",
-        "add_files_help": "添加单张或多张 PDF/图像图纸到列表",
+        "add_files_help": "添加单张或多张打印版（矢量）PDF 图纸到列表",
         "add_folder": "添加文件夹(&D)...\tCtrl+D",
-        "add_folder_help": "扫描文件夹并将全部图纸加入列表",
+        "add_folder_help": "扫描文件夹并将全部 PDF 图纸加入列表",
         "remove_sel": "移除选中(&R)\tDel",
         "remove_sel_help": "从列表中移除选中的图纸",
         "clear_list": "清空列表(&C)",
         "clear_list_help": "清空待转换文件列表",
         "exit": "退出(&X)\tCtrl+Q",
         "exit_help": "关闭程序",
-        "ocr_rapid": "RapidOCR — 轻量极速(&R)",
-        "ocr_paddle": "百度 PaddleOCR — 高精度(&P)",
-        "ocr_llm": "LLM 视觉大模型 API(&L)",
-        "ocr_settings": "OCR 与识别参数设置(&S)...\tCtrl+P",
-        "ocr_settings_help": "配置 RapidOCR / 百度 PaddleOCR / LLM 接口地址与秘钥",
+        "settings": "转换参数设置(&S)...\tCtrl+P",
+        "settings_help": "配置图纸比例与 DXF 输出选项",
         "usage": "使用说明(&U)\tF1",
         "usage_help": "查看操作说明",
         "about": "关于(&A)",
@@ -167,14 +163,19 @@ STR = {
         "btn_clear": "清空列表",
         "btn_open_dir": "打开所在目录",
         "btn_start": "开始转换",
+        "btn_stop": "停止",
+        "btn_stop_help": "当前文件转换完成后停止，剩余文件不再转换",
+        "stopped_row": "已停止",
+        "log_stopped": "=== 批次已停止：已完成 {0}/{1} 个文件，跳过 {2} 个 ===",
+        "dlg_stopped_title": "转换已停止",
+        "dlg_stopped": "转换已停止！\n成功：{0} / {1} 个文件\n跳过：{2} 个文件（保持待转换）",
         "col0": "序号",
         "col1": "图纸文件名",
         "col2": "源文件目录",
         "col3": "状态 / 生成 DXF 文件（统一时间后缀）",
-        "ready": "就绪 — 请点击“添加文件”或直接拖拽图纸到列表中",
-        "statusbar_right": "OCR: {0}  |  v{1}  |  {2}",
-        "switched_ocr": "已切换 OCR 引擎为：{0}",
-        "updated_ocr": "已更新 OCR 配置：{0}",
+        "ready": "就绪 — 请点击“添加文件”或直接拖拽打印版 PDF 到列表中",
+        "statusbar_right": "v{1}  |  {2}",
+        "updated_settings": "已更新转换参数设置",
         "list_total": "列表共有 {0} 个图纸文件（本次新增 {1} 个）",
         "removed": "已移除 {0} 项，当前列表剩余 {1} 个文件",
         "cleared": "列表已清空",
@@ -182,46 +183,44 @@ STR = {
         "converting": "正在转换...",
         "done_row": "已完成 -> {0}",
         "failed_row": "失败: {0}",
-        "dlg_add_files": "添加图纸文件（可单选或多选）",
-        "wildcard": "PDF 与图像图纸 (*.pdf;*.jpg;*.jpeg;*.png;*.bmp;*.tif;*.tiff)|*.pdf;*.jpg;*.jpeg;*.png;*.bmp;*.tif;*.tiff|所有文件 (*.*)|*.*",
+        "dlg_add_files": "添加打印版 PDF 图纸（可单选或多选）",
+        "wildcard": "打印版 PDF 图纸 (*.pdf)|*.pdf|所有文件 (*.*)|*.*",
         "dlg_add_folder": "选择包含图纸的文件夹",
         "msg_warn_title": "提示",
-        "msg_no_files": "所选文件夹下未找到支持的 PDF 或图像图纸！",
-        "msg_need_files": "请先点击“添加文件”或拖拽图纸到列表中！",
+        "msg_no_files": "所选文件夹下未找到 PDF 图纸！",
+        "msg_need_files": "请先点击“添加文件”或拖拽打印版 PDF 到列表中！",
         "msg_scale_invalid": "比例系数必须为数字（或留空自动按 1:1 计算）！",
         "msg_lang_busy": "正在转换图纸，请等待转换完成后再切换语言。",
-        "log_batch": "=== 开始转换批次 [{0}]（共 {1} 个文件，OCR={2}） ===",
+        "log_batch": "=== 开始转换批次 [{0}]（共 {1} 个文件） ===",
         "status_converting": "正在转换 [{0}/{1}]: {2}",
         "log_ok": "[{0}/{1}] 成功: {2} (尺寸标注={3}, 块引用={4}, 圆={5}, 圆弧={6})",
         "log_fail": "[{0}/{1}] 失败 ({2}): {3}",
         "done_summary": "转换完成：成功 {0}/{1} 个文件（时间后缀 _{2}.dxf）",
         "dlg_done_title": "转换完成",
         "dlg_done": "转换完成！\n成功：{0} / {1} 个文件\n统一时间后缀：_{2}.dxf",
-        "dlg_ocr_title": "OCR 与识别参数配置",
-        "box_engine": " 选择 OCR 识别引擎 ",
-        "box_llm": " LLM 接口与图纸比例参数 ",
-        "lbl_url": "LLM 接口地址：",
-        "lbl_model": "LLM 模型名称：",
-        "lbl_key": "LLM 接口秘钥：",
+        "dlg_settings_title": "转换参数设置",
+        "box_output": " 图纸比例与 DXF 输出参数 ",
         "lbl_scale": "比例系数 (留空自动1:1)：",
         "lbl_lwpolyline": "启用 LWPOLYLINE 轻量多段线 (CAD 2000+ 紧凑格式)",
+        "lbl_std_layers": "按标准图层输出 (文字/标注/轮廓/图框)",
+        "lbl_naming": "图层命名：",
+        "naming_zh": "中文",
+        "naming_en": "英文",
+        "naming_bi": "双语",
         "btn_ok": "保存设置",
         "btn_cancel": "取消",
         "about_title": "关于 - {0}",
+        "about_intro": "将打印/导出的 PDF 图纸与扫描件转换为完全可编辑的 AutoCAD DXF —— 1:1 真实比例、原生尺寸标注、离线 OCR。",
         "about_author": "作者：",
-        "about_project": "项目：",
         "about_email": "邮箱：",
-        "about_license": "许可证：",
-        "about_sponsor": "打赏：",
+        "about_disclaimer": "声明：本程序按“现状”提供，不附带任何明示或默示担保；转换结果请在工程使用前人工复核。",
+        "about_open_source": "开源：",
+        "about_open_source_text": "GPL-3.0 许可证（可自由使用、修改与分发）",
+        "about_sponsor": "赞助：",
         "about_sponsor_text": "爱发电 · ifdian.net",
-        "about_sponsor_hint": "打赏完全自愿，不影响任何功能。",
+        "about_sponsor_hint": "赞助完全自愿，不影响任何功能。",
         "about_close": "关闭",
-        "about_links": " 项目、许可证与打赏 ",
-        "about_features": " 核心功能 ",
         "usage_title": "使用说明",
-        "ocr_label_rapidocr": "RapidOCR (轻量极速)",
-        "ocr_label_paddleocr": "百度 PaddleOCR (高精度)",
-        "ocr_label_llm": "LLM 视觉大模型 API",
     },
 }
 
@@ -275,62 +274,6 @@ def set_language(lang):
     save_gui_config(cfg)
 
 
-def ocr_mode_label(mode):
-    """OCR 引擎的本地化显示名。"""
-    return _t("ocr_label_" + str(mode)) if "ocr_label_" + str(mode) in STR.get(_STATE["lang"], {}) else str(mode)
-
-
-def about_features():
-    """关于对话框中的核心功能条目（跟随当前语言）。"""
-    if _STATE["lang"] == "zh":
-        return [
-            "通用零硬编码解析：自动将打印/导出的矢量 PDF 及扫描图纸转换为标准可编辑 CAD (DXF)；",
-            "原生标注与特殊元素识别：还原尺寸标注 (DIMENSION)、引出线 (LEADER)、剖切符号、表面粗糙度、"
-            "形位公差、基准符号、标高/坡度、技术要求块、工程表格与标题栏 (TABLE)、剖面填充 "
-            "(HATCH_REGION) 以及重复符号块归一化复用 (BLOCK / INSERT)；",
-            "几何轮廓高精度重构：还原真圆 (CIRCLE)、圆弧/倒圆角 (ARC)，SVD 微线段中心线与圆弧重构；",
-            "全自动防乱码：内置 ANSI_936 (GBK) 与 txt.shx + gbcbig.shx 国标双字库绑定，中文与工程符号零乱码；",
-            "极简统一转换：单张或多张图纸统一列表管理，生成 DXF 自动带批次统一时间戳后缀。",
-        ]
-    return [
-        "Universal zero-hardcoding parsing: converts printed/exported vector PDFs and scanned "
-        "drawings into standard editable CAD (DXF);",
-        "Native annotations & special elements: dimensions (DIMENSION), leaders (LEADER), section "
-        "marks, surface roughness, geometric tolerance frames (FCF), datums, elevation / slope marks, "
-        "technical notes, engineering tables and title blocks (TABLE), hatch regions (HATCH_REGION), "
-        "plus normalized BLOCK / INSERT reuse of repeated symbols;",
-        "High-accuracy geometry rebuild: true circles (CIRCLE), arcs / fillets (ARC), and SVD "
-        "micro-segment centre-line and arc reconstruction;",
-        "Zero-garbage encoding: ANSI_936 (GBK) with txt.shx + gbcbig.shx national fonts bound, so "
-        "Chinese and engineering symbols are never garbled;",
-        "Minimal unified workflow: single or batch drawings in one list; generated DXF files share a "
-        "batch timestamp suffix automatically.",
-    ]
-
-
-def about_text():
-    """关于对话框的纯文本文案（跟随当前语言；链接地址完整可见）。"""
-    head = (
-        f"软件名称：{_t('title')}\n"
-        f"当前版本：v{__version__}\n"
-        f"版权所有：{__copyright__}\n\n"
-        if _STATE["lang"] == "zh" else
-        f"Software: {_t('title')}\n"
-        f"Version: v{__version__}\n"
-        f"Copyright: {__copyright__}\n\n"
-    )
-    links = (
-        f"{_t('about_author')} {AUTHOR_NAME}  {AUTHOR_URL}\n"
-        f"{_t('about_project')} {PROJECT_URL}\n"
-        f"{_t('about_email')} {EMAIL}\n"
-        f"{_t('about_license')} {LICENSE_NAME}  {LICENSE_URL}\n"
-        f"{_t('about_sponsor')} {_t('about_sponsor_text')}  {SPONSOR_URL}\n"
-        f"{_t('about_sponsor_hint')}\n\n"
-    )
-    items = "\n".join(f"{i}. {s}" for i, s in enumerate(about_features(), 1))
-    return head + links + items
-
-
 def usage_text():
     """使用说明对话框文案（跟随当前语言）。"""
     if _STATE["lang"] == "zh":
@@ -339,10 +282,8 @@ def usage_text():
             "1. 添加图纸：点击主界面“添加文件”（支持单选或框选多个 PDF/图片）或“添加文件夹”，也可直接将文件/文件夹拖拽到文件列表中。\n"
             "2. 开始转换：无需区分单个或批量，直接点击“开始转换”，程序会依次转换列表中的全部图纸，\n"
             "   并在源图纸同目录下生成带统一批次时间戳后缀的 DXF 文件（例如：`轴承座_20261024_214500.dxf`）。\n"
-            "3. OCR 配置（顶部菜单【OCR配置】）：\n"
-            "   - RapidOCR（默认推荐）：基于 ONNXRuntime 的轻量级高速离线识别；\n"
-            "   - 百度 PaddleOCR：百度飞桨 PP-OCR 引擎，适合复杂单线字与扫描图纸；\n"
-            "   - LLM 视觉大模型：支持配置接口地址 URL、模型名称 Model 与秘钥 API Key。"
+            "3. 文字识别：内置 RapidOCR 离线引擎（基于 ONNXRuntime，轻量高速），无需任何配置。\n"
+            "4. 转换参数（菜单【设置】）：可配置图纸比例与 DXF 输出选项。"
         )
     return (
         "[Quick Guide]\n\n"
@@ -351,18 +292,54 @@ def usage_text():
         "2. Convert: no single/batch switch — just click \"Start Conversion\". Every drawing in the list\n"
         "   is converted in order, producing DXF files with a shared batch timestamp suffix next to the\n"
         "   sources (e.g. `bearing_20261024_214500.dxf`).\n"
-        "3. OCR configuration (menu \"OCR Config\"):\n"
-        "   - RapidOCR (default): lightweight, fast, fully offline via ONNXRuntime;\n"
-        "   - Baidu PaddleOCR: PP-OCR engine, good for complex single-stroke glyphs and scanned sheets;\n"
-        "   - LLM vision API: configure the endpoint URL, model name and API key."
+        "3. Text recognition: built-in RapidOCR offline engine (ONNXRuntime based, lightweight and fast),\n"
+        "   no configuration needed.\n"
+        "4. Conversion settings (menu \"Settings\"): configure drawing scale and DXF output options."
     )
 
 
-SUPPORTED_EXTS = (".pdf", ".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff")
+SUPPORTED_EXTS = (".pdf",)  # 仅支持打印版（矢量）PDF
+
+
+def DIP(value):
+    """逻辑像素 → 设备像素（高 DPI 缩放屏上避免控件截断/遮挡）。
+
+    wx 4.3 无顶层 wx.FromDIP：优先取活动窗口的 FromDIP；App 未建或无窗口时
+    按系统 DPI（GetDpiForSystem/GetDeviceCaps）手工换算，96dpi 下为恒等。
+    """
+    import wx
+    win = wx.GetApp().GetTopWindow() if wx.GetApp() else None
+    if win is not None:
+        try:
+            return win.FromDIP(value)
+        except Exception:
+            pass
+    try:
+        dpi = wx.GetApp().GetTopWindow().GetDPI() if wx.GetApp() else 0
+    except Exception:
+        dpi = 0
+    if not dpi:
+        try:
+            if sys.platform.startswith("win"):
+                import ctypes
+                dpi = ctypes.windll.user32.GetDpiForSystem()
+            else:
+                dpi = 96
+        except Exception:
+            dpi = 96
+    factor = max(1.0, float(dpi) / 96.0)
+    if isinstance(value, (tuple, list)):
+        return type(value)(int(round(v * factor)) for v in value)
+    return int(round(value * factor))
 
 
 def _enable_windows_high_dpi():
-    """在 Windows 下开启高分屏 DPI 感知，消除字体与控件发虚。"""
+    """在 Windows 下开启高分屏 DPI 感知，消除字体与控件发虚。
+
+    注意：开启 DPI 感知后 wx 的逻辑像素不再随系统缩放自动换算，
+    所有固定像素尺寸（窗口、按钮、字体、列宽）必须经 DIP() 包裹，
+    否则在 150%/200% 缩放屏上会出现按钮截断、对话框拥挤等遮挡问题。
+    """
     if sys.platform.startswith("win"):
         try:
             import ctypes
@@ -417,73 +394,71 @@ def _open_folder_in_explorer(path_str):
 
 
 def show_about_dialog(parent=None):
-    """关于对话框：项目、邮箱、许可证与打赏地址均可点击，直接打开浏览器/邮件客户端。"""
+    """关于对话框（简化版）：标题、版本、简介、作者、邮箱、声明、开源、赞助。"""
     import wx
     import wx.adv
 
     dlg = wx.Dialog(parent, title=_t("about_title").format(_t("title")),
-                    size=(620, 720), style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER)
-    font_title = wx.Font(15, wx.FONTFAMILY_DEFAULT, wx.FONTSTYLE_NORMAL, wx.FONTWEIGHT_BOLD, False, "Microsoft YaHei")
-    font_normal = wx.Font(10, wx.FONTFAMILY_DEFAULT, wx.FONTSTYLE_NORMAL, wx.FONTWEIGHT_NORMAL, False, "Microsoft YaHei")
-    font_bold = wx.Font(10, wx.FONTFAMILY_DEFAULT, wx.FONTSTYLE_NORMAL, wx.FONTWEIGHT_BOLD, False, "Microsoft YaHei")
+                    size=DIP((520, 380)), style=wx.DEFAULT_DIALOG_STYLE)
+    font_title = wx.Font(DIP(15), wx.FONTFAMILY_DEFAULT, wx.FONTSTYLE_NORMAL, wx.FONTWEIGHT_BOLD, False, "Microsoft YaHei")
+    font_ver = wx.Font(DIP(10), wx.FONTFAMILY_DEFAULT, wx.FONTSTYLE_NORMAL, wx.FONTWEIGHT_NORMAL, False, "Microsoft YaHei")
+    font_normal = wx.Font(DIP(10), wx.FONTFAMILY_DEFAULT, wx.FONTSTYLE_NORMAL, wx.FONTWEIGHT_NORMAL, False, "Microsoft YaHei")
+    font_small = wx.Font(DIP(9), wx.FONTFAMILY_DEFAULT, wx.FONTSTYLE_NORMAL, wx.FONTWEIGHT_NORMAL, False, "Microsoft YaHei")
     dlg.SetFont(font_normal)
 
     panel = wx.Panel(dlg)
     vbox = wx.BoxSizer(wx.VERTICAL)
 
+    # 标题 + 版本
     lbl_name = wx.StaticText(panel, label=_t("title"))
     lbl_name.SetFont(font_title)
-    vbox.Add(lbl_name, 0, wx.LEFT | wx.RIGHT | wx.TOP, 16)
+    vbox.Add(lbl_name, 0, wx.ALL, DIP(16))
+    lbl_ver = wx.StaticText(panel, label=f"v{__version__}")
+    lbl_ver.SetFont(font_ver)
+    lbl_ver.SetForegroundColour(wx.SystemSettings.GetColour(wx.SYS_COLOUR_GRAYTEXT))
+    vbox.Add(lbl_ver, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, DIP(16))
 
-    lbl_ver = wx.StaticText(panel, label=f"v{__version__}    {__copyright__}")
-    lbl_ver.SetFont(font_normal)
-    vbox.Add(lbl_ver, 0, wx.LEFT | wx.RIGHT | wx.TOP, 16)
+    # 简介
+    lbl_intro = wx.StaticText(panel, label=_t("about_intro"))
+    lbl_intro.Wrap(DIP(480))
+    vbox.Add(lbl_intro, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, DIP(16))
 
-    def _add_link(grid, row, label, url, text=None, tooltip=None):
-        grid.Add(wx.StaticText(box_links, label=label), 0, wx.ALIGN_CENTER_VERTICAL | wx.TOP, 4)
-        link = wx.adv.HyperlinkCtrl(box_links, wx.ID_ANY, text or url, url)
+    # 作者 / 邮箱 / 开源 / 赞助（可点击链接）
+    def _add_link_row(label, url, text):
+        row = wx.BoxSizer(wx.HORIZONTAL)
+        lbl = wx.StaticText(panel, label=label)
+        lbl.SetFont(font_normal)
+        row.Add(lbl, 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, DIP(4))
+        link = wx.adv.HyperlinkCtrl(panel, wx.ID_ANY, text, url)
         link.SetFont(font_normal)
-        link.SetToolTip(tooltip or url)
-        grid.Add(link, 1, wx.EXPAND | wx.TOP, 4)
+        row.Add(link, 1, wx.ALIGN_CENTER_VERTICAL)
+        vbox.Add(row, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, DIP(10))
 
-    box_links = wx.StaticBox(panel, label=_t("about_links"))
-    box_links.SetFont(font_bold)
-    s_links = wx.StaticBoxSizer(box_links, wx.VERTICAL)
-    grid = wx.FlexGridSizer(rows=5, cols=2, vgap=4, hgap=10)
-    grid.AddGrowableCol(1, 1)
-    _add_link(grid, 0, _t("about_author"), AUTHOR_URL, AUTHOR_NAME)
-    _add_link(grid, 1, _t("about_project"), PROJECT_URL)
-    _add_link(grid, 2, _t("about_email"), f"mailto:{EMAIL}", EMAIL, f"mailto:{EMAIL}")
-    _add_link(grid, 3, _t("about_license"), LICENSE_URL, LICENSE_NAME)
-    _add_link(grid, 4, _t("about_sponsor"), SPONSOR_URL, _t("about_sponsor_text"))
-    s_links.Add(grid, 1, wx.EXPAND | wx.ALL, 10)
-    hint = wx.StaticText(box_links, label=_t("about_sponsor_hint"))
+    _add_link_row(_t("about_author"), AUTHOR_URL, AUTHOR_NAME)
+    _add_link_row(_t("about_email"), f"mailto:{EMAIL}", EMAIL)
+    _add_link_row(_t("about_open_source"), LICENSE_URL, _t("about_open_source_text"))
+    _add_link_row(_t("about_sponsor"), SPONSOR_URL, _t("about_sponsor_text"))
+
+    hint = wx.StaticText(panel, label=_t("about_sponsor_hint"))
+    hint.SetFont(font_small)
     hint.SetForegroundColour(wx.SystemSettings.GetColour(wx.SYS_COLOUR_GRAYTEXT))
-    s_links.Add(hint, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 10)
-    vbox.Add(s_links, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.TOP, 16)
+    vbox.Add(hint, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, DIP(10))
 
-    box_feat = wx.StaticBox(panel, label=_t("about_features"))
-    box_feat.SetFont(font_bold)
-    s_feat = wx.StaticBoxSizer(box_feat, wx.VERTICAL)
-    txt_feat = wx.TextCtrl(box_feat, value="\n".join(f"{i}. {s}" for i, s in enumerate(about_features(), 1)),
-                           size=(-1, 220),
-                           style=wx.TE_MULTILINE | wx.TE_READONLY | wx.TE_BESTWRAP | wx.BORDER_NONE)
-    txt_feat.SetFont(font_normal)
-    txt_feat.SetMinSize((460, 215))
-    # 固定高度（比例 0），确保 5 条功能说明完整可见，不被下方按钮挤压
-    s_feat.Add(txt_feat, 0, wx.EXPAND | wx.ALL, 8)
-    vbox.Add(s_feat, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.TOP, 16)
+    # 免责声明（置底灰色小字）
     vbox.AddStretchSpacer(1)
+    lbl_disclaimer = wx.StaticText(panel, label=_t("about_disclaimer"))
+    lbl_disclaimer.SetFont(font_small)
+    lbl_disclaimer.SetForegroundColour(wx.SystemSettings.GetColour(wx.SYS_COLOUR_GRAYTEXT))
+    lbl_disclaimer.Wrap(DIP(480))
+    vbox.Add(lbl_disclaimer, 0, wx.EXPAND | wx.ALL, DIP(16))
 
     btn_row = wx.BoxSizer(wx.HORIZONTAL)
-    btn_close = wx.Button(panel, wx.ID_OK, label=_t("about_close"), size=(96, 30))
-    btn_close.SetFont(font_bold)
+    btn_close = wx.Button(panel, wx.ID_OK, label=_t("about_close"), size=DIP((-1, 30)))
     btn_row.AddStretchSpacer(1)
     btn_row.Add(btn_close, 0)
-    vbox.Add(btn_row, 0, wx.EXPAND | wx.ALL, 14)
+    vbox.Add(btn_row, 0, wx.EXPAND | wx.ALL, DIP(12))
 
     panel.SetSizer(vbox)
-    panel.SetMinSize((580, 660))
     dlg.SetEscapeId(wx.ID_OK)
     dlg.CentreOnParent()
     try:
@@ -492,8 +467,11 @@ def show_about_dialog(parent=None):
         dlg.Destroy()
 
 
-def launch():
-    """启动 wxPython 极简桌面界面（主界面：文件列表 + 一键开始转换；菜单：文件 / OCR配置 / 语言 / 帮助）。"""
+def launch(prefill_paths=None):
+    """启动 wxPython 极简桌面界面（主界面：文件列表 + 一键开始转换；菜单：文件 / 设置 / 语言 / 帮助）。
+
+    prefill_paths: 可选，启动时预填进文件列表的图纸绝对路径（供 `pdf2cad --gui 文件...` 使用）。
+    """
     try:
         import wx
     except ImportError as exc:
@@ -520,91 +498,61 @@ def launch():
                 self.frame.add_files_to_list(added)
             return True
 
-    class OcrConfigDialog(wx.Dialog):
-        """菜单【OCR配置】弹出的配置对话框（支持 RapidOCR / 百度 PaddleOCR / LLM 及比例设置）。"""
+    class SettingsDialog(wx.Dialog):
+        """菜单【设置】弹出的转换参数配置对话框（图纸比例、标准图层与 DXF 输出选项）。"""
         def __init__(self, parent, cfg: EngineConfig):
-            super().__init__(parent, title=_t("dlg_ocr_title"), size=(560, 340), style=wx.DEFAULT_DIALOG_STYLE)
+            super().__init__(parent, title=_t("dlg_settings_title"), size=DIP((520, 280)), style=wx.DEFAULT_DIALOG_STYLE)
             self.cfg = cfg
-            font_normal = wx.Font(10, wx.FONTFAMILY_DEFAULT, wx.FONTSTYLE_NORMAL, wx.FONTWEIGHT_NORMAL, False, "Microsoft YaHei")
-            font_bold = wx.Font(10, wx.FONTFAMILY_DEFAULT, wx.FONTSTYLE_NORMAL, wx.FONTWEIGHT_BOLD, False, "Microsoft YaHei")
+            font_normal = wx.Font(DIP(10), wx.FONTFAMILY_DEFAULT, wx.FONTSTYLE_NORMAL, wx.FONTWEIGHT_NORMAL, False, "Microsoft YaHei")
+            font_bold = wx.Font(DIP(10), wx.FONTFAMILY_DEFAULT, wx.FONTSTYLE_NORMAL, wx.FONTWEIGHT_BOLD, False, "Microsoft YaHei")
             self.SetFont(font_normal)
 
             panel = wx.Panel(self)
             vbox = wx.BoxSizer(wx.VERTICAL)
 
-            box_engine = wx.StaticBox(panel, label=_t("box_engine"))
-            box_engine.SetFont(font_bold)
-            s_engine = wx.StaticBoxSizer(box_engine, wx.VERTICAL)
+            box_output = wx.StaticBox(panel, label=_t("box_output"))
+            box_output.SetFont(font_bold)
+            s_output = wx.StaticBoxSizer(box_output, wx.VERTICAL)
 
-            mode_row = wx.BoxSizer(wx.HORIZONTAL)
-            self.rb_rapid = wx.RadioButton(panel, label=_t("ocr_rapid"), style=wx.RB_GROUP)
-            self.rb_paddle = wx.RadioButton(panel, label=_t("ocr_paddle"))
-            self.rb_llm = wx.RadioButton(panel, label=_t("ocr_llm"))
-            cur_m = cfg.ocr_mode.lower()
-            if cur_m in ("paddleocr", "paddle", "builtin_2"):
-                self.rb_paddle.SetValue(True)
-            elif cur_m == "llm":
-                self.rb_llm.SetValue(True)
-            else:
-                self.rb_rapid.SetValue(True)
-
-            mode_row.Add(self.rb_rapid, 0, wx.RIGHT, 14)
-            mode_row.Add(self.rb_paddle, 0, wx.RIGHT, 14)
-            mode_row.Add(self.rb_llm, 0)
-            s_engine.Add(mode_row, 0, wx.ALL, 8)
-            vbox.Add(s_engine, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.TOP, 12)
-
-            box_llm = wx.StaticBox(panel, label=_t("box_llm"))
-            box_llm.SetFont(font_bold)
-            s_llm = wx.StaticBoxSizer(box_llm, wx.VERTICAL)
-
-            grid = wx.FlexGridSizer(rows=4, cols=2, vgap=8, hgap=8)
+            # StaticBoxSizer 内的控件必须以 StaticBox 为父级，否则 wx 报归属告警（可能引发绘制遮挡）
+            grid = wx.FlexGridSizer(rows=1, cols=2, vgap=DIP(8), hgap=DIP(8))
             grid.AddGrowableCol(1, 1)
 
-            self.txt_url = wx.TextCtrl(panel, value=cfg.llm_url)
-            self.txt_model = wx.TextCtrl(panel, value=cfg.llm_model)
-            self.txt_key = wx.TextCtrl(panel, value=cfg.llm_key, style=wx.TE_PASSWORD)
             sc_val = "" if cfg.user_scale is None else str(cfg.user_scale)
-            self.txt_scale = wx.TextCtrl(panel, value=sc_val, size=(150, -1))
-
-            grid.Add(wx.StaticText(panel, label=_t("lbl_url")), 0, wx.ALIGN_CENTER_VERTICAL)
-            grid.Add(self.txt_url, 1, wx.EXPAND)
-            grid.Add(wx.StaticText(panel, label=_t("lbl_model")), 0, wx.ALIGN_CENTER_VERTICAL)
-            grid.Add(self.txt_model, 1, wx.EXPAND)
-            grid.Add(wx.StaticText(panel, label=_t("lbl_key")), 0, wx.ALIGN_CENTER_VERTICAL)
-            grid.Add(self.txt_key, 1, wx.EXPAND)
-            grid.Add(wx.StaticText(panel, label=_t("lbl_scale")), 0, wx.ALIGN_CENTER_VERTICAL)
+            self.txt_scale = wx.TextCtrl(box_output, value=sc_val, size=DIP((150, -1)))
+            grid.Add(wx.StaticText(box_output, label=_t("lbl_scale")), 0, wx.ALIGN_CENTER_VERTICAL)
             grid.Add(self.txt_scale, 0, wx.ALIGN_LEFT)
 
-            self.chk_lw = wx.CheckBox(panel, label=_t("lbl_lwpolyline"))
+            self.chk_lw = wx.CheckBox(box_output, label=_t("lbl_lwpolyline"))
             self.chk_lw.SetValue(bool(getattr(cfg, "use_lwpolyline", False)))
 
-            s_llm.Add(grid, 1, wx.EXPAND | wx.ALL, 8)
-            s_llm.Add(self.chk_lw, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
-            vbox.Add(s_llm, 1, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.TOP, 10)
+            self.chk_std = wx.CheckBox(box_output, label=_t("lbl_std_layers"))
+            self.chk_std.SetValue(bool(getattr(cfg, "standard_layers", True)))
+
+            naming_row = wx.BoxSizer(wx.HORIZONTAL)
+            naming_row.Add(wx.StaticText(box_output, label=_t("lbl_naming")), 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, DIP(8))
+            self.choice_naming = wx.Choice(box_output, choices=[_t("naming_zh"), _t("naming_en"), _t("naming_bi")])
+            cur_naming = getattr(cfg, "layer_naming", "zh")
+            self.choice_naming.SetSelection({"zh": 0, "en": 1, "bilingual": 2}.get(cur_naming, 0))
+            naming_row.Add(self.choice_naming, 0, wx.ALIGN_CENTER_VERTICAL)
+
+            s_output.Add(grid, 0, wx.EXPAND | wx.ALL, DIP(8))
+            s_output.Add(self.chk_lw, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, DIP(8))
+            s_output.Add(self.chk_std, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, DIP(8))
+            s_output.Add(naming_row, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, DIP(8))
+            vbox.Add(s_output, 1, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.TOP, 10)
 
             btn_row = wx.BoxSizer(wx.HORIZONTAL)
-            btn_ok = wx.Button(panel, wx.ID_OK, label=_t("btn_ok"), size=(96, 30))
+            btn_ok = wx.Button(panel, wx.ID_OK, label=_t("btn_ok"), size=DIP((-1, 30)))
             btn_ok.SetFont(font_bold)
-            btn_cancel = wx.Button(panel, wx.ID_CANCEL, label=_t("btn_cancel"), size=(86, 30))
+            btn_cancel = wx.Button(panel, wx.ID_CANCEL, label=_t("btn_cancel"), size=DIP((-1, 30)))
             btn_row.AddStretchSpacer(1)
-            btn_row.Add(btn_ok, 0, wx.RIGHT, 8)
+            btn_row.Add(btn_ok, 0, wx.RIGHT, DIP(8))
             btn_row.Add(btn_cancel, 0)
             vbox.Add(btn_row, 0, wx.EXPAND | wx.ALL, 12)
 
             panel.SetSizer(vbox)
-
-            self.rb_rapid.Bind(wx.EVT_RADIOBUTTON, lambda e: self._update_state())
-            self.rb_paddle.Bind(wx.EVT_RADIOBUTTON, lambda e: self._update_state())
-            self.rb_llm.Bind(wx.EVT_RADIOBUTTON, lambda e: self._update_state())
-            self._update_state()
             self.CentreOnParent()
-
-        def _update_state(self):
-            en = self.rb_llm.GetValue()
-            self.txt_url.Enable(en)
-            self.txt_model.Enable(en)
-            self.txt_key.Enable(en)
 
         def apply_to_config(self) -> bool:
             sc_s = self.txt_scale.GetValue().strip()
@@ -617,31 +565,25 @@ def launch():
             else:
                 self.cfg.user_scale = None
 
-            if self.rb_paddle.GetValue():
-                self.cfg.ocr_mode = "paddleocr"
-            elif self.rb_llm.GetValue():
-                self.cfg.ocr_mode = "llm"
-            else:
-                self.cfg.ocr_mode = "rapidocr"
-            self.cfg.llm_url = self.txt_url.GetValue().strip()
-            self.cfg.llm_model = self.txt_model.GetValue().strip()
-            self.cfg.llm_key = self.txt_key.GetValue().strip()
             self.cfg.use_lwpolyline = self.chk_lw.GetValue()
+            self.cfg.standard_layers = self.chk_std.GetValue()
+            self.cfg.layer_naming = ("zh", "en", "bilingual")[self.choice_naming.GetSelection() if self.choice_naming.GetSelection() >= 0 else 0]
             return True
 
     class MainFrame(wx.Frame):
-        def __init__(self):
-            super().__init__(None, title=_t("title"), size=(800, 540))
-            self.SetMinSize((700, 460))
-            self.cfg = EngineConfig(ocr_mode="rapidocr")
+        def __init__(self, prefill_paths=None):
+            super().__init__(None, title=_t("title"), size=DIP((800, 540)))
+            self.SetMinSize(DIP((700, 460)))
+            self.cfg = EngineConfig()
             self.file_items = []  # list of dicts: {'path': str, 'out_path': str, 'status': str}
             self._converting = False
+            self._stop_event = threading.Event()
 
-            font_normal = wx.Font(10, wx.FONTFAMILY_DEFAULT, wx.FONTSTYLE_NORMAL, wx.FONTWEIGHT_NORMAL, False, "Microsoft YaHei")
-            font_bold = wx.Font(10, wx.FONTFAMILY_DEFAULT, wx.FONTSTYLE_NORMAL, wx.FONTWEIGHT_BOLD, False, "Microsoft YaHei")
+            font_normal = wx.Font(DIP(10), wx.FONTFAMILY_DEFAULT, wx.FONTSTYLE_NORMAL, wx.FONTWEIGHT_NORMAL, False, "Microsoft YaHei")
+            font_bold = wx.Font(DIP(10), wx.FONTFAMILY_DEFAULT, wx.FONTSTYLE_NORMAL, wx.FONTWEIGHT_BOLD, False, "Microsoft YaHei")
             self.SetFont(font_normal)
 
-            # 1. 顶部菜单栏：文件(F) / OCR配置(O) / 语言(G) / 帮助(H) -> 关于(A)
+            # 1. 顶部菜单栏：文件(F) / 设置(S) / 语言(G) / 帮助(H) -> 关于(A)
             menubar = wx.MenuBar()
 
             file_menu = wx.Menu()
@@ -652,13 +594,8 @@ def launch():
             file_menu.AppendSeparator()
             m_exit = file_menu.Append(wx.ID_EXIT, _t("exit"), _t("exit_help"))
 
-            ocr_menu = wx.Menu()
-            self.m_ocr_rapid = ocr_menu.AppendRadioItem(wx.ID_ANY, _t("ocr_rapid"))
-            self.m_ocr_paddle = ocr_menu.AppendRadioItem(wx.ID_ANY, _t("ocr_paddle"))
-            self.m_ocr_llm = ocr_menu.AppendRadioItem(wx.ID_ANY, _t("ocr_llm"))
-            self.m_ocr_rapid.Check(True)
-            ocr_menu.AppendSeparator()
-            m_ocr_settings = ocr_menu.Append(wx.ID_PREFERENCES, _t("ocr_settings"), _t("ocr_settings_help"))
+            settings_menu = wx.Menu()
+            m_settings = settings_menu.Append(wx.ID_PREFERENCES, _t("settings"), _t("settings_help"))
 
             lang_menu = wx.Menu()
             self.m_lang_en = lang_menu.AppendRadioItem(wx.ID_ANY, _t("lang_en"))
@@ -674,7 +611,7 @@ def launch():
             m_about = help_menu.Append(wx.ID_ABOUT, _t("about"), _t("about_help"))
 
             menubar.Append(file_menu, _t("menu_file"))
-            menubar.Append(ocr_menu, _t("menu_ocr"))
+            menubar.Append(settings_menu, _t("menu_settings"))
             menubar.Append(lang_menu, _t("menu_lang"))
             menubar.Append(help_menu, _t("menu_help"))
             self.SetMenuBar(menubar)
@@ -686,29 +623,33 @@ def launch():
 
             # 顶部操作栏
             top_bar = wx.BoxSizer(wx.HORIZONTAL)
-            self.btn_add = wx.Button(panel, label=_t("btn_add"), size=(110, 34))
-            self.btn_add_dir = wx.Button(panel, label=_t("btn_add_dir"), size=(116, 34))
-            self.btn_remove = wx.Button(panel, label=_t("btn_remove"), size=(118, 34))
-            self.btn_clear = wx.Button(panel, label=_t("btn_clear"), size=(96, 34))
-            self.btn_open_dir = wx.Button(panel, label=_t("btn_open_dir"), size=(112, 34))
-            self.btn_start = wx.Button(panel, label=_t("btn_start"), size=(136, 34))
+            # 宽度 -1 交由 wx 按文字内容自适应（中英文都贴合文本，不再固定像素导致放不下/过宽）；
+            # 高度统一 DIP(32) 保持视觉一致
+            self.btn_add = wx.Button(panel, label=_t("btn_add"), size=DIP((-1, 32)))
+            self.btn_add_dir = wx.Button(panel, label=_t("btn_add_dir"), size=DIP((-1, 32)))
+            self.btn_remove = wx.Button(panel, label=_t("btn_remove"), size=DIP((-1, 32)))
+            self.btn_clear = wx.Button(panel, label=_t("btn_clear"), size=DIP((-1, 32)))
+            self.btn_open_dir = wx.Button(panel, label=_t("btn_open_dir"), size=DIP((-1, 32)))
+            self.btn_start = wx.Button(panel, label=_t("btn_start"), size=DIP((-1, 32)))
+            self.btn_stop = wx.Button(panel, label=_t("btn_stop"), size=DIP((-1, 32)))
             self.btn_start.SetFont(font_bold)
 
-            top_bar.Add(self.btn_add, 0, wx.RIGHT, 6)
-            top_bar.Add(self.btn_add_dir, 0, wx.RIGHT, 6)
-            top_bar.Add(self.btn_remove, 0, wx.RIGHT, 6)
-            top_bar.Add(self.btn_clear, 0, wx.RIGHT, 6)
+            top_bar.Add(self.btn_add, 0, wx.RIGHT, DIP(6))
+            top_bar.Add(self.btn_add_dir, 0, wx.RIGHT, DIP(6))
+            top_bar.Add(self.btn_remove, 0, wx.RIGHT, DIP(6))
+            top_bar.Add(self.btn_clear, 0, wx.RIGHT, DIP(6))
             top_bar.AddStretchSpacer(1)
-            top_bar.Add(self.btn_open_dir, 0, wx.RIGHT, 8)
-            top_bar.Add(self.btn_start, 0)
+            top_bar.Add(self.btn_open_dir, 0, wx.RIGHT, DIP(8))
+            top_bar.Add(self.btn_start, 0, wx.RIGHT, DIP(6))
+            top_bar.Add(self.btn_stop, 0)
             main_sizer.Add(top_bar, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.TOP, 12)
 
             # 中部文件列表（支持单选/多选/拖拽文件，不区分单个或批量）
             self.list_ctrl = wx.ListCtrl(panel, style=wx.LC_REPORT | wx.BORDER_SUNKEN)
-            self.list_ctrl.InsertColumn(0, _t("col0"), width=52)
-            self.list_ctrl.InsertColumn(1, _t("col1"), width=200)
-            self.list_ctrl.InsertColumn(2, _t("col2"), width=225)
-            self.list_ctrl.InsertColumn(3, _t("col3"), width=225)
+            self.list_ctrl.InsertColumn(0, _t("col0"), width=DIP(52))
+            self.list_ctrl.InsertColumn(1, _t("col1"), width=DIP(200))
+            self.list_ctrl.InsertColumn(2, _t("col2"), width=DIP(225))
+            self.list_ctrl.InsertColumn(3, _t("col3"), width=DIP(225))
             self.list_ctrl.SetDropTarget(FileDropTarget(self))
             main_sizer.Add(self.list_ctrl, 1, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.TOP, 10)
 
@@ -718,7 +659,7 @@ def launch():
             prog_row.Add(self.gauge, 1, wx.EXPAND)
             main_sizer.Add(prog_row, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.TOP, 8)
 
-            self.txt_log = wx.TextCtrl(panel, size=(-1, 105), style=wx.TE_MULTILINE | wx.TE_READONLY | wx.HSCROLL)
+            self.txt_log = wx.TextCtrl(panel, size=DIP((-1, 105)), style=wx.TE_MULTILINE | wx.TE_READONLY | wx.HSCROLL)
             main_sizer.Add(self.txt_log, 0, wx.EXPAND | wx.ALL, 12)
 
             panel.SetSizer(main_sizer)
@@ -735,10 +676,7 @@ def launch():
             self.Bind(wx.EVT_MENU, self.on_clear_list, m_clear_list)
             self.Bind(wx.EVT_MENU, lambda e: self.Close(), m_exit)
 
-            self.Bind(wx.EVT_MENU, lambda e: self.set_quick_ocr_mode("rapidocr"), self.m_ocr_rapid)
-            self.Bind(wx.EVT_MENU, lambda e: self.set_quick_ocr_mode("paddleocr"), self.m_ocr_paddle)
-            self.Bind(wx.EVT_MENU, lambda e: self.set_quick_ocr_mode("llm"), self.m_ocr_llm)
-            self.Bind(wx.EVT_MENU, self.on_open_ocr_config, m_ocr_settings)
+            self.Bind(wx.EVT_MENU, self.on_open_settings, m_settings)
 
             self.Bind(wx.EVT_MENU, self.on_switch_language, self.m_lang_en)
             self.Bind(wx.EVT_MENU, self.on_switch_language, self.m_lang_zh)
@@ -752,6 +690,13 @@ def launch():
             self.btn_clear.Bind(wx.EVT_BUTTON, self.on_clear_list)
             self.btn_open_dir.Bind(wx.EVT_BUTTON, self.on_open_selected_dir)
             self.btn_start.Bind(wx.EVT_BUTTON, self.on_start_convert)
+            self.btn_stop.Bind(wx.EVT_BUTTON, self.on_stop_convert)
+            self.btn_stop.Enable(False)  # 初始不可用，仅转换进行中启用
+            self.btn_stop.SetToolTip(_t("btn_stop_help"))
+
+            # CLI 预填的图纸文件（pdf2cad --gui a.pdf b/）
+            if prefill_paths:
+                self.add_files_to_list(prefill_paths)
             self.list_ctrl.Bind(wx.EVT_LIST_ITEM_ACTIVATED, self.on_open_selected_dir)
 
             self.Centre()
@@ -774,33 +719,21 @@ def launch():
             wx.CallAfter(self._reopen_with_new_language)
 
         def _reopen_with_new_language(self):
-            new_frame = MainFrame()
+            carried = [it['path'] for it in self.file_items]
+            new_frame = MainFrame(prefill_paths=carried)
             new_frame.Show()
             self.Destroy()
 
-        # ---------------- 状态栏与 OCR 快捷切换 ----------------
+        # ---------------- 状态栏 ----------------
         def _refresh_statusbar(self, *_ignored):
             # 状态栏固定只显示版权信息；操作提示与进度由文件列表、进度条与日志区承担
             self.statusbar.SetStatusText(__copyright__, 0)
 
-        def set_quick_ocr_mode(self, mode_str):
-            self.cfg.ocr_mode = mode_str
-            self._refresh_statusbar(_t("switched_ocr").format(ocr_mode_label(mode_str)))
-            if mode_str == "llm":
-                self.on_open_ocr_config(None)
-
-        def on_open_ocr_config(self, event):
-            with OcrConfigDialog(self, self.cfg) as dlg:
+        def on_open_settings(self, event):
+            with SettingsDialog(self, self.cfg) as dlg:
                 if dlg.ShowModal() == wx.ID_OK:
                     if dlg.apply_to_config():
-                        m = self.cfg.ocr_mode
-                        if m == "paddleocr":
-                            self.m_ocr_paddle.Check(True)
-                        elif m == "llm":
-                            self.m_ocr_llm.Check(True)
-                        else:
-                            self.m_ocr_rapid.Check(True)
-                        self._refresh_statusbar(_t("updated_ocr").format(ocr_mode_label(m)))
+                        self._refresh_statusbar(_t("updated_settings"))
 
         # ---------------- 文件列表操作 ----------------
         def add_files_to_list(self, paths):
@@ -881,10 +814,16 @@ def launch():
         def _re_enable_buttons(self):
             self._converting = False
             self.btn_start.Enable(True)
+            self.btn_stop.Enable(False)
             self.btn_add.Enable(True)
             self.btn_add_dir.Enable(True)
             self.btn_remove.Enable(True)
             self.btn_clear.Enable(True)
+
+        def on_stop_convert(self, event):
+            """请求停止批次：当前文件跑完后，剩余文件保持待转换。"""
+            self._stop_event.set()
+            self.btn_stop.Enable(False)
 
         def on_start_convert(self, event):
             if not self.file_items:
@@ -892,7 +831,9 @@ def launch():
                 return
 
             self._converting = True
+            self._stop_event.clear()
             self.btn_start.Enable(False)
+            self.btn_stop.Enable(True)
             self.btn_add.Enable(False)
             self.btn_add_dir.Enable(False)
             self.btn_remove.Enable(False)
@@ -903,20 +844,33 @@ def launch():
             batch_ts = datetime.now().strftime("%Y%m%d_%H%M%S")
             tasks = [(idx, it['path']) for idx, it in enumerate(self.file_items)]
             cfg_snapshot = EngineConfig(
-                ocr_mode=self.cfg.ocr_mode,
-                llm_url=self.cfg.llm_url,
-                llm_model=self.cfg.llm_model,
-                llm_key=self.cfg.llm_key,
                 user_scale=self.cfg.user_scale,
                 use_lwpolyline=self.cfg.use_lwpolyline,
+                standard_layers=self.cfg.standard_layers,
+                layer_naming=self.cfg.layer_naming,
             )
 
             def worker():
                 ok_cnt = 0
+                skipped_cnt = 0
                 total_n = len(tasks)
-                wx.CallAfter(self.append_log, _t("log_batch").format(batch_ts, total_n, cfg_snapshot.ocr_mode))
+                wx.CallAfter(self.append_log, _t("log_batch").format(batch_ts, total_n))
                 try:
                     for seq_i, (row_idx, src_path) in enumerate(tasks, start=1):
+                        if self._stop_event.is_set():
+                            skipped_cnt = total_n - seq_i + 1
+                            for remain_idx, _ in tasks[seq_i - 1:]:
+                                wx.CallAfter(self.update_row_status, remain_idx, _t("stopped_row"))
+                            wx.CallAfter(self.append_log, _t("log_stopped").format(ok_cnt, total_n, skipped_cnt))
+                            wx.CallAfter(self._refresh_statusbar, _t("log_stopped").format(ok_cnt, total_n, skipped_cnt))
+                            wx.CallAfter(
+                                wx.MessageBox,
+                                _t("dlg_stopped").format(ok_cnt, total_n, skipped_cnt),
+                                _t("dlg_stopped_title"),
+                                wx.OK | wx.ICON_WARNING,
+                                self,
+                            )
+                            return
                         out_dxf = generate_timestamped_dxf_path(src_path, batch_ts=batch_ts)
                         out_name = os.path.basename(out_dxf)
                         wx.CallAfter(self.update_row_status, row_idx, _t("converting"))
@@ -953,6 +907,6 @@ def launch():
 
             threading.Thread(target=worker, daemon=True).start()
 
-    frame = MainFrame()
+    frame = MainFrame(prefill_paths=prefill_paths)
     frame.Show()
     app.MainLoop()

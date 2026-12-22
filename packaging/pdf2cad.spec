@@ -3,11 +3,11 @@
 PyInstaller 打包配置（由 packaging/build_exe.py 调用，也可直接
 `pyinstaller packaging/pdf2cad.spec`）。
 
-目标：单目录 exe，只带必要依赖
-    解析：numpy / opencv / Pillow / pdfplumber / pypdf
-    OCR ：rapidocr_onnxruntime + onnxruntime（模型权重以数据文件随包分发）
-    GUI ：wxPython（极简桌面界面，与 pdf2cad_pro.py 一致）
-默认不含：Tkinter / PaddleOCR / Tesseract / torch / tensorflow（PaddleOCR 为可选引擎，见 excludes）
+目标：单目录 exe，只带必要依赖（仅打印版矢量 PDF，不含图片/扫描管线）
+    解析：numpy / pdfplumber / pypdf
+    OCR ：rapidocr_onnxruntime + onnxruntime（SHX 拓扑兜底，模型权重随包分发）
+    GUI ：wxPython（极简桌面界面）
+默认不含：Tkinter / opencv / Pillow / Tesseract / torch / tensorflow 等无关依赖
 
 刻意不做两件事：
     - 不启用 UPX：避免杀软误报，启动也更快；
@@ -38,20 +38,17 @@ except Exception:
 hiddenimports = [
     "rapidocr_onnxruntime",
     "onnxruntime",
+    # rapidocr 内部依赖（PyInstaller 对 rapidocr 的钩子不完善，手动带上）
     "pyclipper",
     "shapely",
     "yaml",
-    "pypdfium2",
     # wxPython GUI（PyInstaller 自带 wx 钩子）
     "wx",
 ]
 
 # ---------------------------------------------------------------- 排除项
-# 明确排除旧的识别/界面链路，防止被间接引入而撑大体积
+# 明确排除无关依赖，防止被间接引入而撑大体积
 excludes = [
-    # 百度 PaddleOCR 是「可选」引擎（--ocr paddleocr）：
-    # 仅当用户自行 pip install paddleocr paddlepaddle 后才可用，故不进 exe。
-    # 源码通过 importlib 延迟导入，排除它不会影响默认 RapidOCR / LLM 链路。
     "paddleocr", "paddle", "paddlepaddle",
     "pytesseract",
     # 旧 Tkinter 界面已由 wxPython 取代，整体排除
@@ -80,23 +77,8 @@ a = Analysis(  # noqa: F821
 pyz = PYZ(a.pure)  # noqa: F821
 
 # ---------------------------------------------------------------- 体积裁剪
-# 本程序只用到 cv2 的图像算子（threshold / findContours / HoughCircles / polylines /
-# GaussianBlur / morphology），完全不做视频与摄像头读写。PyInstaller 的 opencv 钩子会把
-# opencv_videoio_ffmpeg*.dll（约 29 MB）一并收进来，这里剔除。
+# 程序已不依赖 OpenCV / Pillow（仅打印版矢量 PDF 管线），无视频后端需要剔除；
 # numpy 的 MKL/OpenBLAS 后端保留（矩阵最小二乘拟合需要），不做裁剪以免影响数值行为。
-def _drop(binaries, *keywords):
-    keep = []
-    for item in binaries:
-        dest = str(item[0]).lower()
-        if any(k in dest for k in keywords):
-            continue
-        keep.append(item)
-    return keep
-
-
-_before = len(a.binaries)
-a.binaries = _drop(a.binaries, "videoio", "ffmpeg")
-print("PDF2CAD spec: 剔除视频后端二进制 %d 个（%d -> %d）" % (_before - len(a.binaries), _before, len(a.binaries)))
 
 exe = EXE(  # noqa: F821
     pyz,

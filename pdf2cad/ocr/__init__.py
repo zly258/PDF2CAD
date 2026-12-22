@@ -10,4 +10,4 @@
 #
 # 您应已随本程序收到 GNU 通用公共许可证副本；若无，请见
 # <https://www.gnu.org/licenses/>。
-"""OCR 识别层：RapidOCR / PaddleOCR / LLM 三选一（参考脚本 §3）。"""
+"""OCR 识别层：内置 RapidOCR + SHX 字形几何拓扑解析（参考脚本 §3）。"""

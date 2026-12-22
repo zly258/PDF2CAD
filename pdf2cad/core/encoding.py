@@ -55,6 +55,17 @@ GEOMETRY_LAYERS_KEYWORDS = (
 )
 TITLE_OR_FRAME_KEYWORDS = ("TK", "TC_ATTRIB", "MAX-", "TITLE", "BORDER", "FRAME", "图框", "标题")
 
+# 标准四层关键字（标准图层分层输出用）：文字 / 标注 / 图框，其余归轮廓
+STANDARD_TEXT_KEYWORDS = ("TXT", "TEXT", "说明", "文字", "表格", "TABLE", "技术要求", "NOTES")
+STANDARD_DIM_KEYWORDS = ("DIM", "尺寸", "标注", "引线", "LEADER", "公差", "TOL")
+# 标准图层的显示名（zh / en / bilingual 三种命名）与 ACI 表颜色
+STANDARD_LAYER_NAMES = {
+    "TEXT":     {"zh": "文字",   "en": "TEXT",    "bilingual": "TEXT-文字"},
+    "DIM":      {"zh": "标注",   "en": "DIM",     "bilingual": "DIM-标注"},
+    "CONTOUR":  {"zh": "轮廓",   "en": "CONTOUR", "bilingual": "CONTOUR-轮廓"},
+    "FRAME":    {"zh": "图框",   "en": "FRAME",   "bilingual": "FRAME-图框"},
+}
+
 
 def is_title_or_frame_layer(layer_name):
     lu = str(layer_name).upper()
@@ -78,6 +89,41 @@ def is_pure_dim_or_text_layer(layer_name):
     if is_geometry_layer(lu):
         return False
     return any(k in lu for k in ANNOTATION_LAYERS_KEYWORDS)
+
+
+def classify_standard_layer(layer_name, is_text=False, is_dimension=False):
+    """将任意 PDF 图层名归入标准四层键：TEXT / DIM / CONTOUR / FRAME。
+
+    实体级语义标志（is_text / is_dimension）优先于图层名关键字；
+    图框关键字最优先，避免 TK/MAX- 等同时命中几何关键字时误归轮廓。
+    """
+    if is_title_or_frame_layer(layer_name):
+        return "FRAME"
+    if is_dimension:
+        return "DIM"
+    if is_text:
+        return "TEXT"
+    lu = str(layer_name).upper()
+    if lu in ("", "0"):
+        return "CONTOUR"
+    if any(k in lu for k in STANDARD_DIM_KEYWORDS):
+        return "DIM"
+    if any(k in lu for k in STANDARD_TEXT_KEYWORDS):
+        return "TEXT"
+    return "CONTOUR"
+
+
+def standard_layer_name(std_key, naming="zh"):
+    """标准层键 → 实际图层名（zh=中文 / en=英文 / bilingual=双语）。"""
+    names = STANDARD_LAYER_NAMES.get(std_key)
+    if names is None:
+        return str(std_key)
+    return names.get(naming, names["zh"])
+
+
+def remap_to_standard_layer(layer_name, naming="zh", is_text=False, is_dimension=False):
+    """任意图层名 → 标准图层名（一步到位）。"""
+    return standard_layer_name(classify_standard_layer(layer_name, is_text=is_text, is_dimension=is_dimension), naming)
 
 
 def mat_mul(m1, m2):
@@ -202,8 +248,14 @@ def restore_english_spacing(s):
 
 
 def sanitize_layer_name(name):
+    """PDF 图层名 → DXF 合法表项目名（LAYER/BLOCK/STYLE 共用规则）。
+
+    AutoCAD 拒绝的符号名非法字符：<>/?":;*|,=` 与一切括号（半角 () [] {} 及对应全角 （）【】｛｝，
+    全角括号若不在此清洗，会在 format_cad_text 归一化成半角 () 后触发 'DXF 输入无效' 而整图被放弃）。
+    其余不可见/多字节标点统一折为下划线。
+    """
     s = auto_fix_pdf_mojibake(str(name).strip())
-    cleaned = re.sub(r'[<>/?":;*|,=`&\s()]', '_', s)
+    cleaned = re.sub(r'[<>/?":;*|,=`&\s()\[\]{}（）【】｛｝！！＃＄％＾＆－＿＋＝、。·．]', '_', s)
     cleaned = re.sub(r'_+', '_', cleaned).strip('_')
     return cleaned if cleaned else "0"
 

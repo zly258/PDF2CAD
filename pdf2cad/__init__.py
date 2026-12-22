@@ -12,19 +12,20 @@
 # <https://www.gnu.org/licenses/>。
 """PDF2CAD — 打印 PDF 图纸转 DXF 智能识别与原生重绘引擎。
 
-公开 API 与参考脚本一致：
+仅支持打印版（矢量）PDF；不支持图片与扫描版 PDF。
+
+公开 API：
     convert_any_to_dxf(输入路径, 输出.dxf, EngineConfig) -> dict 统计信息
-    EngineConfig / convert_pdf_to_dxf / convert_image_to_dxf
+    EngineConfig / convert_pdf_to_dxf
 """
 from .core.config import EngineConfig
-from .core.converter import convert_any_to_dxf, convert_image_to_dxf, convert_pdf_to_dxf
+from .core.converter import convert_any_to_dxf, convert_pdf_to_dxf
 from .version import APP_NAME, APP_TITLE, __author__, __copyright__, __version__
 
 __all__ = [
     "EngineConfig",
     "convert_any_to_dxf",
     "convert_pdf_to_dxf",
-    "convert_image_to_dxf",
     "APP_NAME",
     "APP_TITLE",
     "__version__",

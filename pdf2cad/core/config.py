@@ -10,7 +10,7 @@
 #
 # 您应已随本程序收到 GNU 通用公共许可证副本；若无，请见
 # <https://www.gnu.org/licenses/>。
-"""OCR 配置数据类（与参考脚本 `EngineConfig` 逐字一致）。"""
+"""转换配置数据类。"""
 import os
 from dataclasses import dataclass
 
@@ -18,16 +18,15 @@ from dataclasses import dataclass
 @dataclass
 class EngineConfig:
     """
-    OCR 识别配置：
-    - ocr_mode: "rapidocr" (RapidOCR 轻量极速+拓扑), "paddleocr" (百度 PaddleOCR+拓扑), "llm" (接入第三方 LLM API)
-    - llm_url:  LLM 接口地址 (如 http://localhost:8000/v1/chat/completions)
-    - llm_model: LLM 模型名称 (如 deepseek-ai/DeepSeek-OCR)
-    - llm_key:  LLM 接口秘钥 (API Key)
+    转换配置（OCR 固定使用内置 RapidOCR；如需接入其他 OCR 引擎，开发者直接修改源码接入）：
+    - user_scale: 手动指定比例（毫米/磅）；None 时按尺寸标注自动 1:1 标定
+    - use_lwpolyline: 使用 DXF R2000 LWPOLYLINE 精简文件体积
+    - standard_layers: 按文字/标注/轮廓/图框四个标准图层输出（False 时保留 PDF 原始图层名）
+    - layer_naming: 标准图层命名："zh"（文字/标注/轮廓/图框）、"en"（TEXT/DIM/CONTOUR/FRAME）、
+      "bilingual"（TEXT-文字/DIM-标注/CONTOUR-轮廓/FRAME-图框）
     """
-    ocr_mode: str = os.environ.get("OCR_MODE", "rapidocr")
-    llm_url: str = os.environ.get("LLM_API_URL", "http://localhost:8000/v1/chat/completions")
-    llm_model: str = os.environ.get("LLM_MODEL", "deepseek-ai/DeepSeek-OCR")
-    llm_key: str = os.environ.get("LLM_API_KEY", "")
+    standard_layers: bool = os.environ.get("STANDARD_LAYERS", "1").lower() in ("1", "true", "yes")
+    layer_naming: str = os.environ.get("LAYER_NAMING", "zh")
     user_scale: float = None
     use_lwpolyline: bool = os.environ.get("DXF_LWPOLYLINE", "0").lower() in ("1", "true", "yes")
     output_dir: str = None

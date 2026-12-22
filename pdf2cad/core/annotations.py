@@ -500,7 +500,7 @@ def assemble_all_annotations(solids_pt, all_strokes_pt, pdf_texts_pt, recognizer
                     max(c[4] for c in cluster),
                 )
                 strokes_pt = [c[5]['pts'] for c in cluster]
-                txt = recognizer.recognize_cluster(strokes_pt, angle_deg=text_angle)
+                txt, _uncertain = recognizer.recognize_cluster(strokes_pt, angle_deg=text_angle)
 
         used_solid_indices.add(a1['solid_id'])
         used_solid_indices.add(a2['solid_id'])
@@ -681,10 +681,21 @@ def assemble_all_annotations(solids_pt, all_strokes_pt, pdf_texts_pt, recognizer
         _, rot_s = recognizer.render_strokes_to_pil(strokes_pt, angle_deg=ang)
         topo_str, unk_cnt, char_boxes = recognizer.segment_and_decode_upright_strokes(rot_s)
 
+        full_txt, uncertain = recognizer.recognize_cluster(strokes_pt, angle_deg=ang)
+        if not full_txt and unk_cnt == 0:
+            full_txt = topo_str
+        # 识别失败（拓扑含 ? 占位且 OCR 无结果）时仍产出红色文字，提示人工校正；其余静默跳过
+        if full_txt and (uncertain or "?" in full_txt):
+            if near_shelf:
+                # 表格区域仍按正常文字产出（保留 ? 占位但标红）
+                for it in items:
+                    used_stroke_indices.add(it[0])
+                ins_x = (cx1 if is_vert else cx0) * auto_scale
+                ins_y = cy0 * auto_scale
+                h_mm = (cw if is_vert else ch) * auto_scale * (0.72 if not is_vert and len(char_boxes) >= 4 else 1.0)
+                standalone_shx_texts.append((items[0][5]['layer'], 1, full_txt, ins_x, ins_y, h_mm, ang))
+            continue
         if (unk_cnt == 0 and len(topo_str) >= 3) or near_shelf:
-            full_txt = recognizer.recognize_cluster(strokes_pt, angle_deg=ang)
-            if not full_txt and unk_cnt == 0:
-                full_txt = topo_str
             if full_txt:
                 for it in items:
                     used_stroke_indices.add(it[0])

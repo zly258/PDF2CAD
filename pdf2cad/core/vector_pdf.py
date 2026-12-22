@@ -25,11 +25,11 @@ from .encoding import (
     apply_mat,
     is_title_or_frame_layer,
     mat_mul,
+    remap_to_standard_layer,
     rgb_to_aci,
     sanitize_layer_name,
 )
 from .geometry import cubic_bezier, fit_circle_or_arc, merge_split_arrow_subpaths, simplify_collinear_pts
-from .raster import convert_pdf_page_via_raster_fallback
 from .text_extract import extract_sorted_pdf_texts
 from ..ocr.recognizer import UniversalTextRecognizer
 from .config import EngineConfig
@@ -128,6 +128,14 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
             r'(?<!\S)(m|l|re|c|v|y|h|S|s|f|F|f\*|B|B\*|b|b\*|n|q|Q|cm|BT|ET|Tm|RG|rg|Do)\s+(?=[-\d\[/qQBT])',
             r'\1\n',
             s_text
+        )
+        # 紧凑型 PDF（pymupdf 等）会把颜色算子与描边算子并置一行（如 "0 0 0 RG S"）：
+        # 把行尾的描边算子拆到独立行，否则 S 永远不会被 op_token 命中，路径无法落盘
+        s_norm = re.sub(
+            r'\s+(S|s|f|F|f\*|B|B\*|b|b\*)\s*$',
+            r'\n\1',
+            s_norm,
+            flags=re.MULTILINE,
         )
         return s_norm.splitlines()
 
@@ -242,11 +250,11 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
                 ctm = mat_mul(new_m, ctm)
                 continue
 
-            m_rg = re.match(r'^([\d\.]+)\s+([\d\.]+)\s+([\d\.]+)\s+RG', line)
+            m_rg = re.match(r'^([\d\.]+)\s+([\d\.]+)\s+([\d\.]+)\s+RG\s*$', line)
             if m_rg:
                 stroke_rgb = tuple(map(float, m_rg.groups()))
                 continue
-            m_rg2 = re.match(r'^([\d\.]+)\s+([\d\.]+)\s+([\d\.]+)\s+rg', line)
+            m_rg2 = re.match(r'^([\d\.]+)\s+([\d\.]+)\s+([\d\.]+)\s+rg\s*$', line)
             if m_rg2:
                 fill_rgb = tuple(map(float, m_rg2.groups()))
                 continue
@@ -497,7 +505,7 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
 
 
 def convert_vector_pdf_to_dxf(pdf_path, out_dxf_path, config: EngineConfig = None):
-    """支持单页及多页 PDF 自动横向平铺转换（自动为跨页块名编号、自动回退扫描页）。"""
+    """支持单页及多页打印版（矢量）PDF 自动横向平铺转换（自动为跨页块名编号）。不支持扫描版。"""
     cfg = config or EngineConfig()
     reader = PdfReader(pdf_path)
     num_pages = len(reader.pages)
@@ -519,9 +527,11 @@ def convert_vector_pdf_to_dxf(pdf_path, out_dxf_path, config: EngineConfig = Non
         for p_idx in range(num_pages):
             page_res = _extract_single_pdf_page_entities(pdf_path, reader, p_idx, cfg, plumber_doc=plumber_doc)
             if page_res is None:
-                if num_pages == 1:
-                    return convert_pdf_page_via_raster_fallback(pdf_path, out_dxf_path, cfg, page_index=0)
-                continue
+                # 打印版 PDF 每页均应含矢量路径或内嵌文字；无任何矢量内容视为扫描版，明确报错
+                raise ValueError(
+                    f"第 {p_idx + 1} 页未检测到任何矢量内容，可能是扫描版 PDF。"
+                    f"本程序仅支持打印版（矢量）PDF，不支持扫描版图纸。"
+                )
 
             scale_from_pt = page_res["scale_from_pt"]
             all_oc_layers.extend(page_res["oc_layers"])
@@ -574,7 +584,10 @@ def convert_vector_pdf_to_dxf(pdf_path, out_dxf_path, config: EngineConfig = Non
                 pass
 
     if not lines_out and not circles_out and not polylines_out and not texts_out:
-        return convert_pdf_page_via_raster_fallback(pdf_path, out_dxf_path, cfg, page_index=0)
+        raise ValueError(
+            "整份 PDF 未提取到任何矢量图元或文字，可能是扫描版 PDF。"
+            "本程序仅支持打印版（矢量）PDF，不支持扫描版图纸。"
+        )
 
     all_layers = sorted(set(
         all_oc_layers
@@ -588,6 +601,38 @@ def convert_vector_pdf_to_dxf(pdf_path, out_dxf_path, config: EngineConfig = Non
         + ["0"]
     ))
     sym_blocks_out, unique_blk_defs = deduplicate_and_instantiate_block_references(sym_blocks_out)
+
+    # 标准图层分层：把所有实体归入 文字/标注/轮廓/图框 四层（standard_layers=False 时保留原图层名）
+    unrecognized_texts = sum(1 for t in texts_out if "?" in str(t[2]))
+    if getattr(cfg, "standard_layers", True):
+        naming = getattr(cfg, "layer_naming", "zh")
+        lines_out = [(remap_to_standard_layer(lay, naming), aci, p0, p1) for lay, aci, p0, p1 in lines_out]
+        circles_out = [(remap_to_standard_layer(lay, naming), aci, cx, cy, r) for lay, aci, cx, cy, r in circles_out]
+        arcs_out = [(remap_to_standard_layer(lay, naming), aci, cx, cy, r, a0, a1) for lay, aci, cx, cy, r, a0, a1 in arcs_out]
+        polylines_out = [(remap_to_standard_layer(lay, naming), aci, pts, is_cl) for lay, aci, pts, is_cl in polylines_out]
+        solids_out = [(remap_to_standard_layer(lay, naming), aci, pts) for lay, aci, pts in solids_out]
+        texts_out = [(remap_to_standard_layer(lay, naming, is_text=True), aci, txt, x, y, h, ang) for lay, aci, txt, x, y, h, ang in texts_out]
+        for d in dimensions_out:
+            d["layer"] = remap_to_standard_layer(d["layer"], naming, is_dimension=True)
+        for sb in sym_blocks_out:
+            sb["layer"] = remap_to_standard_layer(sb["layer"], naming)
+            for key, is_txt in (("polylines", False), ("lines", False), ("solids", False), ("circles", False), ("arcs", False), ("texts", True)):
+                remapped = []
+                for item in sb.get(key, []):
+                    new_lay = remap_to_standard_layer(item[0], naming, is_text=is_txt)
+                    remapped.append((new_lay,) + tuple(item[1:]))
+                sb[key] = remapped
+        all_layers = sorted(set(
+            [l[0] for l in lines_out]
+            + [c[0] for c in circles_out]
+            + [a[0] for a in arcs_out]
+            + [p[0] for p in polylines_out]
+            + [t[0] for t in texts_out]
+            + [d["layer"] for d in dimensions_out]
+            + [b["layer"] for b in sym_blocks_out]
+            + ["0"]
+        ))
+
     use_lw = getattr(cfg, "use_lwpolyline", False)
     write_standard_dxf(
         out_dxf_path, all_layers, lines_out, circles_out, arcs_out, polylines_out,
@@ -604,8 +649,9 @@ def convert_vector_pdf_to_dxf(pdf_path, out_dxf_path, config: EngineConfig = Non
         "copyright": __copyright__,
         "mode": "vector_pdf",
         "pages_processed": num_pages,
-        "ocr_mode": cfg.ocr_mode,
         "auto_scale_mm_per_pt": round(scale_from_pt, 4),
+        "standard_layers": bool(getattr(cfg, "standard_layers", True)),
+        "unrecognized_texts": unrecognized_texts,
         "layers": all_layers,
         "native_dimensions_assembled": len(dimensions_out),
         "annotation_blocks_assembled": len(sym_blocks_out),

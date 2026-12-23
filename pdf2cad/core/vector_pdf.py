@@ -32,7 +32,7 @@ from .encoding import (
 from .geometry import cubic_bezier, fit_circle_or_arc, merge_split_arrow_subpaths, simplify_collinear_pts
 from .text_extract import extract_sorted_pdf_texts
 from ..ocr.recognizer import UniversalTextRecognizer
-from .config import EngineConfig
+from .config import EngineConfig, resolve_shx_fidelity
 from ..version import __version__, __copyright__
 
 
@@ -415,6 +415,7 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
 
     recognizer = UniversalTextRecognizer(cfg)
 
+    exact_shx_strokes_pt = []
     (
         used_stroke_indices,
         used_solid_indices,
@@ -424,7 +425,14 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
         single_arrows_pt,
         typical_arrow_len_pt,
         auto_scale,
-    ) = assemble_all_annotations(solids_pt, all_strokes_pt, pdf_texts_pt, recognizer, page_size_pt=(mb_w, mb_h))
+    ) = assemble_all_annotations(
+        solids_pt,
+        all_strokes_pt,
+        pdf_texts_pt,
+        recognizer,
+        page_size_pt=(mb_w, mb_h),
+        exact_shx_strokes_out=exact_shx_strokes_pt,
+    )
 
     scale_from_pt = cfg.user_scale if cfg.user_scale is not None else auto_scale
 
@@ -508,6 +516,10 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
             'ext_lines': [((p0[0] * sc, p0[1] * sc), (p1[0] * sc, p1[1] * sc)) for p0, p1 in d['ext_lines']],
             'arcs': [(cx * sc, cy * sc, r * sc, a0, a1_ang) for cx, cy, r, a0, a1_ang in d.get('arcs', [])],
             'extra_texts': extra_txts_mm,
+            'text_strokes': [
+                (st_lay, st_aci, [(p[0] * sc, p[1] * sc) for p in st_pts], st_closed)
+                for st_lay, st_aci, st_pts, st_closed in d.get('text_strokes', [])
+            ],
         })
 
     texts_out = list(standalone_shx_texts)
@@ -544,13 +556,28 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
     sym_blocks_out.extend(hatch_blocks)
     sym_blocks_out, _ = deduplicate_and_instantiate_block_references(sym_blocks_out)
 
+    exact_shx_lines_out = []
+    exact_shx_polylines_out = []
+    for s_info in exact_shx_strokes_pt:
+        layer = s_info['layer']
+        aci = s_info['aci']
+        sp_pts = [(p[0] * scale_from_pt, p[1] * scale_from_pt) for p in s_info['pts']]
+        is_closed = bool(s_info['closed'])
+        if len(sp_pts) == 2 and not is_closed:
+            if math.hypot(sp_pts[0][0] - sp_pts[1][0], sp_pts[0][1] - sp_pts[1][1]) > 1e-6:
+                exact_shx_lines_out.append((layer, aci, sp_pts[0], sp_pts[1]))
+        elif len(sp_pts) >= 2:
+            exact_shx_polylines_out.append((layer, aci, sp_pts, is_closed))
+
     return {
         "oc_layers": list(oc_map.values()),
         "scale_from_pt": scale_from_pt,
         "lines_out": lines_out,
+        "exact_shx_lines_out": exact_shx_lines_out,
         "circles_out": circles_out,
         "arcs_out": arcs_out,
         "polylines_out": polylines_out,
+        "exact_shx_polylines_out": exact_shx_polylines_out,
         "solids_out": solids_out,
         "texts_out": texts_out,
         "dimensions_out": dimensions_out,
@@ -567,6 +594,7 @@ def convert_vector_pdf_to_dxf(pdf_path, out_dxf_path, config: EngineConfig = Non
 
     all_oc_layers = []
     lines_out, circles_out, arcs_out, polylines_out = [], [], [], []
+    exact_shx_lines_out, exact_shx_polylines_out = [], []
     solids_out, texts_out, dimensions_out, sym_blocks_out = [], [], [], []
     total_absorbed = 0
     scale_from_pt = cfg.user_scale or 1.0
@@ -592,12 +620,16 @@ def convert_vector_pdf_to_dxf(pdf_path, out_dxf_path, config: EngineConfig = Non
             dx = offset_x_mm
             for lay, aci, p0, p1 in page_res["lines_out"]:
                 lines_out.append((lay, aci, (p0[0] + dx, p0[1]), (p1[0] + dx, p1[1])))
+            for lay, aci, p0, p1 in page_res.get("exact_shx_lines_out", []):
+                exact_shx_lines_out.append((lay, aci, (p0[0] + dx, p0[1]), (p1[0] + dx, p1[1])))
             for lay, aci, cx, cy, r in page_res["circles_out"]:
                 circles_out.append((lay, aci, cx + dx, cy, r))
             for lay, aci, cx, cy, r, a0, a1 in page_res["arcs_out"]:
                 arcs_out.append((lay, aci, cx + dx, cy, r, a0, a1))
             for lay, aci, pts, is_cl in page_res["polylines_out"]:
                 polylines_out.append((lay, aci, [(p[0] + dx, p[1]) for p in pts], is_cl))
+            for lay, aci, pts, is_cl in page_res.get("exact_shx_polylines_out", []):
+                exact_shx_polylines_out.append((lay, aci, [(p[0] + dx, p[1]) for p in pts], is_cl))
             for lay, aci, pts in page_res["solids_out"]:
                 solids_out.append((lay, aci, [(p[0] + dx, p[1]) for p in pts]))
             for lay, aci, txt, tx, ty, th, tang in page_res["texts_out"]:
@@ -618,6 +650,10 @@ def convert_vector_pdf_to_dxf(pdf_path, out_dxf_path, config: EngineConfig = Non
                 d_copy["ext_lines"] = [((p0[0] + dx, p0[1]), (p1[0] + dx, p1[1])) for p0, p1 in d["ext_lines"]]
                 d_copy["arcs"] = [(acx + dx, acy, ar, aa0, aa1) for acx, acy, ar, aa0, aa1 in d.get("arcs", [])]
                 d_copy["extra_texts"] = [(et_t, (et_p[0] + dx, et_p[1]), et_h, et_a) for et_t, et_p, et_h, et_a in d.get("extra_texts", [])]
+                d_copy["text_strokes"] = [
+                    (st_lay, st_aci, [(p[0] + dx, p[1]) for p in st_pts], st_cl)
+                    for st_lay, st_aci, st_pts, st_cl in d.get("text_strokes", [])
+                ]
                 dimensions_out.append(d_copy)
 
             for sb in page_res["sym_blocks_out"]:
@@ -625,7 +661,12 @@ def convert_vector_pdf_to_dxf(pdf_path, out_dxf_path, config: EngineConfig = Non
                 sb_copy["ins_pt"] = (sb["ins_pt"][0] + dx, sb["ins_pt"][1])
                 sym_blocks_out.append(sb_copy)
 
-            page_xs = [p[0] for _, _, p0, p1 in lines_out for p in (p0, p1)] + [p[0] for _, _, pts, _ in polylines_out for p in pts]
+            page_xs = (
+                [p[0] for _, _, p0, p1 in lines_out for p in (p0, p1)]
+                + [p[0] for _, _, p0, p1 in exact_shx_lines_out for p in (p0, p1)]
+                + [p[0] for _, _, pts, _ in polylines_out for p in pts]
+                + [p[0] for _, _, pts, _ in exact_shx_polylines_out for p in pts]
+            )
             if page_xs:
                 offset_x_mm = max(page_xs) + 150.0
     finally:
@@ -635,7 +676,7 @@ def convert_vector_pdf_to_dxf(pdf_path, out_dxf_path, config: EngineConfig = Non
             except Exception:
                 pass
 
-    if not lines_out and not circles_out and not polylines_out and not texts_out:
+    if not lines_out and not exact_shx_lines_out and not circles_out and not polylines_out and not exact_shx_polylines_out and not texts_out:
         raise ValueError(
             "整份 PDF 未提取到任何矢量图元或文字，可能是扫描版 PDF。"
             "本程序仅支持打印版（矢量）PDF，不支持扫描版图纸。"
@@ -659,13 +700,20 @@ def convert_vector_pdf_to_dxf(pdf_path, out_dxf_path, config: EngineConfig = Non
     if getattr(cfg, "standard_layers", True):
         naming = getattr(cfg, "layer_naming", "zh")
         lines_out = [(remap_to_standard_layer(lay, naming), aci, p0, p1) for lay, aci, p0, p1 in lines_out]
+        exact_shx_lines_out = [(remap_to_standard_layer(lay, naming, is_text=True), aci, p0, p1) for lay, aci, p0, p1 in exact_shx_lines_out]
         circles_out = [(remap_to_standard_layer(lay, naming), aci, cx, cy, r) for lay, aci, cx, cy, r in circles_out]
         arcs_out = [(remap_to_standard_layer(lay, naming), aci, cx, cy, r, a0, a1) for lay, aci, cx, cy, r, a0, a1 in arcs_out]
         polylines_out = [(remap_to_standard_layer(lay, naming), aci, pts, is_cl) for lay, aci, pts, is_cl in polylines_out]
+        exact_shx_polylines_out = [(remap_to_standard_layer(lay, naming, is_text=True), aci, pts, is_cl) for lay, aci, pts, is_cl in exact_shx_polylines_out]
         solids_out = [(remap_to_standard_layer(lay, naming), aci, pts) for lay, aci, pts in solids_out]
         texts_out = [(remap_to_standard_layer(lay, naming, is_text=True), aci, txt, x, y, h, ang) for lay, aci, txt, x, y, h, ang in texts_out]
         for d in dimensions_out:
             d["layer"] = remap_to_standard_layer(d["layer"], naming, is_dimension=True)
+            if d.get("text_strokes"):
+                d["text_strokes"] = [
+                    (d["layer"], st_aci, st_pts, st_cl)
+                    for _, st_aci, st_pts, st_cl in d["text_strokes"]
+                ]
         for sb in sym_blocks_out:
             sb["layer"] = remap_to_standard_layer(sb["layer"], naming)
             for key, is_txt in (("polylines", False), ("lines", False), ("solids", False), ("circles", False), ("arcs", False), ("texts", True)):
@@ -683,6 +731,18 @@ def convert_vector_pdf_to_dxf(pdf_path, out_dxf_path, config: EngineConfig = Non
             + [d["layer"] for d in dimensions_out]
             + _collect_block_sub_layers(sym_blocks_out)
             + ["0"]
+        ))
+
+    exact_shx_stroke_cnt = len(exact_shx_lines_out) + len(exact_shx_polylines_out)
+    if exact_shx_lines_out:
+        lines_out.extend(exact_shx_lines_out)
+    if exact_shx_polylines_out:
+        polylines_out.extend(exact_shx_polylines_out)
+    if exact_shx_stroke_cnt:
+        all_layers = sorted(set(
+            all_layers
+            + [l[0] for l in exact_shx_lines_out]
+            + [p[0] for p in exact_shx_polylines_out]
         ))
 
     dxf_ver = getattr(cfg, "dxf_version", "AC1032")
@@ -705,6 +765,8 @@ def convert_vector_pdf_to_dxf(pdf_path, out_dxf_path, config: EngineConfig = Non
         "pages_processed": num_pages,
         "auto_scale_mm_per_pt": round(scale_from_pt, 4),
         "standard_layers": bool(getattr(cfg, "standard_layers", True)),
+        "shx_text_fidelity": resolve_shx_fidelity(cfg),
+        "exact_shx_strokes": exact_shx_stroke_cnt,
         "unrecognized_texts": unrecognized_texts,
         "layers": all_layers,
         "native_dimensions_assembled": len(dimensions_out),

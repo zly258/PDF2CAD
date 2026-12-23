@@ -101,6 +101,9 @@ def _collect_all_sanitized_layers(
         raw_layers.append(item[0])
     for d in dimensions_out:
         raw_layers.append(d.get("layer", "0"))
+        for st in d.get("text_strokes", []):
+            if st:
+                raw_layers.append(st[0])
     for sb in sym_blocks_out:
         raw_layers.append(sb.get("layer", "0"))
         for key in ("polylines", "lines", "solids", "circles", "arcs", "texts"):
@@ -537,7 +540,7 @@ def _compute_extents(lines_out, circles_out, arcs_out, polylines_out, texts_out)
     return 0.0, 0.0, 841.0, 594.0
 
 
-def _write_dim_block_contents(wp, d, handle_gen=None, owner_handle=None):
+def _write_dim_block_contents(wp, d, handle_gen=None, owner_handle=None, use_lwpolyline=False):
     lay = sanitize_layer_name(d['layer'])
     aci = _safe_aci(d['aci'])
     for p0, p1 in deduplicate_line_pairs(d.get('dim_lines', []) + d.get('ext_lines', [])):
@@ -549,7 +552,14 @@ def _write_dim_block_contents(wp, d, handle_gen=None, owner_handle=None):
             _write_line(wp, lay, aci, apts[0], apts[1], handle_gen=handle_gen, owner_handle=owner_handle)
         else:
             _write_solid(wp, lay, aci, apts, handle_gen=handle_gen, owner_handle=owner_handle)
-    if d.get('text'):
+    text_strokes = d.get('text_strokes') or []
+    if text_strokes:
+        for st_lay, st_aci, st_pts, st_closed in text_strokes:
+            write_polyline_entity(
+                wp, st_lay, st_aci, st_pts, st_closed,
+                use_lw=use_lwpolyline, handle_gen=handle_gen, owner_handle=owner_handle
+            )
+    elif d.get('text'):
         _write_text(
             wp, lay, aci, d['text'],
             d['text_ins'][0], d['text_ins'][1], d['text_height'], d['angle_deg'],
@@ -735,7 +745,7 @@ def _write_r12_dxf(
         wp(30, "0.0")
         wp(3, bname)
         wp(1, "")
-        _write_dim_block_contents(wp, d)
+        _write_dim_block_contents(wp, d, use_lwpolyline=False)
         wp(0, "ENDBLK")
         wp(8, "0")
 
@@ -1087,7 +1097,7 @@ def _write_modern_dxf(
         wp(30, "0.0")
         wp(3, bname)
         wp(1, "")
-        _write_dim_block_contents(wp, d, handle_gen=next_handle, owner_handle=rec_h)
+        _write_dim_block_contents(wp, d, handle_gen=next_handle, owner_handle=rec_h, use_lwpolyline=use_lwpolyline)
         wp(0, "ENDBLK")
         wp(5, next_handle())
         wp(330, rec_h)

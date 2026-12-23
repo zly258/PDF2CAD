@@ -16,8 +16,22 @@ from dataclasses import dataclass
 
 SUPPORTED_DXF_VERSIONS = ("AC1032", "AC1015", "AC1009")
 DEFAULT_DXF_VERSION = "AC1032"
-SUPPORTED_SHX_FIDELITY = ("balanced", "strokes", "ocr")
+SUPPORTED_SHX_FIDELITY = ("exact", "balanced", "strokes", "ocr")
 DEFAULT_SHX_FIDELITY = "balanced"
+
+
+def resolve_shx_fidelity(cfg) -> str:
+    """解析最终生效的 SHX 文字保真策略（exact / balanced / strokes / ocr）。"""
+    if cfg is None:
+        return DEFAULT_SHX_FIDELITY
+    raw = str(getattr(cfg, "shx_text_fidelity", DEFAULT_SHX_FIDELITY) or DEFAULT_SHX_FIDELITY).strip().lower()
+    if raw not in SUPPORTED_SHX_FIDELITY:
+        raw = DEFAULT_SHX_FIDELITY
+    if raw == "exact":
+        return "exact"
+    if bool(getattr(cfg, "keep_shx_strokes", False)):
+        return "strokes"
+    return raw
 
 
 @dataclass
@@ -32,6 +46,7 @@ class EngineConfig:
     - layer_naming: 标准图层命名："zh"（文字/标注/轮廓/图框）、"en"（TEXT/DIM/CONTOUR/FRAME）、
       "bilingual"（TEXT-文字/DIM-标注/CONTOUR-轮廓/FRAME-图框）
     - shx_text_fidelity: SHX 单线矢量文字保真策略：
+      "exact"（精确矢量保真，不调用 OCR：全部独立 SHX 矢量笔画按原始坐标与颜色 1:1 写出为 LINE/LWPOLYLINE 并归入文字图层；原生 DIMENSION 内的 SHX 数字仅做纯几何拓扑语义解码，并在匿名块 *D{k} 内保留精确矢量笔画；PDF 内嵌 TTF/Type0 文本仍输出为可编辑 TEXT）、
       "balanced"（默认：短标签/可靠结果按原字高与分箱坐标精确转 TEXT；多行长段中文说明、低置信或字宽偏差过大时保真保留原始 SHX 笔画）、
       "strokes"（全部独立 SHX 文字保留原始矢量笔画，100% 忠实原图外观）、
       "ocr"（兼容旧行为：尽量将所有 SHX 簇转为 OCR TEXT）

@@ -17,7 +17,9 @@ import re
 
 import numpy as np
 
+from .config import resolve_shx_fidelity
 from .encoding import (
+    classify_standard_layer,
     is_annotation_layer,
     is_pure_dim_or_text_layer,
     is_shx_text_candidate_layer,
@@ -800,7 +802,16 @@ def _resolve_safe_auto_scale(scale_ratios, pdf_texts_pt=None, page_size_pt=None)
     return dim_scale, dim_scale
 
 
-def assemble_all_annotations(solids_pt, all_strokes_pt, pdf_texts_pt, recognizer, page_size_pt=None):
+def assemble_all_annotations(
+    solids_pt,
+    all_strokes_pt,
+    pdf_texts_pt,
+    recognizer,
+    page_size_pt=None,
+    exact_shx_strokes_out=None,
+):
+    cfg = getattr(recognizer, "cfg", None)
+    fidelity_mode = resolve_shx_fidelity(cfg)
     arrows = []
     for idx, (layer, aci, pts, stream_pos) in enumerate(solids_pt):
         if is_title_or_frame_layer(layer):
@@ -1185,6 +1196,7 @@ def assemble_all_annotations(solids_pt, all_strokes_pt, pdf_texts_pt, recognizer
         txt = ""
         text_bbox = (mx - alen, my + 0.2 * alen, mx + alen, my + 1.2 * alen)
         extra_block_texts = []
+        dim_text_strokes_pt = []
 
         if matched_pdf_texts:
             def dim_text_priority(item):
@@ -1315,7 +1327,22 @@ def assemble_all_annotations(solids_pt, all_strokes_pt, pdf_texts_pt, recognizer
                     max(c[4] for c in cluster),
                 )
                 strokes_pt = [c[5]['pts'] for c in cluster]
-                txt, _uncertain = recognizer.recognize_cluster(strokes_pt, angle_deg=text_angle)
+                if fidelity_mode == "exact":
+                    dim_text_strokes_pt = [
+                        (
+                            c[5]['layer'],
+                            c[5]['aci'],
+                            list(c[5]['pts']),
+                            bool(c[5]['closed']),
+                        )
+                        for c in cluster
+                    ]
+                    topo_txt, topo_unc = recognizer.recognize_cluster(
+                        strokes_pt, angle_deg=text_angle, allow_ocr=False
+                    )
+                    txt = topo_txt if (topo_txt and not topo_unc and "?" not in topo_txt) else ""
+                else:
+                    txt, _uncertain = recognizer.recognize_cluster(strokes_pt, angle_deg=text_angle)
 
         num_val = parse_dimension_numeric_value(txt)
 
@@ -1363,6 +1390,7 @@ def assemble_all_annotations(solids_pt, all_strokes_pt, pdf_texts_pt, recognizer
             'text_bbox': text_bbox,
             'text_pos_direct': (main_t['x'], main_t['y'], main_t['font_h'] * 0.65) if matched_pdf_texts else None,
             'extra_texts': extra_block_texts,
+            'text_strokes': dim_text_strokes_pt,
             'is_horiz': is_horiz,
             'dim_angle_deg': dim_angle,
             'angle_deg': text_angle,
@@ -1489,12 +1517,6 @@ def assemble_all_annotations(solids_pt, all_strokes_pt, pdf_texts_pt, recognizer
         rem_strokes, typical_arrow_len, h_barriers=h_barriers, v_barriers=v_barriers
     )
 
-    cfg = getattr(recognizer, "cfg", None)
-    keep_shx_strokes = bool(getattr(cfg, "keep_shx_strokes", False))
-    fidelity_mode = "strokes" if keep_shx_strokes else str(getattr(cfg, "shx_text_fidelity", "balanced") or "balanced").strip().lower()
-    if fidelity_mode not in ("balanced", "strokes", "ocr"):
-        fidelity_mode = "balanced"
-
     paragraph_cluster_ids = (
         _find_multiline_paragraph_clusters(line_clusters, typical_arrow_len)
         if fidelity_mode == "balanced"
@@ -1502,7 +1524,33 @@ def assemble_all_annotations(solids_pt, all_strokes_pt, pdf_texts_pt, recognizer
     )
 
     standalone_shx_texts = []
-    if fidelity_mode != "strokes":
+    if fidelity_mode == "exact":
+        if exact_shx_strokes_out is not None:
+            collected_ids = set()
+            for cx0, cy0, cx1, cy1, items in line_clusters:
+                lo_sh = bisect_left(shelf_ys, cy0 - typical_arrow_len * 1.8)
+                hi_sh = bisect_right(shelf_ys, cy0 + typical_arrow_len * 0.5)
+                near_shelf = any(
+                    (sx0 - typical_arrow_len <= cx0 and cx1 <= sx1 + typical_arrow_len * 3.0)
+                    for _, sx0, sx1 in horiz_shelves[lo_sh:hi_sh]
+                )
+                if not _is_plausible_shx_cluster(cx0, cy0, cx1, cy1, items, typical_arrow_len, near_shelf):
+                    continue
+                for it in items:
+                    s_id = it[0]
+                    if s_id not in collected_ids:
+                        collected_ids.add(s_id)
+                        used_stroke_indices.add(s_id)
+                        exact_shx_strokes_out.append(it[5])
+            # 显式文字层（如 hz / 6文字层）上的孤立短笔画（标点、单笔画字符）同样纳入精确笔画直通保护
+            for it in rem_strokes:
+                s_id = it[0]
+                if s_id not in collected_ids and s_id not in used_stroke_indices:
+                    if classify_standard_layer(it[5]['layer']) == "TEXT":
+                        collected_ids.add(s_id)
+                        used_stroke_indices.add(s_id)
+                        exact_shx_strokes_out.append(it[5])
+    elif fidelity_mode != "strokes":
         for c_idx, (cx0, cy0, cx1, cy1, items) in enumerate(line_clusters):
             cw, ch = cx1 - cx0, cy1 - cy0
             lo_sh = bisect_left(shelf_ys, cy0 - typical_arrow_len * 1.8)

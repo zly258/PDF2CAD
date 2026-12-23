@@ -17,7 +17,13 @@ import os
 import sys
 from datetime import datetime
 
-from .core.config import DEFAULT_DXF_VERSION, EngineConfig, SUPPORTED_DXF_VERSIONS
+from .core.config import (
+    DEFAULT_DXF_VERSION,
+    DEFAULT_SHX_FIDELITY,
+    EngineConfig,
+    SUPPORTED_DXF_VERSIONS,
+    SUPPORTED_SHX_FIDELITY,
+)
 from .core.converter import convert_any_to_dxf, convert_batch_to_dxf
 from .ui.helpers import _collect_input_files_from_folder, generate_timestamped_dxf_path
 from .version import GUI_TITLE, __copyright__, __version__
@@ -47,6 +53,18 @@ def main(argv=None):
     )
     parser.add_argument("--keep-layers", action="store_true", help="保留 PDF 原始图层名（默认按 文字/标注/轮廓/图框 标准图层输出）")
     parser.add_argument("--layer-naming", type=str, default="zh", choices=["zh", "en", "bilingual"], help="标准图层命名：zh=中文 / en=英文 / bilingual=双语（默认 zh）")
+    parser.add_argument(
+        "--shx-mode",
+        type=str.lower,
+        default=DEFAULT_SHX_FIDELITY,
+        choices=list(SUPPORTED_SHX_FIDELITY),
+        help="SHX 矢量文字处理模式：exact（精确矢量笔画，不走 OCR）/ balanced（默认，短标签转 TEXT，长段保真笔画）/ strokes（仅保留独立笔画）/ ocr（强制 OCR）",
+    )
+    parser.add_argument(
+        "--shx-exact",
+        action="store_true",
+        help="快捷开启 SHX 精确矢量保真模式（等同 --shx-mode exact，零 OCR 调用，1:1 保留原始 SHX 笔画）",
+    )
     parser.add_argument("-j", "--jobs", type=int, default=1, help="批量转换并发进程数（默认 1；0 表示自动按 CPU 核心数并行）")
     parser.add_argument("--gui", action="store_true", help="强制启动图形界面")
     args = parser.parse_args(argv)
@@ -62,12 +80,14 @@ def main(argv=None):
         else:
             use_lw = True if args.lwpolyline is None else bool(args.lwpolyline)
 
+        shx_mode = "exact" if args.shx_exact else args.shx_mode
         cfg = EngineConfig(
             user_scale=args.scale,
             dxf_version=dxf_ver,
             use_lwpolyline=use_lw,
             standard_layers=not args.keep_layers,
             layer_naming=args.layer_naming,
+            shx_text_fidelity=shx_mode,
         )
         # 兼容 `pdf2cad input.pdf output.dxf` 显式指定输出文件名调用
         if len(args.input) == 2 and os.path.isfile(args.input[0]) and args.input[1].lower().endswith(".dxf") and args.output is None:

@@ -122,6 +122,10 @@ STR = {
         "naming_zh": "Chinese",
         "naming_en": "English",
         "naming_bi": "Bilingual",
+        "lbl_shx_mode": "SHX vector text:",
+        "shx_exact": "Exact vector strokes (no OCR, 1:1 geometry)",
+        "shx_balanced": "Balanced (default: short labels to TEXT)",
+        "shx_ocr": "Force OCR (convert all SHX to editable TEXT)",
         "btn_ok": "Save",
         "btn_cancel": "Cancel",
         "about_title": "About - {0}",
@@ -215,6 +219,10 @@ STR = {
         "naming_zh": "中文",
         "naming_en": "英文",
         "naming_bi": "双语",
+        "lbl_shx_mode": "SHX 矢量文字：",
+        "shx_exact": "精确矢量笔画（不走 OCR，1:1 外形保真）",
+        "shx_balanced": "平衡模式（默认：短标签转 TEXT，长段保留笔画）",
+        "shx_ocr": "强制 OCR（全部 SHX 转为可编辑 TEXT）",
         "btn_ok": "保存设置",
         "btn_cancel": "取消",
         "about_title": "关于 - {0}",
@@ -509,7 +517,7 @@ def launch(prefill_paths=None):
     class SettingsDialog(wx.Dialog):
         """菜单【设置】弹出的转换参数配置对话框（图纸比例、标准图层与 DXF 输出选项）。"""
         def __init__(self, parent, cfg: EngineConfig):
-            super().__init__(parent, title=_t("dlg_settings_title"), size=DIP((520, 280)), style=wx.DEFAULT_DIALOG_STYLE)
+            super().__init__(parent, title=_t("dlg_settings_title"), size=DIP((540, 320)), style=wx.DEFAULT_DIALOG_STYLE)
             self.cfg = cfg
             font_normal = wx.Font(DIP(10), wx.FONTFAMILY_DEFAULT, wx.FONTSTYLE_NORMAL, wx.FONTWEIGHT_NORMAL, False, "Microsoft YaHei")
             font_bold = wx.Font(DIP(10), wx.FONTFAMILY_DEFAULT, wx.FONTSTYLE_NORMAL, wx.FONTWEIGHT_BOLD, False, "Microsoft YaHei")
@@ -551,11 +559,19 @@ def launch(prefill_paths=None):
             self.choice_naming.SetSelection({"zh": 0, "en": 1, "bilingual": 2}.get(cur_naming, 0))
             naming_row.Add(self.choice_naming, 0, wx.ALIGN_CENTER_VERTICAL)
 
+            shx_row = wx.BoxSizer(wx.HORIZONTAL)
+            shx_row.Add(wx.StaticText(box_output, label=_t("lbl_shx_mode")), 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, DIP(8))
+            self.choice_shx = wx.Choice(box_output, choices=[_t("shx_exact"), _t("shx_balanced"), _t("shx_ocr")])
+            cur_shx = str(getattr(cfg, "shx_text_fidelity", "balanced") or "balanced").strip().lower()
+            self.choice_shx.SetSelection({"exact": 0, "strokes": 0, "balanced": 1, "ocr": 2}.get(cur_shx, 1))
+            shx_row.Add(self.choice_shx, 1, wx.ALIGN_CENTER_VERTICAL)
+
             s_output.Add(grid, 0, wx.EXPAND | wx.ALL, DIP(8))
             s_output.Add(ver_row, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, DIP(8))
             s_output.Add(self.chk_lw, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, DIP(8))
             s_output.Add(self.chk_std, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, DIP(8))
             s_output.Add(naming_row, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, DIP(8))
+            s_output.Add(shx_row, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, DIP(8))
             vbox.Add(s_output, 1, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.TOP, 10)
 
             btn_row = wx.BoxSizer(wx.HORIZONTAL)
@@ -585,6 +601,8 @@ def launch(prefill_paths=None):
             self.cfg.use_lwpolyline = self.chk_lw.GetValue() if self.cfg.dxf_version != "AC1009" else False
             self.cfg.standard_layers = self.chk_std.GetValue()
             self.cfg.layer_naming = ("zh", "en", "bilingual")[self.choice_naming.GetSelection() if self.choice_naming.GetSelection() >= 0 else 0]
+            self.cfg.shx_text_fidelity = ("exact", "balanced", "ocr")[self.choice_shx.GetSelection() if self.choice_shx.GetSelection() >= 0 else 1]
+            self.cfg.keep_shx_strokes = False
             return True
 
     class MainFrame(wx.Frame):
@@ -866,6 +884,8 @@ def launch(prefill_paths=None):
                 use_lwpolyline=self.cfg.use_lwpolyline,
                 standard_layers=self.cfg.standard_layers,
                 layer_naming=self.cfg.layer_naming,
+                shx_text_fidelity=self.cfg.shx_text_fidelity,
+                keep_shx_strokes=self.cfg.keep_shx_strokes,
             )
 
             def worker():

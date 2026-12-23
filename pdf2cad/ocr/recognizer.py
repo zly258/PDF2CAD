@@ -517,8 +517,10 @@ class UniversalTextRecognizer:
         txt, _, _ = self.run_rapid_on_image_detailed(arr_rgb)
         return txt
 
-    def recognize_cluster_with_fidelity(self, strokes_pt, angle_deg=0.0, target_height=80):
+    def recognize_cluster_with_fidelity(self, strokes_pt, angle_deg=0.0, target_height=80, allow_ocr=True):
         """单次完成字形簇的旋转、拓扑解码、按需光栅化与 RapidOCR 兜底，并附带置信度与分箱 PDF 坐标。"""
+        if str(getattr(self.cfg, "shx_text_fidelity", "") or "").strip().lower() == "exact":
+            allow_ocr = False
         rot_strokes = self.rotate_strokes_upright(strokes_pt, angle_deg=angle_deg)
 
         # 1. 纯数字/ASCII 工程单线符号优先走零误差几何拓扑解析（无需光栅化，零 OCR 开销）
@@ -532,6 +534,19 @@ class UniversalTextRecognizer:
                 "char_boxes": char_boxes,
                 "used_ocr": False,
                 "ocr_conf": 1.0,
+                "segments_pt": [],
+            }
+
+        if not allow_ocr:
+            res_txt = topo_ascii.strip()
+            return {
+                "text": res_txt,
+                "uncertain": True,
+                "topo_str": topo_ascii,
+                "unk_cnt": unk_ascii,
+                "char_boxes": char_boxes,
+                "used_ocr": False,
+                "ocr_conf": None,
                 "segments_pt": [],
             }
 
@@ -600,12 +615,12 @@ class UniversalTextRecognizer:
             "segments_pt": [],
         }
 
-    def recognize_cluster_detailed(self, strokes_pt, angle_deg=0.0):
+    def recognize_cluster_detailed(self, strokes_pt, angle_deg=0.0, allow_ocr=True):
         """单次完成字形簇的旋转、拓扑解码、按需光栅化与 RapidOCR 兜底（带缓存，杜绝重复计算）。
 
         返回 (text, uncertain, topo_str, unk_cnt, char_boxes, used_ocr)。
         """
-        info = self.recognize_cluster_with_fidelity(strokes_pt, angle_deg=angle_deg)
+        info = self.recognize_cluster_with_fidelity(strokes_pt, angle_deg=angle_deg, allow_ocr=allow_ocr)
         return (
             info["text"],
             info["uncertain"],
@@ -615,12 +630,14 @@ class UniversalTextRecognizer:
             info["used_ocr"],
         )
 
-    def recognize_cluster(self, strokes_pt, angle_deg=0.0):
-        """识别一个字形簇：拓扑解析优先，失败回退 RapidOCR。
+    def recognize_cluster(self, strokes_pt, angle_deg=0.0, allow_ocr=True):
+        """识别一个字形簇：拓扑解析优先，失败回退 RapidOCR（allow_ocr=False 或 exact 模式下严禁调用 OCR）。
 
         返回 (text, uncertain)：
         - 拓扑全部解出或 OCR 成功 → (识别文本, False)
         - 拓扑含未解码字形（?占位）且 OCR 也没给出结果 → (含 ? 的拓扑文本, True)，由上层标红提示人工校正
         """
-        txt, uncertain, _, _, _, _ = self.recognize_cluster_detailed(strokes_pt, angle_deg=angle_deg)
+        txt, uncertain, _, _, _, _ = self.recognize_cluster_detailed(
+            strokes_pt, angle_deg=angle_deg, allow_ocr=allow_ocr
+        )
         return txt, uncertain

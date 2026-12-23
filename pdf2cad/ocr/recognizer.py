@@ -301,12 +301,22 @@ class UniversalTextRecognizer:
             items.append([min(xs), max(xs), min(ys), max(ys), [s]])
 
         items.sort(key=lambda it: (it[0], it[1]))
-        overlap_counts = []
+        n_it = len(items)
+        overlap_counts = [0] * n_it
         margin_x = 0.1 * total_h
-        for i, it in enumerate(items):
-            ic = 0.5 * (it[0] + it[1])
-            cnt = sum(1 for j, other in enumerate(items) if i != j and (other[0] - margin_x <= ic <= other[1] + margin_x))
-            overlap_counts.append(cnt)
+        for i in range(n_it):
+            x0_i, x1_i = items[i][0] - margin_x, items[i][1] + margin_x
+            # 利用按 x0 排序特性，提前剪枝右侧不重叠项
+            for j in range(i + 1, n_it):
+                other = items[j]
+                if other[0] - margin_x > x1_i:
+                    break
+                ic_j = 0.5 * (other[0] + other[1])
+                if x0_i <= ic_j <= x1_i:
+                    overlap_counts[j] += 1
+                ic_i = 0.5 * (items[i][0] + items[i][1])
+                if other[0] - margin_x <= ic_i <= other[1] + margin_x:
+                    overlap_counts[i] += 1
 
         char_boxes = []
         for i, it in enumerate(items):
@@ -373,9 +383,21 @@ class UniversalTextRecognizer:
         rapid_inst = self.get_rapid_ocr()
         if rapid_inst is None:
             return ""
+        det = getattr(rapid_inst, "text_det", None)
+        saved_limit = None
         try:
             if arr_rgb.ndim == 2:
                 arr_rgb = np.stack([arr_rgb] * 3, axis=-1)
+            # 对超宽长句（如 25~40 字整行说明，宽 > 640px）临时按比例放宽 DBNet limit_side_len，
+            # 避免 320px 上限将行高压扁至 <15px 导致漏检；短簇仍保持 320px 极速路径
+            if det is not None and hasattr(det, "limit_side_len") and getattr(det, "limit_type", None) == "max":
+                base_limit = det.limit_side_len
+                img_h, img_w = arr_rgb.shape[0], arr_rgb.shape[1]
+                if isinstance(base_limit, (int, float)) and base_limit > 0 and img_w > max(640, int(base_limit) * 2) and img_h > 0:
+                    needed = min(1600, max(int(base_limit), int(math.ceil(img_w * 0.45))))
+                    if needed > base_limit:
+                        saved_limit = base_limit
+                        det.limit_side_len = needed
             out = rapid_inst(arr_rgb)
             res = out[0] if isinstance(out, tuple) else out
             if not res:
@@ -391,6 +413,12 @@ class UniversalTextRecognizer:
             return "".join(lines_txt).strip()
         except Exception:
             return ""
+        finally:
+            if saved_limit is not None and det is not None:
+                try:
+                    det.limit_side_len = saved_limit
+                except Exception:
+                    pass
 
     def recognize_cluster_detailed(self, strokes_pt, angle_deg=0.0):
         """单次完成字形簇的旋转、拓扑解码、按需光栅化与 RapidOCR 兜底（带缓存，杜绝重复计算）。

@@ -54,11 +54,64 @@ def is_stroke_arrow_outline(s_pts, arrow):
     return True
 
 
-def _cluster_shx_strokes_fast(rem_strokes, typical_arrow_len):
-    """基于 SpatialGrid2D + 并查集的两阶段（字形级 -> 水平/竖直文本行级）O(N) SHX 笔画聚类器。
+def _estimate_typical_arrow_len(dim_pairs, angular_pairs, arrows, pdf_texts_pt, all_strokes_pt):
+    """估算图纸典型箭头尺度锚点（单位 pt）。
 
-    同时支持水平（0°）与竖直（90°）排列的图形区及图签区 SHX 单线文字，
-    消除原 O(N^3) while-merge 瓶颈，避免跨行粘连。
+    优先级：
+    1) 已成对验证的线性/角度尺寸箭头长度中位数（最可靠）；
+    2) 标注/文字层上合理尺寸（>= 2.5pt）的独立箭头长度中位数；
+    3) 无尺寸箭头图纸（如设计说明/图例表）的动态虚拟尺度锚点：
+       优先取内嵌文本字高中位数 * 0.65，其次取 SHX 候选层短笔画 75% 分位 * 0.75，
+       夹紧至 [4.5, 12.0]pt，彻底防止图例/图标内的 1.3pt 填充小三角拉低尺度导致整段文字碎裂。
+    """
+    paired_lens = (
+        [a['length'] for a1, a2 in dim_pairs for a in (a1, a2)]
+        + [a['length'] for a1, a2, _ in angular_pairs for a in (a1, a2)]
+    )
+    if paired_lens:
+        return float(np.median(paired_lens))
+
+    dim_layer_lens = [
+        a['length'] for a in arrows
+        if a['length'] >= 2.5 and is_pure_dim_or_text_layer(a['layer'])
+    ]
+    if dim_layer_lens:
+        return float(np.median(dim_layer_lens))
+
+    # 动态虚拟尺度锚点：无可靠尺寸箭头时，以内嵌文本字高或 SHX 候选笔画尺寸推断
+    font_hs = [t['font_h'] for t in (pdf_texts_pt or ()) if t.get('font_h', 0.0) >= 2.0]
+    if font_hs:
+        return max(4.5, min(12.0, float(np.median(font_hs)) * 0.65))
+
+    stroke_spans = []
+    for s_info in (all_strokes_pt or ()):
+        if s_info['has_bezier'] or not is_shx_text_candidate_layer(s_info['layer']):
+            continue
+        pts = s_info['pts']
+        if not pts:
+            continue
+        xs = [p[0] for p in pts]
+        ys = [p[1] for p in pts]
+        span = max(max(xs) - min(xs), max(ys) - min(ys))
+        if 1.5 <= span <= 25.0:
+            stroke_spans.append(span)
+    if len(stroke_spans) >= 6:
+        return max(4.5, min(12.0, float(np.percentile(stroke_spans, 75)) * 0.75))
+
+    plausible_arrows = [a['length'] for a in arrows if a['length'] >= 3.0]
+    if plausible_arrows:
+        return float(np.median(plausible_arrows))
+    return 8.0
+
+
+def _cluster_shx_strokes_fast(rem_strokes, typical_arrow_len, h_barriers=None, v_barriers=None):
+    """基于 SpatialGrid2D + 并查集的两阶段（字形级 -> 水平优先/孤立竖直文本行级）O(N) SHX 笔画聚类器。
+
+    特性：
+    - Pass 1：紧邻字形级聚类（单字内部笔画聚合）；
+    - Pass 2A：水平同行聚类，受表格竖线 v_barriers 阻断（防跨单元格粘连）；
+    - Pass 2B：竖直 90° 同列聚类仅作用于无水平邻接的孤立字形，并受表格横线 h_barriers 阻断，
+      彻底杜绝多行水平中文段落被竖向粘连成整块 2D 区域而丢失。
     """
     n = len(rem_strokes)
     if n == 0:
@@ -78,7 +131,7 @@ def _cluster_shx_strokes_fast(rem_strokes, typical_arrow_len):
         if ra != rb:
             parent[rb] = ra
 
-    glyph_gap = max(typical_arrow_len * 0.28, 0.8)
+    glyph_gap = max(min(typical_arrow_len * 0.25, 1.8), 0.75)
     grid1 = SpatialGrid2D(cell_size=max(typical_arrow_len * 2.0, 6.0))
     for i, it in enumerate(rem_strokes):
         grid1.insert_bbox(it[1] - glyph_gap, it[2] - glyph_gap, it[3] + glyph_gap, it[4] + glyph_gap, i)
@@ -119,7 +172,42 @@ def _cluster_shx_strokes_fast(rem_strokes, typical_arrow_len):
     if m <= 1:
         return glyphs
 
-    # ---- Pass 2: 文本行级定向聚类（支持水平行与竖直 90° 行）----
+    # 构建表格竖线/横线阻断空间索引（防止跨单元格粘连）
+    v_grid = None
+    if v_barriers:
+        v_grid = SpatialGrid2D(cell_size=max(typical_arrow_len * 4.0, 20.0))
+        for b_idx, (bx, by0, by1) in enumerate(v_barriers):
+            v_grid.insert_bbox(bx - 0.5, by0, bx + 0.5, by1, b_idx)
+
+    h_grid = None
+    if h_barriers:
+        h_grid = SpatialGrid2D(cell_size=max(typical_arrow_len * 4.0, 20.0))
+        for b_idx, (by, bx0, bx1) in enumerate(h_barriers):
+            h_grid.insert_bbox(bx0, by - 0.5, bx1, by + 0.5, b_idx)
+
+    def _blocked_by_v(cx_a, cx_b, y_lo, y_hi):
+        if v_grid is None:
+            return False
+        x_lo, x_hi = (cx_a, cx_b) if cx_a <= cx_b else (cx_b, cx_a)
+        y_mid = 0.5 * (y_lo + y_hi)
+        for b_idx in v_grid.query_bbox(x_lo, y_lo, x_hi, y_hi):
+            bx, by0, by1 = v_barriers[b_idx]
+            if x_lo < bx < x_hi and by0 <= y_mid <= by1:
+                return True
+        return False
+
+    def _blocked_by_h(cy_a, cy_b, x_lo, x_hi):
+        if h_grid is None:
+            return False
+        y_lo, y_hi = (cy_a, cy_b) if cy_a <= cy_b else (cy_b, cy_a)
+        x_mid = 0.5 * (x_lo + x_hi)
+        for b_idx in h_grid.query_bbox(x_lo, y_lo, x_hi, y_hi):
+            by, bx0, bx1 = h_barriers[b_idx]
+            if y_lo < by < y_hi and bx0 <= x_mid <= bx1:
+                return True
+        return False
+
+    # ---- Pass 2A: 水平文本行优先聚类 ----
     g_parent = list(range(m))
 
     def g_find(x):
@@ -137,6 +225,9 @@ def _cluster_shx_strokes_fast(rem_strokes, typical_arrow_len):
     grid2 = SpatialGrid2D(cell_size=max(typical_arrow_len * 3.0, 10.0))
     for i, g in enumerate(glyphs):
         grid2.insert_bbox(g[0] - search_pad, g[1] - search_pad, g[2] + search_pad, g[3] + search_pad, i)
+
+    has_horiz = [False] * m
+    vert_candidates = []
 
     for i, g1 in enumerate(glyphs):
         lay1 = g1[4][0][5]['layer']
@@ -165,17 +256,31 @@ def _cluster_shx_strokes_fast(rem_strokes, typical_arrow_len):
                 )
                 and max(h1, h2) <= typical_arrow_len * 4.2
             )
-            # 竖直同列合并（90° 旋转标注）：X 方向重叠，Y 方向间距 <= 1.35 * max(字宽, alen)
+            if horiz_ok:
+                if not _blocked_by_v(0.5 * (x0 + x1), 0.5 * (gx0 + gx1), min(y0, gy0), max(y1, gy1)):
+                    g_union(i, j)
+                    has_horiz[i] = True
+                    has_horiz[j] = True
+                continue
+
+            # 竖直同列候选（90° 旋转标注）：延迟到 Pass 2B，仅合并无水平邻接的孤立字形
             ref_w = max(w1, w2, typical_arrow_len * 0.5)
             vert_ok = (
-                not horiz_ok
-                and dy_gap <= min(typical_arrow_len * 1.5, ref_w * 1.35)
+                dy_gap <= min(typical_arrow_len * 1.5, ref_w * 1.35)
                 and ov_x >= min(w1, w2) * 0.35
                 and max(w1, w2) <= typical_arrow_len * 3.5
                 and (w1 <= h1 * 1.6 and w2 <= h2 * 1.6)
             )
-            if horiz_ok or vert_ok:
-                g_union(i, j)
+            if vert_ok:
+                vert_candidates.append((i, j))
+
+    # ---- Pass 2B: 竖直 90° 文本行聚类（排除已归属水平行的字形，防多行段落粘连）----
+    for i, j in vert_candidates:
+        if has_horiz[i] or has_horiz[j]:
+            continue
+        g1, g2 = glyphs[i], glyphs[j]
+        if not _blocked_by_h(0.5 * (g1[1] + g1[3]), 0.5 * (g2[1] + g2[3]), min(g1[0], g2[0]), max(g1[2], g2[2])):
+            g_union(i, j)
 
     line_map = {}
     for i, g in enumerate(glyphs):
@@ -197,7 +302,7 @@ def _cluster_shx_strokes_fast(rem_strokes, typical_arrow_len):
 
 
 def _is_plausible_shx_cluster(cx0, cy0, cx1, cy1, items, typical_arrow_len, near_shelf):
-    """快速几何预筛选：放行图形区与图签区的真实 SHX 文本簇，拦截大型几何图形与孤立单段。"""
+    """快速几何预筛选：放行图形区与图签区的真实 SHX 文本簇，拦截大型几何图形、退化细线与密集填充图标。"""
     n_items = len(items)
     if n_items == 0:
         return False
@@ -206,17 +311,29 @@ def _is_plausible_shx_cluster(cx0, cy0, cx1, cy1, items, typical_arrow_len, near
     short_dim = min(cw, ch)
     long_dim = max(cw, ch)
 
-    # 排除过小噪点或超大非单行几何区域（宽和高同时极大通常是零件轮廓或表格框）
-    if short_dim < typical_arrow_len * 0.25 and long_dim < typical_arrow_len * 0.55:
+    # 1. 排除退化细扁几何（如 0.4pt 粗线、0.7pt 双点划线）与过小噪点
+    if short_dim < max(typical_arrow_len * 0.25, 1.4):
         return False
+    if long_dim < typical_arrow_len * 0.55:
+        return False
+    # 排除超大非单行几何区域（宽和高同时极大通常是零件轮廓或表格框）
     if short_dim > typical_arrow_len * 4.5:
         return False
-
-    # 至少需要 3 条笔画（防止 1~2 条笔画构成的粗糙度勾号、引线折角、基准符号被误吞为 SHX 文字）
-    if n_items < 3:
+    # 排除极端长宽比（> 80:1 通常为长虚线/双点划线/表格边线碎片而非文字）
+    if long_dim / short_dim > 80.0:
         return False
 
-    # 若全部是闭合矩形/多边形且无开口笔画，大概率是几何图元或符号框
+    # 2. 笔画数上下限（防止 1~2 条笔画构成的粗糙度勾号/引线折角，或 >1200 条笔画的密集几何填充）
+    if n_items < 3 or n_items > 1200:
+        return False
+
+    # 3. 拦截纯 2 点直线段极端密集堆叠的几何/阀门填充图块（正常 SHX 文字单字平均仅 3~8 笔画）
+    if n_items >= 15 and all(len(it[5]['pts']) == 2 for it in items):
+        est_chars = max(long_dim / short_dim, 1.0)
+        if (n_items / est_chars) > 14.0:
+            return False
+
+    # 4. 若全部是闭合矩形/多边形且无开口笔画，大概率是几何图元或符号框
     if n_items <= 3 and all(it[5]['closed'] and len(it[5]['pts']) <= 5 for it in items):
         return False
 
@@ -361,8 +478,7 @@ def assemble_all_annotations(solids_pt, all_strokes_pt, pdf_texts_pt, recognizer
                     })
                     used_stroke_indices.add(s_idx)
 
-    arrow_lengths = [a['length'] for a in arrows]
-    typical_arrow_len = float(np.median(arrow_lengths)) if arrow_lengths else 8.0
+    typical_arrow_len = _estimate_typical_arrow_len(dim_pairs, angular_pairs, arrows, pdf_texts_pt, all_strokes_pt)
     max_char_size = typical_arrow_len * 4.5
 
     short_strokes = []
@@ -808,26 +924,45 @@ def assemble_all_annotations(solids_pt, all_strokes_pt, pdf_texts_pt, recognizer
 
     # C. 识别独立 SHX 矢量文本簇（统一覆盖图签区与图形区，并严格排除纯几何轮廓/剖面/中心/虚线层防假阳性）
     horiz_shelves = []
+    h_barriers = []
+    v_barriers = []
+    barrier_min_len = typical_arrow_len * 2.5
     for s_idx, seg in long_segments:
         pts = seg['pts']
         for k_seg in range(len(pts) - 1):
             p1, p2 = pts[k_seg], pts[k_seg + 1]
-            if abs(p1[1] - p2[1]) < 2.0 and abs(p2[0] - p1[0]) > typical_arrow_len * 2.2:
-                horiz_shelves.append((s_idx, min(p1[0], p2[0]), max(p1[0], p2[0]), 0.5 * (p1[1] + p2[1])))
+            dx_s = abs(p2[0] - p1[0])
+            dy_s = abs(p2[1] - p1[1])
+            if dy_s < 2.0 and dx_s > typical_arrow_len * 2.2:
+                sx0, sx1 = (p1[0], p2[0]) if p1[0] <= p2[0] else (p2[0], p1[0])
+                sy = 0.5 * (p1[1] + p2[1])
+                horiz_shelves.append((sy, sx0, sx1))
+                if dy_s < 1.0 and dx_s > barrier_min_len:
+                    h_barriers.append((sy, sx0, sx1))
+            elif dx_s < 1.0 and dy_s > barrier_min_len:
+                by0, by1 = (p1[1], p2[1]) if p1[1] <= p2[1] else (p2[1], p1[1])
+                v_barriers.append((0.5 * (p1[0] + p2[0]), by0, by1))
+
+    horiz_shelves.sort(key=lambda item: item[0])
+    shelf_ys = [item[0] for item in horiz_shelves]
 
     rem_strokes = [
         item for item in short_strokes
         if item[0] not in used_stroke_indices
         and is_shx_text_candidate_layer(item[5]['layer'])
     ]
-    line_clusters = _cluster_shx_strokes_fast(rem_strokes, typical_arrow_len)
+    line_clusters = _cluster_shx_strokes_fast(
+        rem_strokes, typical_arrow_len, h_barriers=h_barriers, v_barriers=v_barriers
+    )
 
     standalone_shx_texts = []
     for cx0, cy0, cx1, cy1, items in line_clusters:
         cw, ch = cx1 - cx0, cy1 - cy0
+        lo_sh = bisect_left(shelf_ys, cy0 - typical_arrow_len * 1.8)
+        hi_sh = bisect_right(shelf_ys, cy0 + typical_arrow_len * 0.5)
         near_shelf = any(
-            (sx0 - typical_arrow_len <= cx0 and cx1 <= sx1 + typical_arrow_len * 3.0 and -typical_arrow_len * 0.5 <= (cy0 - sy) <= typical_arrow_len * 1.8)
-            for _, sx0, sx1, sy in horiz_shelves
+            (sx0 - typical_arrow_len <= cx0 and cx1 <= sx1 + typical_arrow_len * 3.0)
+            for _, sx0, sx1 in horiz_shelves[lo_sh:hi_sh]
         )
         if not _is_plausible_shx_cluster(cx0, cy0, cx1, cy1, items, typical_arrow_len, near_shelf):
             continue

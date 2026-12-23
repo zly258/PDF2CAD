@@ -18,6 +18,7 @@ import numpy as np
 
 from .encoding import is_pure_dim_or_text_layer
 from .geometry import (
+    SpatialGrid2D,
     fit_circle_or_arc,
     fit_quarter_fillet_arc,
     is_degenerate_collinear_loop,
@@ -271,9 +272,37 @@ def stitch_open_contour_polylines(polylines_list, tol=0.06):
             by_group[(lay, aci)].append(list(pts))
 
     stitched_out = list(closed_out)
+    cell_sz = max(tol * 2.0, 1e-3)
+    inv_cell = 1.0 / cell_sz
+    tol_sq = tol * tol
+
     for (lay, aci), chains in by_group.items():
-        used = [False] * len(chains)
-        for i in range(len(chains)):
+        n_chains = len(chains)
+        used = [False] * n_chains
+        # 端点空间哈希索引：将原 O(N^2) 全表扫描降至 O(N)，保持完全一致的缝合语义
+        ep_grid = defaultdict(list)
+        for idx_c, ch in enumerate(chains):
+            p_start, p_end = ch[0], ch[-1]
+            c_s = (int(math.floor(p_start[0] * inv_cell)), int(math.floor(p_start[1] * inv_cell)))
+            ep_grid[c_s].append(idx_c)
+            c_e = (int(math.floor(p_end[0] * inv_cell)), int(math.floor(p_end[1] * inv_cell)))
+            if c_e != c_s:
+                ep_grid[c_e].append(idx_c)
+
+        def _query_near(pt):
+            gx = int(math.floor(pt[0] * inv_cell))
+            gy = int(math.floor(pt[1] * inv_cell))
+            cands = set()
+            for dx_g in (-1, 0, 1):
+                for dy_g in (-1, 0, 1):
+                    bucket = ep_grid.get((gx + dx_g, gy + dy_g))
+                    if bucket:
+                        for j_idx in bucket:
+                            if not used[j_idx]:
+                                cands.add(j_idx)
+            return sorted(cands) if len(cands) > 1 else list(cands)
+
+        for i in range(n_chains):
             if used[i]:
                 continue
             curr = chains[i]
@@ -281,26 +310,44 @@ def stitch_open_contour_polylines(polylines_list, tol=0.06):
             changed = True
             while changed:
                 changed = False
-                for j in range(len(chains)):
+                tail = curr[-1]
+                for j in _query_near(tail):
                     if used[j]:
                         continue
                     cand = chains[j]
-                    if math.hypot(curr[-1][0] - cand[0][0], curr[-1][1] - cand[0][1]) <= tol:
+                    dx0, dy0 = tail[0] - cand[0][0], tail[1] - cand[0][1]
+                    if dx0 * dx0 + dy0 * dy0 <= tol_sq:
                         curr = curr + cand[1:]
                         used[j] = True
                         changed = True
-                    elif math.hypot(curr[-1][0] - cand[-1][0], curr[-1][1] - cand[-1][1]) <= tol:
+                        tail = curr[-1]
+                        continue
+                    dx1, dy1 = tail[0] - cand[-1][0], tail[1] - cand[-1][1]
+                    if dx1 * dx1 + dy1 * dy1 <= tol_sq:
                         curr = curr + list(reversed(cand))[1:]
                         used[j] = True
                         changed = True
-                    elif math.hypot(curr[0][0] - cand[-1][0], curr[0][1] - cand[-1][1]) <= tol:
+                        tail = curr[-1]
+                        continue
+                head = curr[0]
+                for j in _query_near(head):
+                    if used[j]:
+                        continue
+                    cand = chains[j]
+                    dx1, dy1 = head[0] - cand[-1][0], head[1] - cand[-1][1]
+                    if dx1 * dx1 + dy1 * dy1 <= tol_sq:
                         curr = cand[:-1] + curr
                         used[j] = True
                         changed = True
-                    elif math.hypot(curr[0][0] - cand[0][0], curr[0][1] - cand[0][1]) <= tol:
+                        head = curr[0]
+                        continue
+                    dx0, dy0 = head[0] - cand[0][0], head[1] - cand[0][1]
+                    if dx0 * dx0 + dy0 * dy0 <= tol_sq:
                         curr = list(reversed(cand))[:-1] + curr
                         used[j] = True
                         changed = True
+                        head = curr[0]
+                        continue
             is_cl = len(curr) >= 4 and math.hypot(curr[0][0] - curr[-1][0], curr[0][1] - curr[-1][1]) <= tol
             if is_cl:
                 curr = curr[:-1]
@@ -641,20 +688,33 @@ def reconstruct_dashed_and_center_entities(lines_out, circles_out, arcs_out, pol
     micro_cd = [it for it in cd_lines if math.hypot(it[3][0] - it[2][0], it[3][1] - it[2][1]) < 1.5]
     if len(micro_cd) >= 40:
         merged_long_cd = merge_collinear_lines(long_cd, angle_tol_sin=0.022, perp_tol=cd_perp_tol, gap_tol=alen_mm * 3.8)
-        # 过滤掉已落在 merged_long_cd 上的微点
+        # 过滤掉已落在 merged_long_cd 上的微点（SpatialGrid2D 加速，消除 O(N*M) 扫描）
+        long_grid = SpatialGrid2D(cell_size=max(alen_mm * 3.0, 12.0))
+        long_meta = []
+        for l_lay, _, lp0, lp1 in merged_long_cd:
+            ldx, ldy = lp1[0] - lp0[0], lp1[1] - lp0[1]
+            llen = math.hypot(ldx, ldy)
+            if llen <= 1e-3:
+                continue
+            idx_lm = len(long_meta)
+            long_meta.append((l_lay, lp0[0], lp0[1], ldx / llen, ldy / llen, llen))
+            long_grid.insert_bbox(
+                min(lp0[0], lp1[0]) - 2.0, min(lp0[1], lp1[1]) - 2.0,
+                max(lp0[0], lp1[0]) + 2.0, max(lp0[1], lp1[1]) + 2.0,
+                idx_lm,
+            )
         rem_micro = []
         for m_lay, m_aci, mp0, mp1 in micro_cd:
             mmx, mmy = 0.5 * (mp0[0] + mp1[0]), 0.5 * (mp0[1] + mp1[1])
             on_long = False
-            for l_lay, _, lp0, lp1 in merged_long_cd:
+            for idx_lm in long_grid.query_bbox(mmx - 0.5, mmy - 0.5, mmx + 0.5, mmy + 0.5):
+                l_lay, lx0, ly0, ux_l, uy_l, llen = long_meta[idx_lm]
                 if l_lay != m_lay:
                     continue
-                ldx, ldy = lp1[0] - lp0[0], lp1[1] - lp0[1]
-                llen = math.hypot(ldx, ldy)
-                if llen > 1e-3:
-                    perp_m = abs((mmx - lp0[0]) * (-ldy / llen) + (mmy - lp0[1]) * (ldx / llen))
-                    proj_m = (mmx - lp0[0]) * (ldx / llen) + (mmy - lp0[1]) * (ldy / llen)
-                    if perp_m <= 0.25 and -1.5 <= proj_m <= llen + 1.5:
+                perp_m = abs((mmx - lx0) * (-uy_l) + (mmy - ly0) * ux_l)
+                if perp_m <= 0.25:
+                    proj_m = (mmx - lx0) * ux_l + (mmy - ly0) * uy_l
+                    if -1.5 <= proj_m <= llen + 1.5:
                         on_long = True
                         break
             if not on_long:
@@ -685,7 +745,7 @@ def reconstruct_dashed_and_center_entities(lines_out, circles_out, arcs_out, pol
                 if len(best_inl) >= 25:
                     p_inl = mids_arr[best_inl]
                     mean_p = np.mean(p_inl, axis=0)
-                    _, _, vt = np.linalg.svd(p_inl - mean_p)
+                    _, _, vt = np.linalg.svd(p_inl - mean_p, full_matrices=False)
                     ux_m, uy_m = vt[0]
                     projs = (p_inl[:, 0] - mean_p[0]) * ux_m + (p_inl[:, 1] - mean_p[1]) * uy_m
                     s_projs = np.sort(projs)
@@ -784,14 +844,20 @@ def reconstruct_dashed_and_center_entities(lines_out, circles_out, arcs_out, pol
     if large_centers and merged_cd_lines:
         bolt_line_ids = set()
         bolt_arc_ids = set()
+        max_bolt_len = max(alen_mm * 2.2, 25.0)
+        center_short_cd = []
+        for l_id, (l_lay, l_aci, lp0, lp1) in enumerate(merged_cd_lines):
+            lu_b = str(l_lay).upper()
+            if 'CENTER' not in lu_b and '中心' not in lu_b:
+                continue
+            dx_b, dy_b = lp1[0] - lp0[0], lp1[1] - lp0[1]
+            llen_b = math.hypot(dx_b, dy_b)
+            if llen_b <= max_bolt_len:
+                center_short_cd.append((l_id, l_lay, l_aci, lp0, lp1, dx_b, dy_b, llen_b))
         for cx, cy in large_centers:
             cand_l = []
-            for l_id, (l_lay, l_aci, lp0, lp1) in enumerate(merged_cd_lines):
-                if l_id in bolt_line_ids or ('CENTER' not in str(l_lay).upper() and '中心' not in str(l_lay).upper()):
-                    continue
-                dx_b, dy_b = lp1[0] - lp0[0], lp1[1] - lp0[1]
-                llen_b = math.hypot(dx_b, dy_b)
-                if llen_b > max(alen_mm * 2.2, 25.0):
+            for l_id, l_lay, l_aci, lp0, lp1, dx_b, dy_b, llen_b in center_short_cd:
+                if l_id in bolt_line_ids:
                     continue
                 r0 = math.hypot(lp0[0] - cx, lp0[1] - cy)
                 r1 = math.hypot(lp1[0] - cx, lp1[1] - cy)

@@ -10,4 +10,13 @@
 #
 # 您应已随本程序收到 GNU 通用公共许可证副本；若无，请见
 # <https://www.gnu.org/licenses/>。
-"""图形界面层（wxPython）。"""
+"""图形界面层（PySide6 原生风格，惰性导入以保证 CLI 路径零 GUI 开销）。"""
+
+
+def launch(prefill_paths=None):
+    """启动 PySide6 桌面图形界面（惰性转发至 pdf2cad.ui.app.launch）。"""
+    from .app import launch as _launch
+    return _launch(prefill_paths=prefill_paths)
+
+
+__all__ = ["launch"]

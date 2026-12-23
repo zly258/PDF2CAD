@@ -1,9 +1,9 @@
 # 运行期依赖（与 pyproject.toml 保持一致）
 # 仅支持打印版（矢量）PDF：解析 = numpy / pdfplumber / pypdf
 # SHX 拓扑识别兜底：rapidocr-onnxruntime（自带 onnxruntime 与 PP-OCRv4 中英文模型）
-# GUI：wxPython（极简桌面界面，Windows 下 pip 直装）
+# GUI：PySide6（原生风格桌面界面）
 numpy>=1.23
 pdfplumber>=0.10
 pypdf>=3.9
 rapidocr-onnxruntime>=1.3,<2
-wxPython>=4.2; sys_platform == 'win32'
+PySide6>=6.6

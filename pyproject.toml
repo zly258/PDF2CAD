@@ -20,13 +20,13 @@ classifiers = [
     "Topic :: Multimedia :: Graphics :: Conversion",
 ]
 
-# 运行期必需依赖：解析（仅打印版矢量 PDF）+ SHX 拓扑识别兜底（RapidOCR）+ wxPython 极简 GUI
+# 运行期必需依赖：解析（仅打印版矢量 PDF）+ SHX 拓扑识别兜底（RapidOCR）+ PySide6 原生 GUI
 dependencies = [
     "numpy>=1.23",
     "pdfplumber>=0.10",
     "pypdf>=3.9",
     "rapidocr-onnxruntime>=1.3,<2",
-    "wxPython>=4.2; sys_platform == 'win32'",
+    "PySide6>=6.6",
 ]
 
 [project.optional-dependencies]

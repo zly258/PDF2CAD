@@ -10,7 +10,7 @@
   <img src="https://img.shields.io/badge/Python-3.9%2B-3776AB?style=flat-square" alt="Python 3.9+"> <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11-4B5563?style=flat-square" alt="Platform: Windows 10/11"> <img src="https://img.shields.io/badge/Version-1.1.5-F59E0B?style=flat-square" alt="Version 1.1.5"> <a href="./LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-22C55E?style=flat-square" alt="License: GPL-3.0"></a>
 </p>
 
-PDF2CAD converts printed or exported vector PDFs into editable DXF files while reconstructing dimensions, engineering symbols, tables, and geometric contours. Scanned PDFs and image files are NOT supported — the input must contain vector content. The wxPython desktop interface (`pdf2cad.ui`) is decoupled from the conversion engine (`pdf2cad.core` and `pdf2cad.ocr`), allowing standalone library usage, CLI batch processing, and single-command Windows executable packaging.
+PDF2CAD converts printed or exported vector PDFs into editable DXF files while reconstructing dimensions, engineering symbols, tables, and geometric contours. Scanned PDFs and image files are NOT supported — the input must contain vector content. The native PySide6 desktop interface (`pdf2cad.ui`) is decoupled from the conversion engine (`pdf2cad.core` and `pdf2cad.ocr`), allowing standalone library usage, CLI batch processing, and single-command Windows executable packaging.
 
 ## Screenshots
 
@@ -42,7 +42,7 @@ PDF2CAD converts printed or exported vector PDFs into editable DXF files while r
 | High-accuracy geometry and block reuse | Fits true circles, arcs, fillets, and intersection curves; reconstructs centerlines and arcs via SVD; deduplicates repeated symbol blocks with `INSERT` references. |
 | Built-in OCR with SHX topology | Decodes pure digits and single-stroke engineering glyphs via built-in geometric topology; complex glyphs fall back to the bundled offline RapidOCR — no configuration needed. |
 | Standard layers & review marking | Entities are grouped into four standard layers (text / dimension / contour / frame, zh / en / bilingual naming); unrecognized text is emitted red with `?` placeholders for manual review. |
-| Bilingual desktop GUI and CLI | Ships a drag-and-drop wxPython GUI (Simplified Chinese default / English, saved in `~/.pdf2cad/gui.json`) alongside a scriptable CLI and Python API. |
+| Bilingual desktop GUI and CLI | Ships a native-style drag-and-drop PySide6 GUI with automatic update checks (Simplified Chinese default / English, saved in `~/.pdf2cad/gui.json`) alongside a scriptable CLI and Python API. |
 
 ## Core Strengths: Dimensions, Text and Hatch
 
@@ -58,14 +58,14 @@ PDF2CAD's key differentiator is rebuilding the three most important engineering 
 
 ## Architecture
 
-The entry layer (`pdf2cad.cli` and `pdf2cad.ui`) invokes the conversion engine exclusively through `core.converter.convert_any_to_dxf`. `core/` and `ocr/` do not import `wx`, so the GUI can be replaced or omitted in headless environments.
+The entry layer (`pdf2cad.cli` and `pdf2cad.ui`) invokes the conversion engine exclusively through `core.converter.convert_any_to_dxf`. `core/`, `ocr/`, and the CLI execution path do not import `PySide6`, so the GUI can be replaced or omitted in headless environments.
 
 ```text
 ┌─────────────────┐    ┌───────────────────┐    ┌───────────────────────┐    ┌─────────────────┐
 │   Entry Layer   │    │  Dispatch Engine  │    │  Conversion Pipeline  │    │   DXF Output    │
 │                 │    │                   │    │  (printed PDFs only)  │    │                 │
 │ pdf2cad.cli     │───▶│ core.converter    │───▶│ core.vector_pdf       │───▶│ core.dxf_writer │
-│ pdf2cad.ui (wx) │    │ convert_any_to_dxf│    │ (geometry, contour,   │    │ + core.encoding │
+│ pdf2cad.ui (Qt) │    │ convert_any_to_dxf│    │ (geometry, contour,   │    │ + core.encoding │
 │ via convert_api │    │                   │    │  annotations, blocks) │    │ GBK + SHX fonts │
 └─────────────────┘    └───────────────────┘    └───────────────────────┘    └─────────────────┘
                                                             ▲
@@ -79,7 +79,7 @@ Key package directories:
 
 - `pdf2cad/core/`: Conversion engine (`config.py`, `encoding.py`, `geometry.py`, `text_extract.py`, `annotations.py`, `contour.py`, `blocks.py`, `vector_pdf.py`, `dxf_writer.py`, `converter.py`).
 - `pdf2cad/ocr/`: `recognizer.py` (`UniversalTextRecognizer` with bundled RapidOCR and SHX topology; to integrate other OCR engines, developers extend the recognition chain in this module directly).
-- `pdf2cad/ui/`: wxPython GUI (`app.py`, `helpers.py`, `convert_api.py`).
+- `pdf2cad/ui/`: PySide6 GUI (`app.py`, `dialogs.py`, `updater.py`, `i18n.py`, `helpers.py`, `convert_api.py`).
 - `packaging/`: PyInstaller build script (`build_exe.py`), spec (`pdf2cad.spec`), and runtime hook (`runtime_hook.py`).
 
 ## Quick Install
@@ -100,7 +100,7 @@ pip install -e ".[dev]"
 **Prerequisites:**
 
 - Python 3.9 or higher.
-- Windows 10/11 for the wxPython GUI and PyInstaller executable build (`wxPython` is installed automatically on `win32`). The conversion engine (`pdf2cad.core` and `pdf2cad.ocr`) is cross-platform.
+- Windows 10/11 for the PySide6 GUI and PyInstaller executable build (`PySide6>=6.6`). The conversion engine (`pdf2cad.core` and `pdf2cad.ocr`) is cross-platform.
 
 ## Quick Start
 
@@ -151,7 +151,7 @@ python -m pdf2cad drawing.pdf -o out.dxf --layer-naming en
 | `--lwpolyline` | `True` | Explicitly enable `LWPOLYLINE` (enabled by default in modern DXF; kept for legacy scripts). |
 | `--keep-layers` | `False` | Keep the original PDF layer names; by default entities are grouped into four standard layers (text / dimension / contour / frame). |
 | `--layer-naming` | `zh` | Naming of the standard layers: `zh` (Chinese), `en` (English), or `bilingual`. |
-| `--gui` | `False` | Force launching the wxPython GUI. |
+| `--gui` | `False` | Force launching the PySide6 GUI. |
 | `-v`, `--version` | — | Print version and copyright information. |
 
 ### Output Naming
@@ -210,7 +210,7 @@ python -m venv .venv-build
 .venv-build\Scripts\python packaging\build_exe.py
 ```
 
-This produces a standalone onedir bundle at `dist/PDF2CAD/PDF2CAD.exe` (around 157 MB including OCR models) that runs without Python installed. `build_exe.py` also supports `--check` (environment check only) and `--clean-only`.
+This produces a standalone onedir bundle at `dist/PDF2CAD/PDF2CAD.exe` (around 200–300 MB including PySide6 and OCR models) that runs without Python installed. `build_exe.py` also supports `--check` (environment check only) and `--clean-only`.
 
 ### Development Checks
 

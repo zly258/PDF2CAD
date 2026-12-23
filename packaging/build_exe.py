@@ -30,11 +30,11 @@ RUNTIME_DEPS = [
     ("pypdf", "pypdf"),
     ("rapidocr_onnxruntime", "rapidocr-onnxruntime"),
     ("onnxruntime", "onnxruntime"),
-    ("wx", "wxPython（pip install wxPython -f https://extras.wxpython.org/wxPython/4.x/）"),
+    ("PySide6", "PySide6"),
 ]
 
 # 明确不应出现在打包环境里的重依赖
-MUST_NOT_IMPORT = ["paddleocr", "torch", "tensorflow", "cv2", "PIL"]
+MUST_NOT_IMPORT = ["paddleocr", "torch", "tensorflow", "cv2", "PIL", "wx"]
 
 
 def run(cmd, **kw):
@@ -141,8 +141,8 @@ def verify():
         print("  [FAIL] 缺少 LICENSE（GPL-3.0 要求随分发提供）")
         ok = False
 
-    # 不应出现的重依赖（说明排除项生效）。wx 是本程序 GUI 必需依赖，不在此列
-    for junk in ("paddleocr", "torch", "PyQt5", "tensorflow", "tkinter", "cv2", "PIL"):
+    # 不应出现的重依赖（说明排除项生效）。PySide6 是本程序 GUI 必需依赖，不在此列
+    for junk in ("paddleocr", "torch", "PyQt5", "tensorflow", "tkinter", "wx", "cv2", "PIL"):
         if os.path.isdir(os.path.join(internal, junk)):
             print("  [FAIL] 意外打包了 %s" % junk)
             ok = False

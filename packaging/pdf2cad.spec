@@ -6,7 +6,7 @@ PyInstaller 打包配置（由 packaging/build_exe.py 调用，也可直接
 目标：单目录 exe，只带必要依赖（仅打印版矢量 PDF，不含图片/扫描管线）
     解析：numpy / pdfplumber / pypdf
     OCR ：rapidocr_onnxruntime + onnxruntime（SHX 拓扑兜底，模型权重随包分发）
-    GUI ：wxPython（极简桌面界面）
+    GUI ：PySide6（纯原生风格桌面界面）
 默认不含：Tkinter / opencv / Pillow / Tesseract / torch / tensorflow 等无关依赖
 
 刻意不做两件事：
@@ -42,8 +42,10 @@ hiddenimports = [
     "pyclipper",
     "shapely",
     "yaml",
-    # wxPython GUI（PyInstaller 自带 wx 钩子）
-    "wx",
+    # PySide6 GUI（PyInstaller 自带 PySide6 钩子）
+    "PySide6.QtCore",
+    "PySide6.QtGui",
+    "PySide6.QtWidgets",
 ]
 
 # ---------------------------------------------------------------- 排除项
@@ -51,11 +53,12 @@ hiddenimports = [
 excludes = [
     "paddleocr", "paddle", "paddlepaddle",
     "pytesseract",
-    # 旧 Tkinter 界面已由 wxPython 取代，整体排除
+    # 旧 Tkinter / wxPython 界面已由 PySide6 取代，整体排除
     "tkinter",
+    "wx",
     "torch", "torchvision", "torchaudio", "transformers", "tokenizers",
     "tensorflow", "tensorboard", "keras", "jax",
-    "PyQt5", "PySide2", "PySide6", "gi",
+    "PyQt5", "PySide2", "gi",
     # 光栅管线已移除：构建环境若残留 cv2 / PIL 一并排除，防止被间接拉入
     "cv2", "PIL",
     "matplotlib", "scipy", "sklearn", "pandas", "sympy", "mpmath",

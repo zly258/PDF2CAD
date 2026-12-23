@@ -10,7 +10,7 @@
 #
 # 您应已随本程序收到 GNU 通用公共许可证副本；若无，请见
 # <https://www.gnu.org/licenses/>。
-"""命令行入口：带参数走 CLI 批量/单文件转换，不带参数启动 wxPython 图形界面（与参考脚本 __main__ 同构）。"""
+"""命令行入口：带参数走 CLI 批量/单文件转换，不带参数启动 PySide6 图形界面（与参考脚本 __main__ 同构）。"""
 import argparse
 import json
 import os

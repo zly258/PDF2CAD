@@ -10,7 +10,7 @@
   <img src="https://img.shields.io/badge/Python-3.9%2B-3776AB?style=flat-square" alt="Python 3.9+"> <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11-4B5563?style=flat-square" alt="Platform: Windows 10/11"> <img src="https://img.shields.io/badge/Version-1.1.5-F59E0B?style=flat-square" alt="Version 1.1.5"> <a href="./LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-22C55E?style=flat-square" alt="License: GPL-3.0"></a>
 </p>
 
-PDF2CAD 可将打印或导出的矢量 PDF 转换为可编辑的标准 DXF 文件，自动还原尺寸标注、工程符号、表格与几何轮廓。不支持扫描版 PDF 与图片输入——输入必须含矢量内容。项目将 wxPython 桌面界面（`pdf2cad.ui`）与转换引擎（`pdf2cad.core`、`pdf2cad.ocr`）彻底解耦，既可作为独立 Python 库与命令行工具使用，也支持一键打包为 Windows 独立可执行程序。
+PDF2CAD 可将打印或导出的矢量 PDF 转换为可编辑的标准 DXF 文件，自动还原尺寸标注、工程符号、表格与几何轮廓。不支持扫描版 PDF 与图片输入——输入必须含矢量内容。项目将 PySide6 原生桌面界面（`pdf2cad.ui`）与转换引擎（`pdf2cad.core`、`pdf2cad.ocr`）彻底解耦，既可作为独立 Python 库与命令行工具使用，也支持一键打包为 Windows 独立可执行程序。
 
 ## 界面截图
 
@@ -42,7 +42,7 @@ PDF2CAD 可将打印或导出的矢量 PDF 转换为可编辑的标准 DXF 文�
 | 高精度几何拟合与块复用 | 拟合真圆、圆弧、倒圆角与相贯线，基于 SVD 点云重建中心线与圆弧，并对重复符号块归一化后以 `INSERT` 实例化复用。 |
 | 内置 OCR 与 SHX 拓扑解析 | 纯数字与单线工程字形优先走内置几何拓扑引擎解析，复杂字形兜底走内置离线 RapidOCR，完全无需配置。 |
 | 标准图层与人工校色 | 图元自动归入四个标准图层（文字/标注/轮廓/图框，支持中/英/双语命名）；识别不出的文字以红色 `?` 占位输出，便于人工校正。 |
-| 双语桌面界面与命令行 | 提供支持拖拽的 wxPython 极简界面（简体中文（默认）/ 英文，配置保存在 `~/.pdf2cad/gui.json`），同时提供命令行批量处理与 Python API。 |
+| 双语桌面界面与命令行 | 提供支持拖拽与自动检查更新的 PySide6 原生风格界面（简体中文（默认）/ 英文，配置保存在 `~/.pdf2cad/gui.json`），同时提供命令行批量处理与 Python API。 |
 
 ## 核心优势：尺寸、文字、填充
 
@@ -58,14 +58,14 @@ PDF2CAD 的差异化能力集中在工程图纸最关键的三类图元——**�
 
 ## 架构设计
 
-入口层（`pdf2cad.cli` 与 `pdf2cad.ui`）仅通过 `core.converter.convert_any_to_dxf` 调用转换引擎。`core/` 与 `ocr/` 不导入 `wx`，可在无界面环境中独立运行或替换为其他 GUI 框架。
+入口层（`pdf2cad.cli` 与 `pdf2cad.ui`）仅通过 `core.converter.convert_any_to_dxf` 调用转换引擎。`core/`、`ocr/` 与 `cli` 命令行路径不导入 `PySide6`，可在无界面环境中独立运行或替换为其他 GUI 框架。
 
 ```text
 ┌─────────────────┐    ┌───────────────────┐    ┌───────────────────────┐    ┌─────────────────┐
 │   Entry Layer   │    │  Dispatch Engine  │    │  Conversion Pipeline  │    │   DXF Output    │
 │                 │    │                   │    │    （仅打印版 PDF）    │    │                 │
 │ pdf2cad.cli     │───▶│ core.converter    │───▶│ core.vector_pdf       │───▶│ core.dxf_writer │
-│ pdf2cad.ui (wx) │    │ convert_any_to_dxf│    │ (geometry, contour,   │    │ + core.encoding │
+│ pdf2cad.ui (Qt) │    │ convert_any_to_dxf│    │ (geometry, contour,   │    │ + core.encoding │
 │ via convert_api │    │                   │    │  annotations, blocks) │    │ GBK + SHX fonts │
 └─────────────────┘    └───────────────────┘    └───────────────────────┘    └─────────────────┘
                                                             ▲
@@ -79,7 +79,7 @@ PDF2CAD 的差异化能力集中在工程图纸最关键的三类图元——**�
 
 - `pdf2cad/core/`：转换引擎（`config.py`、`encoding.py`、`geometry.py`、`text_extract.py`、`annotations.py`、`contour.py`、`blocks.py`、`vector_pdf.py`、`dxf_writer.py`、`converter.py`）。
 - `pdf2cad/ocr/`：`recognizer.py`（`UniversalTextRecognizer`，内置 RapidOCR 与 SHX 拓扑解析；如需接入其他 OCR 引擎，开发者直接修改本模块扩展识别链路）。
-- `pdf2cad/ui/`：wxPython 界面层（`app.py`、`helpers.py`、`convert_api.py`）。
+- `pdf2cad/ui/`：PySide6 界面层（`app.py`、`dialogs.py`、`updater.py`、`i18n.py`、`helpers.py`、`convert_api.py`）。
 - `packaging/`：PyInstaller 打包脚本（`build_exe.py`）、配置（`pdf2cad.spec`）与运行期钩子（`runtime_hook.py`）。
 
 ## 快速安装
@@ -100,7 +100,7 @@ pip install -e ".[dev]"
 **环境要求：**
 
 - Python 3.9 及以上版本。
-- wxPython 桌面界面与 Windows exe 打包在 Windows 10/11 上验证（`win32` 平台自动安装 `wxPython`）；转换引擎（`pdf2cad.core` 与 `pdf2cad.ocr`）本身跨平台。
+- PySide6 桌面界面与 Windows exe 打包在 Windows 10/11 上验证（跨平台依赖 `PySide6>=6.6`）；转换引擎（`pdf2cad.core` 与 `pdf2cad.ocr`）同样跨平台。
 
 ## 快速开始
 
@@ -151,7 +151,7 @@ python -m pdf2cad drawing.pdf -o out.dxf --layer-naming en
 | `--lwpolyline` | `True` | 显式启用 `LWPOLYLINE`（现代 DXF 默认已启用，保留用于兼容旧脚本）。 |
 | `--keep-layers` | `False` | 保留 PDF 原始图层名；默认将图元归入文字/标注/轮廓/图框四个标准图层。 |
 | `--layer-naming` | `zh` | 标准图层命名：`zh` 中文 / `en` 英文 / `bilingual` 双语。 |
-| `--gui` | `False` | 强制启动 wxPython 图形界面。 |
+| `--gui` | `False` | 强制启动 PySide6 图形界面。 |
 | `-v`, `--version` | — | 输出版本号与版权信息。 |
 
 ### 输出命名规则
@@ -210,7 +210,7 @@ python -m venv .venv-build
 .venv-build\Scripts\python packaging\build_exe.py
 ```
 
-构建产物位于 `dist/PDF2CAD/PDF2CAD.exe`（单目录分发，含 OCR 模型约 157 MB），目标机无需安装 Python 即可双击运行。`build_exe.py` 同时支持 `--check`（仅环境体检）与 `--clean-only`（仅清理构建产物）。
+构建产物位于 `dist/PDF2CAD/PDF2CAD.exe`（单目录分发，含 PySide6 与 OCR 模型约 200–300 MB），目标机无需安装 Python 即可双击运行。`build_exe.py` 同时支持 `--check`（仅环境体检）与 `--clean-only`（仅清理构建产物）。
 
 ### 开发检查
 

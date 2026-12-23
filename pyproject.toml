@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pdf2cad"
-version = "1.1.4"
+version = "1.1.5"
 description = "打印 PDF 图纸转 DXF：智能识别与原生重绘引擎（DXF 2018 AC1032 UTF-8 / txt.shx + gbcbig.shx）"
 readme = "README.md"
 requires-python = ">=3.9"

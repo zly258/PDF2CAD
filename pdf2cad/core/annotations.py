@@ -149,6 +149,11 @@ def _cluster_shx_strokes_fast(rem_strokes, typical_arrow_len, h_barriers=None, v
             dx_gap = max(0.0, max(x0, it2[1]) - min(x1, it2[3]))
             dy_gap = max(0.0, max(y0, it2[2]) - min(y1, it2[4]))
             if dx_gap <= glyph_gap and dy_gap <= glyph_gap:
+                # 防止高大管线/折线（如 19pt 排水立管）与紧邻的小字高 SHX 文字（如 5pt DN50）粘连
+                h_a, h_b = max(y1 - y0, 1e-3), max(it2[4] - it2[2], 1e-3)
+                h_hi, h_lo = (h_a, h_b) if h_a >= h_b else (h_b, h_a)
+                if h_hi > typical_arrow_len * 1.8 and h_lo > typical_arrow_len * 0.55 and h_hi > 2.2 * h_lo:
+                    continue
                 union(i, j)
 
     glyph_map = {}
@@ -256,6 +261,7 @@ def _cluster_shx_strokes_fast(rem_strokes, typical_arrow_len, h_barriers=None, v
                     or (dy_gap <= typical_arrow_len * 0.35 and abs(0.5 * (y0 + y1) - 0.5 * (gy0 + gy1)) <= ref_h * 0.55)
                 )
                 and max(h1, h2) <= typical_arrow_len * 4.2
+                and not (max(h1, h2) > typical_arrow_len * 1.8 and min(h1, h2) < 0.45 * max(h1, h2))
             )
             if horiz_ok:
                 if not _blocked_by_v(0.5 * (x0 + x1), 0.5 * (gx0 + gx1), min(y0, gy0), max(y1, gy1)):
@@ -903,9 +909,12 @@ def assemble_all_annotations(solids_pt, all_strokes_pt, pdf_texts_pt, recognizer
         single_arrows.append(arrows[i])
         i += 1
 
-    # 全天候兼容非实心箭头：自动从标注层短折线中识别双线开口 V 形箭头或空心闭合三角形箭头
+    # 全天候兼容非实心箭头：仅在纯标注/引线层（排除纯文字层，避免误吞 Q235A 等字母 'A'）识别双线开口 V 形箭头
     for s_idx, s_info in enumerate(all_strokes_pt):
         if s_idx in used_stroke_indices or not is_pure_dim_or_text_layer(s_info['layer']):
+            continue
+        _lu = str(s_info['layer']).upper()
+        if any(k in _lu for k in ("TEXT", "TXT", "文字", "说明", "技术要求")) and not any(k in _lu for k in ("DIM", "LEADER", "标注", "尺寸", "引线")):
             continue
         pts_v = s_info['pts']
         if len(pts_v) == 4 and s_info['closed'] and math.hypot(pts_v[0][0] - pts_v[-1][0], pts_v[0][1] - pts_v[-1][1]) < 1e-3:
@@ -1110,15 +1119,30 @@ def assemble_all_annotations(solids_pt, all_strokes_pt, pdf_texts_pt, recognizer
             d_p1 = math.hypot(best_e2[2][0] - t2[0], best_e2[2][1] - t2[1])
             defpoint2 = best_e2[1] if d_p0 >= d_p1 else best_e2[2]
 
+        def _pt_on_dim_line(pt):
+            proj = (pt[0] - t1[0]) * ux + (pt[1] - t1[1]) * uy
+            perp = abs((pt[0] - t1[0]) * nx + (pt[1] - t1[1]) * ny)
+            return (-0.35 * alen <= proj <= dist_pt + 0.35 * alen) and (perp <= 0.28 * alen)
+
         extra_shelf_pts = []
-        for s_idx in range(max(0, stream_start - 5), min(len(all_strokes_pt), stream_end + 6)):
+        for s_idx in range(max(0, stream_start - line_win), min(len(all_strokes_pt), stream_end + line_win + 1)):
             if s_idx in used_stroke_indices:
                 continue
             st = all_strokes_pt[s_idx]
-            if st['layer'] == a1['layer'] and 3 <= len(st['pts']) <= 4:
+            if st['layer'] == a1['layer'] and 3 <= len(st['pts']) <= 4 and not st['closed']:
                 pts = st['pts']
-                if dist_to_arrow(pts[0], a1) <= alen * 0.5 or dist_to_arrow(pts[0], a2) <= alen * 0.5 or \
-                   dist_to_arrow(pts[-1], a1) <= alen * 0.5 or dist_to_arrow(pts[-1], a2) <= alen * 0.5:
+                pxs = [p[0] for p in pts]
+                pys = [p[1] for p in pts]
+                span = max(max(pxs) - min(pxs), max(pys) - min(pys))
+                if span <= 1.2 * alen:
+                    continue
+                near_ep = (
+                    dist_to_arrow(pts[0], a1) <= alen * 0.25 or dist_to_arrow(pts[0], a2) <= alen * 0.25 or
+                    dist_to_arrow(pts[-1], a1) <= alen * 0.25 or dist_to_arrow(pts[-1], a2) <= alen * 0.25
+                )
+                on_dl_0 = _pt_on_dim_line(pts[0]) and abs((pts[-1][0] - t1[0]) * nx + (pts[-1][1] - t1[1]) * ny) > 0.55 * alen
+                on_dl_1 = _pt_on_dim_line(pts[-1]) and abs((pts[0][0] - t1[0]) * nx + (pts[0][1] - t1[1]) * ny) > 0.55 * alen
+                if near_ep or on_dl_0 or on_dl_1:
                     for k_seg in range(len(pts) - 1):
                         dim_line_segs.append((s_idx, pts[k_seg], pts[k_seg + 1]))
                     extra_shelf_pts.extend(pts)
@@ -1210,7 +1234,8 @@ def assemble_all_annotations(solids_pt, all_strokes_pt, pdf_texts_pt, recognizer
                 scx, scy = 0.5 * (sx0 + sx1), 0.5 * (sy0 + sy1)
                 along = abs((scx - mx) * ux + (scy - my) * uy)
                 perp = abs((scx - mx) * nx + (scy - my) * ny)
-                if along <= 0.75 * dist_pt + alen * 6.0 and perp <= alen * 5.0:
+                near_extra = any(math.hypot(scx - ep[0], scy - ep[1]) <= alen * 6.0 for ep in extra_shelf_pts)
+                if near_extra or (along <= 0.75 * dist_pt + alen * 9.5 and perp <= alen * 5.0):
                     d_prev = (
                         stream_dist_to_range(s_idx, prev_s_start, prev_s_end)
                         if (p_idx > 0 and dim_pairs[p_idx - 1][0]['layer'] == a1['layer']
@@ -1231,14 +1256,28 @@ def assemble_all_annotations(solids_pt, all_strokes_pt, pdf_texts_pt, recognizer
 
             cluster = []
             if local_multi_pt_strokes:
+                # 若存在引出横架（如 24XØ30 / 20XØ25 / 150），优先选离标注中点或引出架最近的笔画作为种子并沿同行传递聚合
                 seed = local_multi_pt_strokes[0]
                 cluster = [seed]
-                for item in local_multi_pt_strokes[1:]:
-                    base_diff = abs(item[2] - seed[2]) if is_horiz else abs(item[1] - seed[1])
-                    gap = max(0.0, max(item[1], min(c[1] for c in cluster)) - min(item[3], max(c[3] for c in cluster))) if is_horiz else \
-                          max(0.0, max(item[2], min(c[2] for c in cluster)) - min(item[4], max(c[4] for c in cluster)))
-                    if base_diff <= alen * 0.55 and gap <= alen * 1.6:
-                        cluster.append(item)
+                remaining_m = list(local_multi_pt_strokes[1:])
+                changed = True
+                while changed:
+                    changed = False
+                    c_x0 = min(c[1] for c in cluster)
+                    c_y0 = min(c[2] for c in cluster)
+                    c_x1 = max(c[3] for c in cluster)
+                    c_y1 = max(c[4] for c in cluster)
+                    next_rem = []
+                    for item in remaining_m:
+                        base_diff = abs(item[2] - seed[2]) if is_horiz else abs(item[1] - seed[1])
+                        gap = max(0.0, max(item[1], c_x0) - min(item[3], c_x1)) if is_horiz else \
+                              max(0.0, max(item[2], c_y0) - min(item[4], c_y1))
+                        if base_diff <= alen * 0.55 and gap <= alen * 1.6:
+                            cluster.append(item)
+                            changed = True
+                        else:
+                            next_rem.append(item)
+                    remaining_m = next_rem
 
                 c_x0, c_y0 = min(c[1] for c in cluster), min(c[2] for c in cluster)
                 c_x1, c_y1 = max(c[3] for c in cluster), max(c[4] for c in cluster)
@@ -1540,10 +1579,19 @@ def assemble_all_annotations(solids_pt, all_strokes_pt, pdf_texts_pt, recognizer
             raw_h_pt = cw if is_vert else ch
             orig_span_pt = ch if is_vert else cw
 
-            # balanced 模式质量门禁：低置信度或中长句字宽偏差过大时回退保留原始 SHX 笔画
+            # balanced 模式质量门禁：拦截低置信度、斜向错位字形（如 45° 标高 ±0.000）、
+            # 机械图元误识（多直线构图误识为单字母 'L' 或低置信度超大 'IX'）以及中长句字宽偏差过大
             if fidelity_mode == "balanced" and used_ocr:
                 if ocr_conf is not None and ocr_conf < 0.78:
                     continue
+                if len(full_txt) == 1 and full_txt.isascii() and len(items) >= 5:
+                    continue
+                if len(full_txt) <= 2 and full_txt.isascii() and ocr_conf is not None and ocr_conf < 0.90 and raw_h_pt > typical_arrow_len * 1.2:
+                    continue
+                if len(items) >= 3 and all(len(it[5]['pts']) >= 6 for it in items):
+                    item_hs = [(it[3] - it[1]) if is_vert else (it[4] - it[2]) for it in items]
+                    if float(np.median(item_hs)) < 0.62 * max(raw_h_pt, 1e-3):
+                        continue
                 if len(full_txt) >= 7 or len(items) >= 20 or orig_span_pt >= 6.5 * max(raw_h_pt, 1e-3):
                     est_w = _estimate_cad_text_width(full_txt, raw_h_pt, width_factor=0.78)
                     width_ratio = est_w / max(orig_span_pt, 1e-3)

@@ -38,7 +38,7 @@ from ..version import __version__, __copyright__
 
 # 预编译内容流解析正则，消除数十万次动态正则查找开销
 _RE_NORM_1 = re.compile(
-    r'(?<!\S)(m|l|re|c|v|y|h|S|s|f|F|f\*|B|B\*|b|b\*|n|q|Q|cm|BT|ET|Tm|RG|rg|Do)\s+(?=[-\d\[/qQBT])'
+    r'(?<!\S)(m|l|re|c|v|y|h|S|s|f|F|f\*|B|B\*|b|b\*|n|q|Q|cm|BT|ET|Tm|RG|rg|Do)\s+(?=[-\d\[/qQBTE])'
 )
 _RE_NORM_2 = re.compile(r'\s+(S|s|f|F|f\*|B|B\*|b|b\*)\s*$', flags=re.MULTILINE)
 _RE_OC = re.compile(r'/OC\s+(/oc\d+)\s+BDC')

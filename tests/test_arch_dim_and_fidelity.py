@@ -238,5 +238,91 @@ class TestArchTicksAndTextFidelity(unittest.TestCase):
         self.assertAlmostEqual(dim_t, 2.5, places=3)
 
 
+    def test_shx_topology_6_vs_9_letter_N_and_multiply(self):
+        """SHX 拓扑分类应准确区分 23 点 '6' 与 '9'、4 点 'N' 与 '4'/'1' 以及中心交叉乘号 '×'/'X'。"""
+        rec = UniversalTextRecognizer(EngineConfig())
+        # 23 点 '6'（顶点质心略低于中线 -0.015h，首尾均值高于中线）
+        pts_6 = [(5.0, 8.6)] + [(2.0, 2.5)] * 12 + [(5.0, 7.0)] * 9 + [(3.0, 3.3)]
+        # 23 点 '9'（顶点质心略高于中线 +0.015h，首尾均值低于中线）
+        pts_9 = [(3.0, 6.7)] + [(5.0, 7.5)] * 12 + [(2.0, 3.0)] * 9 + [(1.0, 1.4)]
+        self.assertEqual(rec.classify_single_shx_glyph_topology([pts_6]), "6")
+        self.assertEqual(rec.classify_single_shx_glyph_topology([pts_9]), "9")
+
+        # 4 点大写 'N'（左右双竖杆 + 中间斜杠）不应误判为 '4'
+        pts_N = [(0.0, 0.0), (0.0, 10.0), (6.0, 0.0), (6.0, 10.0)]
+        self.assertEqual(rec.classify_single_shx_glyph_topology([pts_N]), "N")
+
+        # 中心交叉双斜线：宽比 >= 0.72 判为 '×'，窄高判为 'X'
+        cross_mul = [[(0.0, 0.0), (8.0, 8.0)], [(0.0, 8.0), (8.0, 0.0)]]
+        cross_X = [[(0.0, 0.0), (5.0, 10.0)], [(0.0, 10.0), (5.0, 0.0)]]
+        self.assertEqual(rec.classify_single_shx_glyph_topology(cross_mul), "×")
+        self.assertEqual(rec.classify_single_shx_glyph_topology(cross_X), "X")
+
+    def test_open_v_arrow_does_not_steal_letter_A_on_text_layer(self):
+        """纯文字层（如 6文字层）上的 3 点 V 形字母 'A' 不得被开口 V 箭头检测误吞。"""
+        strokes = [
+            {"layer": "6文字层", "aci": 3, "pts": [(10.0, 0.0), (13.0, 7.0), (16.0, 0.0)], "closed": False, "has_bezier": False},
+            {"layer": "6文字层", "aci": 3, "pts": [(11.0, 2.5), (15.0, 2.5)], "closed": False, "has_bezier": False},
+        ]
+        rec = UniversalTextRecognizer(EngineConfig(keep_shx_strokes=True))
+        used_strokes, _, _, _, _, single_arrows, _, _ = assemble_all_annotations([], strokes, [], rec)
+        self.assertEqual(len(used_strokes), 0, "6文字层上的字母 A 不应被标记为已吸收箭头")
+        self.assertEqual(len(single_arrows), 0)
+
+    def test_dim_midline_shelf_and_narrow_digit_1_protection(self):
+        """尺寸线中点引出折线架应被吸收（避免误识为 '7'），紧邻端点的窄 3 点数字 '1' 不得被误当折线架。"""
+        strokes = [
+            {"layer": "7标注层", "aci": 4, "pts": [(100.0, 100.0), (112.0, 100.0)], "closed": False, "has_bezier": False},
+            {"layer": "7标注层", "aci": 4, "pts": [(100.0, 110.0), (112.0, 110.0)], "closed": False, "has_bezier": False},
+            {"layer": "7标注层", "aci": 4, "pts": [(102.0, 98.0), (102.0, 112.0)], "closed": False, "has_bezier": False},
+            # 从尺寸线中点 (102, 105) 向左上方引出的 3 点折线架（跨距 > 1.2 * alen）
+            {"layer": "7标注层", "aci": 4, "pts": [(102.0, 105.0), (94.0, 108.0), (94.0, 120.0)], "closed": False, "has_bezier": False},
+            # 两条 45° 建筑斜线端点（len ≈ 5.66pt）
+            {"layer": "0", "aci": 4, "pts": [(100.0, 98.0), (104.0, 102.0)], "closed": False, "has_bezier": False},
+            {"layer": "0", "aci": 4, "pts": [(100.0, 108.0), (104.0, 112.0)], "closed": False, "has_bezier": False},
+        ]
+        pdf_texts = [
+            {"text": "150", "x": 90.0, "y": 110.0, "end_x": 90.0, "end_y": 118.0,
+             "cx": 90.0, "cy": 114.0, "font_h": 5.0, "angle": 90.0, "layer": "7标注层", "aci": 4, "stream_pos": 4}
+        ]
+        rec = UniversalTextRecognizer(EngineConfig())
+        used_strokes, _, _, dims, _, _, _, _ = assemble_all_annotations([], strokes, pdf_texts, rec)
+        self.assertEqual(len(dims), 1)
+        self.assertEqual(dims[0]["text"], "150")
+        self.assertIn(3, used_strokes, "从尺寸线中点引出的 3 点折线架应被标注吸收")
+
+    def test_balanced_mode_rejects_bracket_single_ascii_and_staggered_diagonal_ocr(self):
+        """balanced 模式应拦截多直线机械图元误识为单字母 'L'，以及 45° 斜排字形误输出为水平文字。"""
+        # 1) 6 条 2 点直线段构成的机械图元，Mock OCR 误识为单字母 'L'
+        bracket_strokes = [
+            {"layer": "0", "aci": 7, "pts": [(100.0 + k * 0.8, 200.0), (100.0 + k * 0.8, 208.0)], "closed": False, "has_bezier": False}
+            for k in range(6)
+        ]
+        rec1 = UniversalTextRecognizer(EngineConfig(shx_text_fidelity="balanced"))
+        rec1.get_rapid_ocr = lambda: _MockBoxOCR([(None, "L", 0.98)])
+        used1, _, _, _, shx1, _, _, _ = assemble_all_annotations([], bracket_strokes, [], rec1)
+        self.assertEqual(len(shx1), 0, "6 条笔画构成的单字母 ASCII 误识应回退保留原始笔画")
+        self.assertEqual(len(used1), 0)
+
+        # 2) 3 个 45° 斜向阶梯排列的多顶点 '0'（单字高 4pt，总盒高 10pt），Mock OCR 误识为水平 '000'
+        diag_strokes = []
+        for k in range(3):
+            ox, oy = 200.0 + k * 3.0, 200.0 + k * 3.0
+            pts = [(ox + 2.0 + 1.8 * i / 8.0, oy + (2.0 if i % 2 == 0 else 4.0)) for i in range(8)]
+            diag_strokes.append({"layer": "0", "aci": 3, "pts": pts, "closed": False, "has_bezier": False})
+        rec2 = UniversalTextRecognizer(EngineConfig(shx_text_fidelity="balanced"))
+        rec2.get_rapid_ocr = lambda: _MockBoxOCR([(None, "000", 0.99)])
+        used2, _, _, _, shx2, _, _, _ = assemble_all_annotations([], diag_strokes, [], rec2)
+        self.assertEqual(len(shx2), 0, "45° 斜排字形簇不应以 0° 水平文字覆写")
+        self.assertEqual(len(used2), 0)
+
+    def test_pdf_stream_color_operator_before_emc_is_split(self):
+        """紧凑 PDF 内容流中紧跟 EMC 的颜色算子（如 '0 1 0 rg EMC /OC /oc6 BDC'）应正确拆行保留绿色填充。"""
+        from pdf2cad.core.vector_pdf import _RE_NORM_1
+        norm = _RE_NORM_1.sub(r"\1\n", "0 1 0 rg EMC /OC /oc6 BDC")
+        lines = [ln.strip() for ln in norm.splitlines() if ln.strip()]
+        self.assertEqual(lines[0], "0 1 0 rg")
+        self.assertTrue(lines[1].startswith("EMC"))
+
 if __name__ == "__main__":
     unittest.main()

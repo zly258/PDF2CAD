@@ -251,6 +251,13 @@ class UniversalTextRecognizer:
                 )
                 if is_hv and mids_centered:
                     return "+"
+                # 两条在字框中心交叉的对称斜线：区分乘号 '×' 与字母 'X'
+                if mids_centered:
+                    a0 = math.degrees(math.atan2(s0[1][1] - s0[0][1], s0[1][0] - s0[0][0])) % 180.0
+                    a1 = math.degrees(math.atan2(s1[1][1] - s1[0][1], s1[1][0] - s1[0][0])) % 180.0
+                    lo_a, hi_a = (a0, a1) if a0 <= a1 else (a1, a0)
+                    if 22.0 <= lo_a <= 72.0 and 108.0 <= hi_a <= 158.0 and abs((lo_a + hi_a) - 180.0) <= 18.0:
+                        return "×" if aspect >= 0.72 else "X"
             if lens == [2, 3]:
                 return "A"
             if lens[0] == 2 and lens[1] >= 10:
@@ -274,6 +281,18 @@ class UniversalTextRecognizer:
                     return "1"
                 return "7"
             if n == 4:
+                # SHX 大写 'N'：左右两条近全高竖杆 + 中间斜杠（避免被误判为数字 '4'，如 DN50 -> D450）
+                dx01, dy01 = abs(s[1][0] - s[0][0]), abs(s[1][1] - s[0][1])
+                dx23, dy23 = abs(s[3][0] - s[2][0]), abs(s[3][1] - s[2][1])
+                if (
+                    aspect >= 0.35
+                    and dx01 <= 0.18 * max(w, 1e-4)
+                    and dx23 <= 0.18 * max(w, 1e-4)
+                    and dy01 >= 0.70 * max(h, 1e-4)
+                    and dy23 >= 0.70 * max(h, 1e-4)
+                    and abs(0.5 * (s[0][0] + s[1][0]) - 0.5 * (s[2][0] + s[3][0])) >= 0.55 * max(w, 1e-4)
+                ):
+                    return "N"
                 d01 = math.hypot(s[1][0] - s[0][0], s[1][1] - s[0][1])
                 d23 = math.hypot(s[3][0] - s[2][0], s[3][1] - s[2][1])
                 return "1" if (aspect < 0.45 or d23 > d01 * 1.4) else "4"
@@ -290,10 +309,11 @@ class UniversalTextRecognizer:
             if n == 23:
                 cy = sum(p[1] for p in s) / n
                 ymid = 0.5 * (y0 + y1)
-                # 6 的圆肚在下半部（顶点质心低于字框中线），9 的圆肚在上半部（质心高于字框中线）
-                if abs(cy - ymid) > 0.04 * max(h, 1e-4):
+                # 6 的圆肚在下半部（质心低于中线，首尾端点均值高于中线），9 恰好相反
+                end_mid_y = 0.5 * (s[0][1] + s[-1][1])
+                if abs(cy - ymid) > 0.005 * max(h, 1e-4):
                     return "6" if cy < ymid else "9"
-                return "6" if s[0][1] > cy else "9"
+                return "6" if end_mid_y > ymid else "9"
             if n >= 26:
                 return "8"
 
@@ -369,7 +389,7 @@ class UniversalTextRecognizer:
 
         final_str = []
         for idx, ch in enumerate(decoded_chars):
-            if idx > 0 and ord(decoded_chars[idx - 1]) > 127 and ord(ch) < 127:
+            if idx > 0 and ord(decoded_chars[idx - 1]) >= 0x2E80 and ord(ch) < 127:
                 final_str.append(" ")
             final_str.append(ch)
         return "".join(final_str), unknown_boxes, char_boxes

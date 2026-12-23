@@ -81,6 +81,52 @@ class TestPipelineAndCLI(unittest.TestCase):
         )
         self.assertIn(__version__, proc.stdout)
 
+    def test_cli_dxf_version_default_and_overrides(self):
+        content = (
+            b"0 0 0 RG\n"
+            b"10 10 200 100 re S\n"
+            b"10 10 m 210 110 l S\n"
+            b"10 110 m 210 10 l S\n"
+            b"50 50 m 150 50 l S\n"
+            b"50 80 m 150 80 l S\n"
+            b"50 50 m 50 80 l S\n"
+        )
+        with tempfile.TemporaryDirectory() as td:
+            pdf_path = os.path.join(td, "sample.pdf")
+            _create_minimal_vector_pdf(pdf_path, content)
+
+            # 默认输出应为 AC1032 (UTF-8)
+            out_default = os.path.join(td, "out_default.dxf")
+            proc_def = subprocess.run(
+                [sys.executable, "-m", "pdf2cad", pdf_path, "-o", out_default],
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            self.assertIn('"dxf_version": "AC1032"', proc_def.stdout)
+            self.assertIn("AC1032", open(out_default, "r", encoding="utf-8").read())
+
+            # 显式 AC1015 与旧 --lwpolyline 兼容
+            out_r2000 = os.path.join(td, "out_r2000.dxf")
+            proc_r2000 = subprocess.run(
+                [sys.executable, "-m", "pdf2cad", pdf_path, "-o", out_r2000, "--dxf-version", "AC1015", "--lwpolyline"],
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            self.assertIn('"dxf_version": "AC1015"', proc_r2000.stdout)
+
+            # 显式 AC1009 应提示旧格式兼容性风险
+            out_r12 = os.path.join(td, "out_r12.dxf")
+            proc_r12 = subprocess.run(
+                [sys.executable, "-m", "pdf2cad", pdf_path, "-o", out_r12, "--dxf-version", "AC1009"],
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            self.assertIn('"dxf_version": "AC1009"', proc_r12.stdout)
+            self.assertIn("AC1009", proc_r12.stderr)
+
 
 
     def test_triangulated_thin_rect_solids_rejected_as_arrows(self):

@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 # PDF2CAD — 打印 PDF 图纸转 DXF
-# Copyright (C) 2026 zhangly1403 <zhangly1403@qq.com>
+# Copyright (C) 2026 zhangly1403 <zhangly1403@gmail.com>
 #
 # 本程序为自由软件：您可依据 GNU 通用公共许可证（GPL）第 3 版或您选择的
 # 任何更新版本条款重新分发和/或修改它。
@@ -62,6 +62,7 @@ def convert_batch_to_dxf(file_pairs, config: EngineConfig = None, workers: int =
         "standard_layers": cfg.standard_layers,
         "layer_naming": cfg.layer_naming,
         "user_scale": cfg.user_scale,
+        "dxf_version": cfg.dxf_version,
         "use_lwpolyline": cfg.use_lwpolyline,
         "output_dir": cfg.output_dir,
     }

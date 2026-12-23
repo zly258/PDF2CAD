@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Python-3.9%2B-3776AB?style=flat-square" alt="Python 3.9+"> <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11-4B5563?style=flat-square" alt="Platform: Windows 10/11"> <img src="https://img.shields.io/badge/Version-1.1.2-F59E0B?style=flat-square" alt="Version 1.1.2"> <a href="./LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-22C55E?style=flat-square" alt="License: GPL-3.0"></a>
+  <img src="https://img.shields.io/badge/Python-3.9%2B-3776AB?style=flat-square" alt="Python 3.9+"> <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11-4B5563?style=flat-square" alt="Platform: Windows 10/11"> <img src="https://img.shields.io/badge/Version-1.1.3-F59E0B?style=flat-square" alt="Version 1.1.3"> <a href="./LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-22C55E?style=flat-square" alt="License: GPL-3.0"></a>
 </p>
 
 PDF2CAD converts printed or exported vector PDFs into editable DXF files while reconstructing dimensions, engineering symbols, tables, and geometric contours. Scanned PDFs and image files are NOT supported — the input must contain vector content. The wxPython desktop interface (`pdf2cad.ui`) is decoupled from the conversion engine (`pdf2cad.core` and `pdf2cad.ocr`), allowing standalone library usage, CLI batch processing, and single-command Windows executable packaging.
@@ -37,7 +37,7 @@ PDF2CAD converts printed or exported vector PDFs into editable DXF files while r
 
 | Highlight | Why it matters |
 |---|---|
-| Zero-garbage Chinese and symbol encoding | Writes GBK (`ANSI_936`) bound to `txt.shx` and `gbcbig.shx` fonts, escaping characters outside GB2312 as `\U+XXXX`. |
+| Zero-garbage Chinese and symbol encoding | Defaults to AutoCAD 2018 (`AC1032`) UTF-8 DXF bound to `txt.shx` and `gbcbig.shx` fonts, escaping characters outside GB2312 as `\U+XXXX`. |
 | Native CAD dimensions and blocks | Reconstructs `DIMENSION` entities (linear, aligned, diameter, angular), weld/leader/slope/elevation/roughness/FCF/datum symbols, engineering tables, title blocks, and `HATCH_REGION` areas. |
 | High-accuracy geometry and block reuse | Fits true circles, arcs, fillets, and intersection curves; reconstructs centerlines and arcs via SVD; deduplicates repeated symbol blocks with `INSERT` references. |
 | Built-in OCR with SHX topology | Decodes pure digits and single-stroke engineering glyphs via built-in geometric topology; complex glyphs fall back to the bundled offline RapidOCR — no configuration needed. |
@@ -131,8 +131,8 @@ python -m pdf2cad drawing.pdf -o out.dxf
 # Batch conversion for a directory (appends a shared YYYYMMDD_HHMMSS timestamp suffix)
 python -m pdf2cad drawing_dir -o out_dir
 
-# Modern DXF R2000 LWPOLYLINE output for smaller files
-python -m pdf2cad drawing.pdf -o out.dxf --lwpolyline
+# Select DXF version (default AC1032 AutoCAD 2018; optional AC1015 / AC1009)
+python -m pdf2cad drawing.pdf -o out.dxf --dxf-version AC1032
 
 # Keep the original PDF layer names instead of the four standard layers
 python -m pdf2cad drawing.pdf -o out.dxf --keep-layers
@@ -147,7 +147,8 @@ python -m pdf2cad drawing.pdf -o out.dxf --layer-naming en
 | `input` | *(none)* | Input printed-PDF path(s) or folder(s). Launching with no input starts the GUI. |
 | `-o`, `--output` | *(none)* | Output `.dxf` file path (single file) or output directory (batch). |
 | `--scale` | `None` | Manual scale factor in mm/pt. Omit for automatic 1:1 calibration from dimensions. |
-| `--lwpolyline` | `False` | Emit DXF R2000 (`AC1015`) `LWPOLYLINE` entities instead of `POLYLINE` to reduce file size. |
+| `--dxf-version` | `AC1032` | Target DXF version: `AC1032` (default, AutoCAD 2018 UTF-8), `AC1015` (R2000), or `AC1009` (legacy R12). |
+| `--lwpolyline` | `True` | Explicitly enable `LWPOLYLINE` (enabled by default in modern DXF; kept for legacy scripts). |
 | `--keep-layers` | `False` | Keep the original PDF layer names; by default entities are grouped into four standard layers (text / dimension / contour / frame). |
 | `--layer-naming` | `zh` | Naming of the standard layers: `zh` (Chinese), `en` (English), or `bilingual`. |
 | `--gui` | `False` | Force launching the wxPython GUI. |
@@ -169,7 +170,7 @@ print(stats)
 
 Public entry points exported by `pdf2cad`:
 
-- `EngineConfig`: Dataclass for `standard_layers`, `layer_naming`, `user_scale`, `use_lwpolyline`, and `output_dir`.
+- `EngineConfig`: Dataclass for `standard_layers`, `layer_naming`, `user_scale`, `dxf_version`, `use_lwpolyline`, and `output_dir`.
 - `convert_any_to_dxf(input_path, output_dxf_path, config=None)`: Only accepts `.pdf` inputs (printed vector PDFs); other extensions raise a clear error.
 - `convert_pdf_to_dxf(pdf_path, out_dxf_path, config=None)`: Vector PDF pipeline. Raises an error when a page contains no vector content (scanned PDF).
 

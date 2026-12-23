@@ -10,12 +10,45 @@
 #
 # 您应已随本程序收到 GNU 通用公共许可证副本；若无，请见
 # <https://www.gnu.org/licenses/>。
-"""标准 DXF 写入器：严格合法的 R12 (AC1009) 与 R2000 (AC1015) 输出，GBK/ANSI_936 + txt.shx/gbcbig.shx 绑定。"""
+"""标准 DXF 写入器：默认输出严格合法的 AutoCAD 2018 (AC1032, UTF-8)，同时兼容 R2000 (AC1015) 与 R12 (AC1009)。"""
 import math
 import numpy as np
 
+from .config import DEFAULT_DXF_VERSION, SUPPORTED_DXF_VERSIONS
 from .encoding import format_cad_text, sanitize_block_name, sanitize_layer_name
 from ..version import __version__, __copyright__
+
+_DXF_VERSION_ALIASES = {
+    "AC1032": "AC1032",
+    "R2018": "AC1032",
+    "2018": "AC1032",
+    "AC1015": "AC1015",
+    "R2000": "AC1015",
+    "2000": "AC1015",
+    "AC1009": "AC1009",
+    "R12": "AC1009",
+}
+
+
+def resolve_dxf_version(dxf_version=None, use_lwpolyline=None):
+    """解析目标 DXF 版本与 LWPOLYLINE 开关，向后兼容仅传 use_lwpolyline 的旧调用。
+
+    返回 (resolved_version, resolved_use_lw)。
+    """
+    if dxf_version is not None:
+        raw = str(dxf_version).strip().upper()
+        ver = _DXF_VERSION_ALIASES.get(raw)
+        if ver not in SUPPORTED_DXF_VERSIONS:
+            raise ValueError(
+                f"不支持的 DXF 版本: {dxf_version!r}（支持: {', '.join(SUPPORTED_DXF_VERSIONS)}）"
+            )
+        if ver == "AC1009":
+            return ver, False
+        return ver, (True if use_lwpolyline is None else bool(use_lwpolyline))
+
+    if use_lwpolyline is False:
+        return "AC1009", False
+    return DEFAULT_DXF_VERSION, True
 
 
 def _is_finite_pt(p):
@@ -109,7 +142,7 @@ def _layer_style_props(lname):
 
 
 def write_polyline_entity(wp, lay, aci, pts, is_closed, use_lw=False, handle_gen=None, owner_handle=None):
-    """写入优化后的折线图元：过滤相邻重合微小点，2 点开放折线自动降阶为 LINE，支持严格 R12 与 R2000 LWPOLYLINE。"""
+    """写入优化后的折线图元：过滤相邻重合微小点，2 点开放折线自动降阶为 LINE，支持严格 R12 与现代 LWPOLYLINE。"""
     clean_pts = _clean_polyline_pts(pts)
     if len(clean_pts) < 2:
         return
@@ -272,6 +305,7 @@ def _write_solid(wp, lay, aci, pts, handle_gen=None, owner_handle=None):
 
 
 def _write_text(wp, lay, aci, txt, x_mm, y_mm, h_mm, angle, handle_gen=None, owner_handle=None):
+    """按 AutoCAD R2000+/R2018 规范写出 TEXT 实体：完整 AcDbEntity -> AcDbText -> AcDbText 子类与 STANDARD/0.78 宽比绑定。"""
     formatted = format_cad_text(txt)
     if not formatted:
         return
@@ -295,8 +329,134 @@ def _write_text(wp, lay, aci, txt, x_mm, y_mm, h_mm, angle, handle_gen=None, own
     wp(50, f"{angle % 360.0:.2f}")
     wp(41, "0.78")
     wp(7, "STANDARD")
+    wp(71, 0)
+    wp(72, 0)
     if handle_gen is not None:
         wp(100, "AcDbText")
+        wp(73, 0)
+
+
+def _write_dimension(wp, bname, d, handle_gen=None, owner_handle=None, dxf_version="AC1032"):
+    """按 d['kind'] 写出符合 AutoCAD 规范的 DIMENSION 实体（支持 LINEAR / ALIGNED / ANGULAR / DIAMETER / RADIUS）。"""
+    lay = sanitize_layer_name(d.get("layer", "0"))
+    aci = _safe_aci(d.get("aci", 2))
+    kind = str(d.get("kind") or "LINEAR").strip().upper()
+    if kind not in ("LINEAR", "ALIGNED", "ANGULAR", "DIAMETER", "RADIUS"):
+        kind = "LINEAR"
+
+    t1 = d.get("t1") if _is_finite_pt(d.get("t1")) else (d.get("defpoint1") if _is_finite_pt(d.get("defpoint1")) else (0.0, 0.0))
+    t2 = d.get("t2") if _is_finite_pt(d.get("t2")) else (d.get("defpoint2") if _is_finite_pt(d.get("defpoint2")) else (0.0, 0.0))
+    def1 = d.get("defpoint1") if _is_finite_pt(d.get("defpoint1")) else t1
+    def2 = d.get("defpoint2") if _is_finite_pt(d.get("defpoint2")) else t2
+    text_mid = d.get("text_mid") if _is_finite_pt(d.get("text_mid")) else (
+        d.get("text_ins") if _is_finite_pt(d.get("text_ins")) else (0.5 * (t1[0] + t2[0]), 0.5 * (t1[1] + t2[1]))
+    )
+    dim_angle = float(d.get("dim_angle_deg", 0.0))
+    if not math.isfinite(dim_angle):
+        dim_angle = 0.0
+    dim_angle %= 360.0
+
+    # 计算各类标注的标准定义点 (10/20/30) 与子类特定点 (13/14/15)
+    vertex_pt = None
+    if kind == "LINEAR":
+        base_type = 0
+        defpoint = t2
+    elif kind == "ALIGNED":
+        base_type = 1
+        defpoint = t2
+    elif kind == "ANGULAR":
+        base_type = 5  # 3-Point Angular Dimension (AcDb3PointAngularDimension)
+        arcs = d.get("arcs") or []
+        if arcs and len(arcs[0]) >= 5 and all(math.isfinite(v) for v in arcs[0][:5]):
+            cx, cy, r, a0, a1 = arcs[0][:5]
+            vertex_pt = (float(cx), float(cy))
+            sweep = (float(a1) - float(a0)) % 360.0
+            amid = math.radians(float(a0) + 0.5 * sweep)
+            defpoint = (cx + r * math.cos(amid), cy + r * math.sin(amid))
+        else:
+            vertex_pt = d.get("vertex") if _is_finite_pt(d.get("vertex")) else (0.5 * (def1[0] + def2[0]), 0.5 * (def1[1] + def2[1]))
+            defpoint = text_mid
+    elif kind == "DIAMETER":
+        base_type = 3
+        defpoint = t2
+    else:  # RADIUS
+        base_type = 4
+        defpoint = def1
+
+    is_modern = handle_gen is not None
+    wp(0, "DIMENSION")
+    if is_modern:
+        wp(5, handle_gen())
+        wp(330, owner_handle)
+        wp(100, "AcDbEntity")
+    wp(8, lay)
+    wp(62, aci)
+    if is_modern:
+        wp(100, "AcDbDimension")
+        if dxf_version == "AC1032":
+            wp(280, 0)
+    wp(2, bname)
+    wp(10, f"{defpoint[0]:.4f}")
+    wp(20, f"{defpoint[1]:.4f}")
+    wp(30, "0.0")
+    wp(11, f"{text_mid[0]:.4f}")
+    wp(21, f"{text_mid[1]:.4f}")
+    wp(31, "0.0")
+    # 现代 DXF 中 bit 32 表示匿名块 *D{k} 专属于该标注实体，避免 AutoCAD 重建或散架
+    wp(70, (base_type | 32) if is_modern else base_type)
+    if is_modern:
+        wp(71, 5)
+    if d.get("text"):
+        formatted_dim_txt = format_cad_text(d["text"])
+        if formatted_dim_txt:
+            wp(1, formatted_dim_txt)
+    wp(3, "STANDARD")
+
+    if kind == "LINEAR":
+        if is_modern:
+            wp(100, "AcDbAlignedDimension")
+        wp(13, f"{def1[0]:.4f}")
+        wp(23, f"{def1[1]:.4f}")
+        wp(33, "0.0")
+        wp(14, f"{def2[0]:.4f}")
+        wp(24, f"{def2[1]:.4f}")
+        wp(34, "0.0")
+        wp(50, f"{dim_angle:.2f}")
+        if is_modern:
+            wp(100, "AcDbRotatedDimension")
+    elif kind == "ALIGNED":
+        if is_modern:
+            wp(100, "AcDbAlignedDimension")
+        wp(13, f"{def1[0]:.4f}")
+        wp(23, f"{def1[1]:.4f}")
+        wp(33, "0.0")
+        wp(14, f"{def2[0]:.4f}")
+        wp(24, f"{def2[1]:.4f}")
+        wp(34, "0.0")
+    elif kind == "ANGULAR":
+        if is_modern:
+            wp(100, "AcDb3PointAngularDimension")
+        wp(13, f"{def1[0]:.4f}")
+        wp(23, f"{def1[1]:.4f}")
+        wp(33, "0.0")
+        wp(14, f"{def2[0]:.4f}")
+        wp(24, f"{def2[1]:.4f}")
+        wp(34, "0.0")
+        wp(15, f"{vertex_pt[0]:.4f}")
+        wp(25, f"{vertex_pt[1]:.4f}")
+        wp(35, "0.0")
+    elif kind == "DIAMETER":
+        if is_modern:
+            wp(100, "AcDbDiametricDimension")
+        wp(15, f"{t1[0]:.4f}")
+        wp(25, f"{t1[1]:.4f}")
+        wp(35, "0.0")
+    else:  # RADIUS
+        if is_modern:
+            wp(100, "AcDbRadialDimension")
+        wp(15, f"{t2[0]:.4f}")
+        wp(25, f"{t2[1]:.4f}")
+        wp(35, "0.0")
 
 
 def deduplicate_line_pairs(seg_list):
@@ -380,11 +540,11 @@ def _compute_extents(lines_out, circles_out, arcs_out, polylines_out, texts_out)
 def _write_dim_block_contents(wp, d, handle_gen=None, owner_handle=None):
     lay = sanitize_layer_name(d['layer'])
     aci = _safe_aci(d['aci'])
-    for p0, p1 in deduplicate_line_pairs(d['dim_lines'] + d['ext_lines']):
+    for p0, p1 in deduplicate_line_pairs(d.get('dim_lines', []) + d.get('ext_lines', [])):
         _write_line(wp, lay, aci, p0, p1, handle_gen=handle_gen, owner_handle=owner_handle)
     for cx, cy, r, a0, a1_ang in d.get('arcs', []):
         _write_arc(wp, lay, aci, cx, cy, r, a0, a1_ang, handle_gen=handle_gen, owner_handle=owner_handle)
-    for apts in (d['arrow1_pts'], d['arrow2_pts']):
+    for apts in (d.get('arrow1_pts', []), d.get('arrow2_pts', [])):
         _write_solid(wp, lay, aci, apts, handle_gen=handle_gen, owner_handle=owner_handle)
     if d.get('text'):
         _write_text(
@@ -426,7 +586,7 @@ def _write_r12_dxf(
     solids_out, texts_out, dim_blocks, unique_sym_defs, sym_inserts,
     extents, dim_txt_h, dim_arrow_sz
 ):
-    """写入严格符合 AutoCAD R12 (AC1009) 规范的 DXF 文件。"""
+    """写入严格符合 AutoCAD R12 (AC1009) 规范的 DXF 文件（GBK 编码，兼容旧系统）。"""
     ext_min_x, ext_min_y, ext_max_x, ext_max_y = extents
 
     buf = []
@@ -435,229 +595,214 @@ def _write_r12_dxf(
     def wp(code, val):
         buf_append(f"{code:3d}\n{val}\n")
 
-    if True:
+    wp(999, f"Generated by PDF2CAD v{__version__} | {__copyright__}")
+    wp(0, "SECTION")
+    wp(2, "HEADER")
+    wp(9, "$ACADVER")
+    wp(1, "AC1009")
+    wp(9, "$DWGCODEPAGE")
+    wp(3, "ANSI_936")
+    wp(9, "$MEASUREMENT")
+    wp(70, 1)
+    wp(9, "$TEXTSTYLE")
+    wp(7, "STANDARD")
+    wp(9, "$DIMSTYLE")
+    wp(2, "STANDARD")
+    wp(9, "$EXTMIN")
+    wp(10, f"{ext_min_x:.4f}")
+    wp(20, f"{ext_min_y:.4f}")
+    wp(30, "0.0")
+    wp(9, "$EXTMAX")
+    wp(10, f"{ext_max_x:.4f}")
+    wp(20, f"{ext_max_y:.4f}")
+    wp(30, "0.0")
+    wp(9, "$DIMTXT")
+    wp(40, f"{dim_txt_h:.4f}")
+    wp(9, "$DIMASZ")
+    wp(40, f"{dim_arrow_sz:.4f}")
+    wp(9, "$DIMEXE")
+    wp(40, f"{dim_arrow_sz * 0.5:.4f}")
+    wp(9, "$DIMEXO")
+    wp(40, "0.0")
+    wp(9, "$DIMGAP")
+    wp(40, f"{dim_txt_h * 0.25:.4f}")
+    wp(9, "$DIMTIH")
+    wp(70, 0)
+    wp(9, "$DIMTOH")
+    wp(70, 0)
+    wp(9, "$DIMTAD")
+    wp(70, 1)
+    wp(9, "$DIMDEC")
+    wp(70, 0)
+    wp(0, "ENDSEC")
 
-        wp(999, f"Generated by PDF2CAD v{__version__} | {__copyright__}")
-        wp(0, "SECTION")
-        wp(2, "HEADER")
-        wp(9, "$ACADVER")
-        wp(1, "AC1009")
-        wp(9, "$DWGCODEPAGE")
-        wp(3, "ANSI_936")
-        wp(9, "$MEASUREMENT")
+    wp(0, "SECTION")
+    wp(2, "TABLES")
+
+    wp(0, "TABLE")
+    wp(2, "LTYPE")
+    wp(70, 3)
+
+    wp(0, "LTYPE")
+    wp(2, "CONTINUOUS")
+    wp(70, 0)
+    wp(3, "Solid line")
+    wp(72, 65)
+    wp(73, 0)
+    wp(40, "0.0")
+
+    wp(0, "LTYPE")
+    wp(2, "CENTER")
+    wp(70, 0)
+    wp(3, "Center ____ _ ____ _ ____ _ ____")
+    wp(72, 65)
+    wp(73, 4)
+    wp(40, "50.0")
+    wp(49, "30.0")
+    wp(49, "-5.0")
+    wp(49, "10.0")
+    wp(49, "-5.0")
+
+    wp(0, "LTYPE")
+    wp(2, "DASHED")
+    wp(70, 0)
+    wp(3, "Dashed __ __ __ __ __")
+    wp(72, 65)
+    wp(73, 2)
+    wp(40, "15.0")
+    wp(49, "10.0")
+    wp(49, "-5.0")
+    wp(0, "ENDTAB")
+
+    wp(0, "TABLE")
+    wp(2, "LAYER")
+    wp(70, len(safe_layers))
+    for safe_lname in safe_layers:
+        l_color, l_type = _layer_style_props(safe_lname)
+        wp(0, "LAYER")
+        wp(2, safe_lname)
+        wp(70, 0)
+        wp(62, l_color)
+        wp(6, l_type)
+    wp(0, "ENDTAB")
+
+    # 绑定 CAD 原生内置 txt.shx + gbcbig.shx 国标中文大字体，采用 0.78 工程字宽比
+    wp(0, "TABLE")
+    wp(2, "STYLE")
+    wp(70, 1)
+    wp(0, "STYLE")
+    wp(2, "STANDARD")
+    wp(70, 0)
+    wp(40, "0.0")
+    wp(41, "0.78")
+    wp(50, "0.0")
+    wp(71, 0)
+    wp(42, f"{dim_txt_h:.4f}")
+    wp(3, "txt.shx")
+    wp(4, "gbcbig.shx")
+    wp(0, "ENDTAB")
+
+    wp(0, "TABLE")
+    wp(2, "DIMSTYLE")
+    wp(70, 1)
+    wp(0, "DIMSTYLE")
+    wp(2, "STANDARD")
+    wp(70, 0)
+    wp(41, f"{dim_arrow_sz:.4f}")
+    wp(42, "0.0")
+    wp(44, f"{dim_arrow_sz * 0.5:.4f}")
+    wp(140, f"{dim_txt_h:.4f}")
+    wp(147, f"{dim_txt_h * 0.25:.4f}")
+    wp(73, 0)
+    wp(74, 0)
+    wp(77, 1)
+    wp(0, "ENDTAB")
+
+    wp(0, "ENDSEC")
+
+    wp(0, "SECTION")
+    wp(2, "BLOCKS")
+    for bname, d in dim_blocks:
+        wp(0, "BLOCK")
+        wp(8, "0")
+        wp(2, bname)
         wp(70, 1)
-        wp(9, "$EXTMIN")
-        wp(10, f"{ext_min_x:.4f}")
-        wp(20, f"{ext_min_y:.4f}")
+        wp(10, "0.0")
+        wp(20, "0.0")
         wp(30, "0.0")
-        wp(9, "$EXTMAX")
-        wp(10, f"{ext_max_x:.4f}")
-        wp(20, f"{ext_max_y:.4f}")
+        wp(3, bname)
+        wp(1, "")
+        _write_dim_block_contents(wp, d)
+        wp(0, "ENDBLK")
+        wp(8, "0")
+
+    for bname, sb in unique_sym_defs:
+        wp(0, "BLOCK")
+        wp(8, "0")
+        wp(2, bname)
+        wp(70, 0)
+        wp(10, "0.0")
+        wp(20, "0.0")
         wp(30, "0.0")
-        wp(9, "$DIMTXT")
-        wp(40, f"{dim_txt_h:.4f}")
-        wp(9, "$DIMASZ")
-        wp(40, f"{dim_arrow_sz:.4f}")
-        wp(9, "$DIMEXE")
-        wp(40, f"{dim_arrow_sz * 0.5:.4f}")
-        wp(9, "$DIMEXO")
-        wp(40, "0.0")
-        wp(9, "$DIMGAP")
-        wp(40, f"{dim_txt_h * 0.25:.4f}")
-        wp(9, "$DIMTIH")
-        wp(70, 0)
-        wp(9, "$DIMTOH")
-        wp(70, 0)
-        wp(9, "$DIMTAD")
-        wp(70, 1)
-        wp(9, "$DIMDEC")
-        wp(70, 0)
-        wp(0, "ENDSEC")
+        wp(3, bname)
+        wp(1, "")
+        _write_sym_block_contents(wp, sb, use_lwpolyline=False)
+        wp(0, "ENDBLK")
+        wp(8, "0")
+    wp(0, "ENDSEC")
 
-        wp(0, "SECTION")
-        wp(2, "TABLES")
+    wp(0, "SECTION")
+    wp(2, "ENTITIES")
 
-        wp(0, "TABLE")
-        wp(2, "LTYPE")
-        wp(70, 3)
+    for bname, d in dim_blocks:
+        _write_dimension(wp, bname, d, handle_gen=None, owner_handle=None, dxf_version="AC1009")
 
-        wp(0, "LTYPE")
-        wp(2, "CONTINUOUS")
-        wp(70, 0)
-        wp(3, "Solid line")
-        wp(72, 65)
-        wp(73, 0)
-        wp(40, "0.0")
+    for bname, sb in sym_inserts:
+        ins_pt = sb['ins_pt']
+        if not _is_finite_pt(ins_pt):
+            continue
+        wp(0, "INSERT")
+        wp(8, sanitize_layer_name(sb['layer']))
+        wp(2, bname)
+        wp(10, f"{ins_pt[0]:.4f}")
+        wp(20, f"{ins_pt[1]:.4f}")
+        wp(30, "0.0")
 
-        wp(0, "LTYPE")
-        wp(2, "CENTER")
-        wp(70, 0)
-        wp(3, "Center ____ _ ____ _ ____ _ ____")
-        wp(72, 65)
-        wp(73, 4)
-        wp(40, "50.0")
-        wp(49, "30.0")
-        wp(49, "-5.0")
-        wp(49, "10.0")
-        wp(49, "-5.0")
+    for layer, aci, p1, p2 in lines_out:
+        _write_line(wp, layer, aci, p1, p2)
 
-        wp(0, "LTYPE")
-        wp(2, "DASHED")
-        wp(70, 0)
-        wp(3, "Dashed __ __ __ __ __")
-        wp(72, 65)
-        wp(73, 2)
-        wp(40, "15.0")
-        wp(49, "10.0")
-        wp(49, "-5.0")
-        wp(0, "ENDTAB")
+    for layer, aci, cx, cy, r in circles_out:
+        _write_circle(wp, layer, aci, cx, cy, r)
 
-        wp(0, "TABLE")
-        wp(2, "LAYER")
-        wp(70, len(safe_layers))
-        for safe_lname in safe_layers:
-            l_color, l_type = _layer_style_props(safe_lname)
-            wp(0, "LAYER")
-            wp(2, safe_lname)
-            wp(70, 0)
-            wp(62, l_color)
-            wp(6, l_type)
-        wp(0, "ENDTAB")
+    for layer, aci, cx, cy, r, a0, a1 in arcs_out:
+        _write_arc(wp, layer, aci, cx, cy, r, a0, a1)
 
-        # 绑定 CAD 原生内置 txt.shx + gbcbig.shx 国标中文大字体，采用 0.78 工程字宽比
-        wp(0, "TABLE")
-        wp(2, "STYLE")
-        wp(70, 1)
-        wp(0, "STYLE")
-        wp(2, "STANDARD")
-        wp(70, 0)
-        wp(40, "0.0")
-        wp(41, "0.78")
-        wp(50, "0.0")
-        wp(71, 0)
-        wp(42, f"{dim_txt_h:.4f}")
-        wp(3, "txt.shx")
-        wp(4, "gbcbig.shx")
-        wp(0, "ENDTAB")
+    for layer, aci, pts, is_closed in polylines_out:
+        write_polyline_entity(wp, layer, aci, pts, is_closed, use_lw=False)
 
-        wp(0, "TABLE")
-        wp(2, "DIMSTYLE")
-        wp(70, 1)
-        wp(0, "DIMSTYLE")
-        wp(2, "STANDARD")
-        wp(70, 0)
-        wp(41, f"{dim_arrow_sz:.4f}")
-        wp(42, "0.0")
-        wp(44, f"{dim_arrow_sz * 0.5:.4f}")
-        wp(140, f"{dim_txt_h:.4f}")
-        wp(147, f"{dim_txt_h * 0.25:.4f}")
-        wp(73, 0)
-        wp(74, 0)
-        wp(77, 1)
-        wp(0, "ENDTAB")
+    for layer, aci, pts in solids_out:
+        _write_solid(wp, layer, aci, pts)
 
-        wp(0, "ENDSEC")
+    for layer, aci, txt, x_mm, y_mm, h_mm, angle in texts_out:
+        _write_text(wp, layer, aci, txt, x_mm, y_mm, h_mm, angle)
 
-        wp(0, "SECTION")
-        wp(2, "BLOCKS")
-        for bname, d in dim_blocks:
-            wp(0, "BLOCK")
-            wp(8, "0")
-            wp(2, bname)
-            wp(70, 1)
-            wp(10, "0.0")
-            wp(20, "0.0")
-            wp(30, "0.0")
-            wp(3, bname)
-            wp(1, "")
-            _write_dim_block_contents(wp, d)
-            wp(0, "ENDBLK")
-            wp(8, "0")
-
-        for bname, sb in unique_sym_defs:
-            wp(0, "BLOCK")
-            wp(8, "0")
-            wp(2, bname)
-            wp(70, 0)
-            wp(10, "0.0")
-            wp(20, "0.0")
-            wp(30, "0.0")
-            wp(3, bname)
-            wp(1, "")
-            _write_sym_block_contents(wp, sb, use_lwpolyline=False)
-            wp(0, "ENDBLK")
-            wp(8, "0")
-        wp(0, "ENDSEC")
-
-        wp(0, "SECTION")
-        wp(2, "ENTITIES")
-
-        for bname, d in dim_blocks:
-            lay = sanitize_layer_name(d['layer'])
-            wp(0, "DIMENSION")
-            wp(8, lay)
-            wp(62, _safe_aci(d['aci']))
-            wp(2, bname)
-            wp(10, f"{d['t2'][0]:.4f}")
-            wp(20, f"{d['t2'][1]:.4f}")
-            wp(30, "0.0")
-            wp(11, f"{d['text_mid'][0]:.4f}")
-            wp(21, f"{d['text_mid'][1]:.4f}")
-            wp(31, "0.0")
-            wp(70, 0)
-            if d.get('text'):
-                wp(1, format_cad_text(d['text']))
-            wp(3, "STANDARD")
-            wp(13, f"{d['defpoint1'][0]:.4f}")
-            wp(23, f"{d['defpoint1'][1]:.4f}")
-            wp(33, "0.0")
-            wp(14, f"{d['defpoint2'][0]:.4f}")
-            wp(24, f"{d['defpoint2'][1]:.4f}")
-            wp(34, "0.0")
-            wp(50, f"{d['dim_angle_deg']:.2f}")
-
-        for bname, sb in sym_inserts:
-            ins_pt = sb['ins_pt']
-            if not _is_finite_pt(ins_pt):
-                continue
-            wp(0, "INSERT")
-            wp(8, sanitize_layer_name(sb['layer']))
-            wp(2, bname)
-            wp(10, f"{ins_pt[0]:.4f}")
-            wp(20, f"{ins_pt[1]:.4f}")
-            wp(30, "0.0")
-
-        for layer, aci, p1, p2 in lines_out:
-            _write_line(wp, layer, aci, p1, p2)
-
-        for layer, aci, cx, cy, r in circles_out:
-            _write_circle(wp, layer, aci, cx, cy, r)
-
-        for layer, aci, cx, cy, r, a0, a1 in arcs_out:
-            _write_arc(wp, layer, aci, cx, cy, r, a0, a1)
-
-        for layer, aci, pts, is_closed in polylines_out:
-            write_polyline_entity(wp, layer, aci, pts, is_closed, use_lw=False)
-
-        for layer, aci, pts in solids_out:
-            _write_solid(wp, layer, aci, pts)
-
-        for layer, aci, txt, x_mm, y_mm, h_mm, angle in texts_out:
-            _write_text(wp, layer, aci, txt, x_mm, y_mm, h_mm, angle)
-
-        wp(0, "ENDSEC")
-        wp(0, "EOF")
+    wp(0, "ENDSEC")
+    wp(0, "EOF")
 
     with open(out_dxf_path, 'w', encoding='gbk', errors='replace') as f:
         f.write("".join(buf))
 
 
-def _write_r2000_dxf(
+def _write_modern_dxf(
     out_dxf_path, safe_layers, lines_out, circles_out, arcs_out, polylines_out,
     solids_out, texts_out, dim_blocks, unique_sym_defs, sym_inserts,
-    extents, dim_txt_h, dim_arrow_sz
+    extents, dim_txt_h, dim_arrow_sz, dxf_version="AC1032", use_lwpolyline=True
 ):
-    """写入严格符合 AutoCAD R2000 (AC1015) 规范的 DXF 文件（完整句柄、子类标记、BLOCK_RECORD、OBJECTS 根字典与 LWPOLYLINE）。"""
+    """写入严格符合 AutoCAD 2018 (AC1032, UTF-8) 或 R2000 (AC1015, GBK) 规范的现代 DXF 文件。
+
+    包含完整句柄、$HANDSEED、CLASSES、BLOCK_RECORD、100 子类标记、330 所有者、OBJECTS 根字典与 LWPOLYLINE。
+    """
+    is_r2018 = (dxf_version == "AC1032")
     ext_min_x, ext_min_y, ext_max_x, ext_max_y = extents
 
     handle_counter = [0x10]
@@ -695,6 +840,20 @@ def _write_r2000_dxf(
 
     def wp(code, val):
         body_lines.append(f"{code:3d}\n{val}\n")
+
+    # ---------------- CLASSES ----------------
+    wp(0, "SECTION")
+    wp(2, "CLASSES")
+    wp(0, "CLASS")
+    wp(1, "ACDBDICTIONARYWDFLT")
+    wp(2, "AcDbDictionaryWithDefault")
+    wp(3, "ObjectDBX Classes")
+    wp(90, 0)
+    if is_r2018:
+        wp(91, 1)
+    wp(280, 0)
+    wp(281, 0)
+    wp(0, "ENDSEC")
 
     # ---------------- TABLES ----------------
     wp(0, "SECTION")
@@ -777,7 +936,7 @@ def _write_r2000_dxf(
         wp(390, h_plotstyle_normal)
     wp(0, "ENDTAB")
 
-    # STYLE
+    # STYLE (绑定 txt.shx + gbcbig.shx 国标中文大字体，0.78 工程字宽比)
     wp(0, "TABLE")
     wp(2, "STYLE")
     wp(5, h_style_tbl)
@@ -834,7 +993,7 @@ def _write_r2000_dxf(
     wp(70, 0)
     wp(0, "ENDTAB")
 
-    # DIMSTYLE (注意：R2000+ 中 DIMSTYLE 记录句柄使用组码 105 而非 5)
+    # DIMSTYLE (R2000+ 中 DIMSTYLE 记录句柄使用组码 105 而非 5)
     wp(0, "TABLE")
     wp(2, "DIMSTYLE")
     wp(5, h_dimstyle_tbl)
@@ -858,6 +1017,7 @@ def _write_r2000_dxf(
     wp(73, 0)
     wp(74, 0)
     wp(77, 1)
+    wp(271, 0)
     wp(340, h_style_standard)
     wp(0, "ENDTAB")
 
@@ -947,7 +1107,7 @@ def _write_r2000_dxf(
         wp(30, "0.0")
         wp(3, bname)
         wp(1, "")
-        _write_sym_block_contents(wp, sb, use_lwpolyline=True, handle_gen=next_handle, owner_handle=rec_h)
+        _write_sym_block_contents(wp, sb, use_lwpolyline=use_lwpolyline, handle_gen=next_handle, owner_handle=rec_h)
         wp(0, "ENDBLK")
         wp(5, next_handle())
         wp(330, rec_h)
@@ -962,34 +1122,7 @@ def _write_r2000_dxf(
     wp(2, "ENTITIES")
 
     for bname, d in dim_blocks:
-        lay = sanitize_layer_name(d['layer'])
-        wp(0, "DIMENSION")
-        wp(5, next_handle())
-        wp(330, h_ms_blkrec)
-        wp(100, "AcDbEntity")
-        wp(8, lay)
-        wp(62, _safe_aci(d['aci']))
-        wp(100, "AcDbDimension")
-        wp(2, bname)
-        wp(10, f"{d['t2'][0]:.4f}")
-        wp(20, f"{d['t2'][1]:.4f}")
-        wp(30, "0.0")
-        wp(11, f"{d['text_mid'][0]:.4f}")
-        wp(21, f"{d['text_mid'][1]:.4f}")
-        wp(31, "0.0")
-        wp(70, 32)
-        if d.get('text'):
-            wp(1, format_cad_text(d['text']))
-        wp(3, "STANDARD")
-        wp(100, "AcDbAlignedDimension")
-        wp(13, f"{d['defpoint1'][0]:.4f}")
-        wp(23, f"{d['defpoint1'][1]:.4f}")
-        wp(33, "0.0")
-        wp(14, f"{d['defpoint2'][0]:.4f}")
-        wp(24, f"{d['defpoint2'][1]:.4f}")
-        wp(34, "0.0")
-        wp(50, f"{d['dim_angle_deg']:.2f}")
-        wp(100, "AcDbRotatedDimension")
+        _write_dimension(wp, bname, d, handle_gen=next_handle, owner_handle=h_ms_blkrec, dxf_version=dxf_version)
 
     for bname, sb in sym_inserts:
         ins_pt = sb['ins_pt']
@@ -1018,7 +1151,7 @@ def _write_r2000_dxf(
     for layer, aci, pts, is_closed in polylines_out:
         write_polyline_entity(
             wp, layer, aci, pts, is_closed,
-            use_lw=True, handle_gen=next_handle, owner_handle=h_ms_blkrec
+            use_lw=use_lwpolyline, handle_gen=next_handle, owner_handle=h_ms_blkrec
         )
 
     for layer, aci, pts in solids_out:
@@ -1068,7 +1201,9 @@ def _write_r2000_dxf(
 
     handseed_hex = f"{handle_counter[0]:X}"
 
-    with open(out_dxf_path, 'w', encoding='gbk', errors='replace') as f:
+    file_encoding = "utf-8" if is_r2018 else "gbk"
+    file_errors = "strict" if is_r2018 else "replace"
+    with open(out_dxf_path, 'w', encoding=file_encoding, errors=file_errors) as f:
         def wh(code, val):
             f.write(f"{code:3d}\n{val}\n")
 
@@ -1076,7 +1211,10 @@ def _write_r2000_dxf(
         wh(0, "SECTION")
         wh(2, "HEADER")
         wh(9, "$ACADVER")
-        wh(1, "AC1015")
+        wh(1, dxf_version)
+        if is_r2018:
+            wh(9, "$ACADMAINTVER")
+            wh(90, 4)
         wh(9, "$DWGCODEPAGE")
         wh(3, "ANSI_936")
         wh(9, "$HANDSEED")
@@ -1085,6 +1223,10 @@ def _write_r2000_dxf(
         wh(70, 4)
         wh(9, "$MEASUREMENT")
         wh(70, 1)
+        wh(9, "$TEXTSTYLE")
+        wh(7, "STANDARD")
+        wh(9, "$DIMSTYLE")
+        wh(2, "STANDARD")
         wh(9, "$EXTMIN")
         wh(10, f"{ext_min_x:.4f}")
         wh(20, f"{ext_min_y:.4f}")
@@ -1115,13 +1257,31 @@ def _write_r2000_dxf(
         f.writelines(body_lines)
 
 
+def _write_r2000_dxf(
+    out_dxf_path, safe_layers, lines_out, circles_out, arcs_out, polylines_out,
+    solids_out, texts_out, dim_blocks, unique_sym_defs, sym_inserts,
+    extents, dim_txt_h, dim_arrow_sz
+):
+    """兼容旧内部调用：写入 AutoCAD R2000 (AC1015) DXF 文件。"""
+    _write_modern_dxf(
+        out_dxf_path, safe_layers, lines_out, circles_out, arcs_out, polylines_out,
+        solids_out, texts_out, dim_blocks, unique_sym_defs, sym_inserts,
+        extents, dim_txt_h, dim_arrow_sz, dxf_version="AC1015", use_lwpolyline=True
+    )
+
+
 def write_standard_dxf(
     out_dxf_path, all_layers, lines_out, circles_out, arcs_out, polylines_out,
     solids_out, texts_out, dimensions_out=None, sym_blocks_out=None,
-    use_lwpolyline=False
+    use_lwpolyline=None, dxf_version=None
 ):
+    """写出标准 DXF 文件。默认输出 AutoCAD 2018 (AC1032, UTF-8)；兼容旧版 use_lwpolyline 参数。"""
     dimensions_out = dimensions_out or []
     sym_blocks_out = sym_blocks_out or []
+
+    resolved_ver, resolved_lw = resolve_dxf_version(
+        dxf_version=dxf_version, use_lwpolyline=use_lwpolyline
+    )
 
     dim_txt_h = float(np.median([d['text_height'] for d in dimensions_out])) if dimensions_out else 3.5
     dim_arrow_sz = float(np.median([d['arrow_len'] for d in dimensions_out])) if dimensions_out else 2.5
@@ -1134,15 +1294,17 @@ def write_standard_dxf(
     unique_sym_defs, sym_inserts = _prepare_sym_blocks(sym_blocks_out)
     extents = _compute_extents(lines_out, circles_out, arcs_out, polylines_out, texts_out)
 
-    if use_lwpolyline:
-        _write_r2000_dxf(
-            out_dxf_path, safe_layers, lines_out, circles_out, arcs_out, polylines_out,
-            solids_out, texts_out, dim_blocks, unique_sym_defs, sym_inserts,
-            extents, dim_txt_h, dim_arrow_sz
-        )
-    else:
+    if resolved_ver == "AC1009":
         _write_r12_dxf(
             out_dxf_path, safe_layers, lines_out, circles_out, arcs_out, polylines_out,
             solids_out, texts_out, dim_blocks, unique_sym_defs, sym_inserts,
             extents, dim_txt_h, dim_arrow_sz
         )
+    else:
+        _write_modern_dxf(
+            out_dxf_path, safe_layers, lines_out, circles_out, arcs_out, polylines_out,
+            solids_out, texts_out, dim_blocks, unique_sym_defs, sym_inserts,
+            extents, dim_txt_h, dim_arrow_sz,
+            dxf_version=resolved_ver, use_lwpolyline=resolved_lw
+        )
+    return resolved_ver

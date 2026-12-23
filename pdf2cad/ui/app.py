@@ -112,7 +112,11 @@ STR = {
         "dlg_settings_title": "Conversion Settings",
         "box_output": " Drawing scale & DXF output ",
         "lbl_scale": "Scale (empty = auto 1:1):",
-        "lbl_lwpolyline": "Use LWPOLYLINE (CAD 2000+ compact format)",
+        "lbl_dxf_version": "DXF version:",
+        "ver_ac1032": "DXF 2018 (AC1032, UTF-8, recommended)",
+        "ver_ac1015": "DXF 2000 (AC1015, GBK)",
+        "ver_ac1009": "DXF R12 (AC1009, legacy)",
+        "lbl_lwpolyline": "Use LWPOLYLINE (enabled by default in modern DXF)",
         "lbl_std_layers": "Output standard layers (text / dimension / contour / frame)",
         "lbl_naming": "Layer naming:",
         "naming_zh": "Chinese",
@@ -201,7 +205,11 @@ STR = {
         "dlg_settings_title": "转换参数设置",
         "box_output": " 图纸比例与 DXF 输出参数 ",
         "lbl_scale": "比例系数 (留空自动1:1)：",
-        "lbl_lwpolyline": "启用 LWPOLYLINE 轻量多段线 (CAD 2000+ 紧凑格式)",
+        "lbl_dxf_version": "DXF 版本：",
+        "ver_ac1032": "DXF 2018 (AC1032，UTF-8，推荐)",
+        "ver_ac1015": "DXF 2000 (AC1015，GBK)",
+        "ver_ac1009": "DXF R12 (AC1009，旧版兼容)",
+        "lbl_lwpolyline": "使用 LWPOLYLINE 轻量多段线（现代 DXF 默认已启用）",
         "lbl_std_layers": "按标准图层输出 (文字/标注/轮廓/图框)",
         "lbl_naming": "图层命名：",
         "naming_zh": "中文",
@@ -523,8 +531,15 @@ def launch(prefill_paths=None):
             grid.Add(wx.StaticText(box_output, label=_t("lbl_scale")), 0, wx.ALIGN_CENTER_VERTICAL)
             grid.Add(self.txt_scale, 0, wx.ALIGN_LEFT)
 
+            ver_row = wx.BoxSizer(wx.HORIZONTAL)
+            ver_row.Add(wx.StaticText(box_output, label=_t("lbl_dxf_version")), 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, DIP(8))
+            self.choice_ver = wx.Choice(box_output, choices=[_t("ver_ac1032"), _t("ver_ac1015"), _t("ver_ac1009")])
+            cur_ver = str(getattr(cfg, "dxf_version", "AC1032")).upper()
+            self.choice_ver.SetSelection({"AC1032": 0, "AC1015": 1, "AC1009": 2}.get(cur_ver, 0))
+            ver_row.Add(self.choice_ver, 0, wx.ALIGN_CENTER_VERTICAL)
+
             self.chk_lw = wx.CheckBox(box_output, label=_t("lbl_lwpolyline"))
-            self.chk_lw.SetValue(bool(getattr(cfg, "use_lwpolyline", False)))
+            self.chk_lw.SetValue(bool(getattr(cfg, "use_lwpolyline", True)))
 
             self.chk_std = wx.CheckBox(box_output, label=_t("lbl_std_layers"))
             self.chk_std.SetValue(bool(getattr(cfg, "standard_layers", True)))
@@ -537,6 +552,7 @@ def launch(prefill_paths=None):
             naming_row.Add(self.choice_naming, 0, wx.ALIGN_CENTER_VERTICAL)
 
             s_output.Add(grid, 0, wx.EXPAND | wx.ALL, DIP(8))
+            s_output.Add(ver_row, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, DIP(8))
             s_output.Add(self.chk_lw, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, DIP(8))
             s_output.Add(self.chk_std, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, DIP(8))
             s_output.Add(naming_row, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, DIP(8))
@@ -565,7 +581,8 @@ def launch(prefill_paths=None):
             else:
                 self.cfg.user_scale = None
 
-            self.cfg.use_lwpolyline = self.chk_lw.GetValue()
+            self.cfg.dxf_version = ("AC1032", "AC1015", "AC1009")[self.choice_ver.GetSelection() if self.choice_ver.GetSelection() >= 0 else 0]
+            self.cfg.use_lwpolyline = self.chk_lw.GetValue() if self.cfg.dxf_version != "AC1009" else False
             self.cfg.standard_layers = self.chk_std.GetValue()
             self.cfg.layer_naming = ("zh", "en", "bilingual")[self.choice_naming.GetSelection() if self.choice_naming.GetSelection() >= 0 else 0]
             return True
@@ -845,6 +862,7 @@ def launch(prefill_paths=None):
             tasks = [(idx, it['path']) for idx, it in enumerate(self.file_items)]
             cfg_snapshot = EngineConfig(
                 user_scale=self.cfg.user_scale,
+                dxf_version=self.cfg.dxf_version,
                 use_lwpolyline=self.cfg.use_lwpolyline,
                 standard_layers=self.cfg.standard_layers,
                 layer_naming=self.cfg.layer_naming,

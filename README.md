@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Python-3.9%2B-3776AB?style=flat-square" alt="Python 3.9+"> <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11-4B5563?style=flat-square" alt="Platform: Windows 10/11"> <img src="https://img.shields.io/badge/Version-1.1.2-F59E0B?style=flat-square" alt="Version 1.1.2"> <a href="./LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-22C55E?style=flat-square" alt="License: GPL-3.0"></a>
+  <img src="https://img.shields.io/badge/Python-3.9%2B-3776AB?style=flat-square" alt="Python 3.9+"> <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11-4B5563?style=flat-square" alt="Platform: Windows 10/11"> <img src="https://img.shields.io/badge/Version-1.1.3-F59E0B?style=flat-square" alt="Version 1.1.3"> <a href="./LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-22C55E?style=flat-square" alt="License: GPL-3.0"></a>
 </p>
 
 PDF2CAD 可将打印或导出的矢量 PDF 转换为可编辑的标准 DXF 文件，自动还原尺寸标注、工程符号、表格与几何轮廓。不支持扫描版 PDF 与图片输入——输入必须含矢量内容。项目将 wxPython 桌面界面（`pdf2cad.ui`）与转换引擎（`pdf2cad.core`、`pdf2cad.ocr`）彻底解耦，既可作为独立 Python 库与命令行工具使用，也支持一键打包为 Windows 独立可执行程序。
@@ -37,7 +37,7 @@ PDF2CAD 可将打印或导出的矢量 PDF 转换为可编辑的标准 DXF 文�
 
 | 核心能力 | 实际价值 |
 |---|---|
-| 中文与工程符号防乱码 | 采用 GBK（`ANSI_936`）编码并绑定 `txt.shx` / `gbcbig.shx` 国标双字库，GB2312 范围外字符自动转义为 `\U+XXXX`。 |
+| 中文与工程符号防乱码 | 默认输出 AutoCAD 2018（`AC1032`）UTF-8 DXF，绑定 `txt.shx` / `gbcbig.shx` 国标双字库，GB2312 范围外字符自动转义为 `\U+XXXX`。 |
 | 原生标注与工程符号重建 | 重建线性、对齐、直径、角度 `DIMENSION` 实体，以及焊缝、引出、坡度、标高、粗糙度、形位公差框 (FCF)、基准、工程表格、标题栏与 `HATCH_REGION` 剖面填充。 |
 | 高精度几何拟合与块复用 | 拟合真圆、圆弧、倒圆角与相贯线，基于 SVD 点云重建中心线与圆弧，并对重复符号块归一化后以 `INSERT` 实例化复用。 |
 | 内置 OCR 与 SHX 拓扑解析 | 纯数字与单线工程字形优先走内置几何拓扑引擎解析，复杂字形兜底走内置离线 RapidOCR，完全无需配置。 |
@@ -131,8 +131,8 @@ python -m pdf2cad drawing.pdf -o out.dxf
 # 目录批量转换（自动附加同一批次 YYYYMMDD_HHMMSS 时间戳后缀）
 python -m pdf2cad drawing_dir -o out_dir
 
-# 输出 DXF R2000 LWPOLYLINE 轻量多段线以减小文件体积
-python -m pdf2cad drawing.pdf -o out.dxf --lwpolyline
+# 指定输出 DXF 版本（默认 AC1032 AutoCAD 2018，可选 AC1015 / AC1009）
+python -m pdf2cad drawing.pdf -o out.dxf --dxf-version AC1032
 
 # 保留 PDF 原始图层名（默认按 文字/标注/轮廓/图框 标准图层输出）
 python -m pdf2cad drawing.pdf -o out.dxf --keep-layers
@@ -147,7 +147,8 @@ python -m pdf2cad drawing.pdf -o out.dxf --layer-naming en
 | `input` | *(无)* | 输入打印版 PDF 路径或目录；不提供时启动图形界面。 |
 | `-o`, `--output` | *(无)* | 输出 `.dxf` 文件路径（单文件）或输出目录（批量）。 |
 | `--scale` | `None` | 手动指定比例（毫米/磅）；留空时依据尺寸标注自动 1:1 标定。 |
-| `--lwpolyline` | `False` | 使用 DXF R2000（`AC1015`）`LWPOLYLINE` 替代 `POLYLINE`，显著减小输出体积。 |
+| `--dxf-version` | `AC1032` | 输出 DXF 版本：`AC1032`（默认，AutoCAD 2018 UTF-8）/ `AC1015`（R2000）/ `AC1009`（旧版 R12）。 |
+| `--lwpolyline` | `True` | 显式启用 `LWPOLYLINE`（现代 DXF 默认已启用，保留用于兼容旧脚本）。 |
 | `--keep-layers` | `False` | 保留 PDF 原始图层名；默认将图元归入文字/标注/轮廓/图框四个标准图层。 |
 | `--layer-naming` | `zh` | 标准图层命名：`zh` 中文 / `en` 英文 / `bilingual` 双语。 |
 | `--gui` | `False` | 强制启动 wxPython 图形界面。 |
@@ -169,7 +170,7 @@ print(stats)
 
 `pdf2cad` 导出的公开接口：
 
-- `EngineConfig`：配置数据类，包含 `standard_layers`、`layer_naming`、`user_scale`、`use_lwpolyline` 与 `output_dir`。
+- `EngineConfig`：配置数据类，包含 `standard_layers`、`layer_naming`、`user_scale`、`dxf_version`、`use_lwpolyline` 与 `output_dir`。
 - `convert_any_to_dxf(input_path, output_dxf_path, config=None)`：仅接受 `.pdf` 输入（打印版矢量 PDF）；其他扩展名抛出明确错误。
 - `convert_pdf_to_dxf(pdf_path, out_dxf_path, config=None)`：矢量 PDF 转换入口。页面无矢量内容（扫描版）时抛出错误。
 

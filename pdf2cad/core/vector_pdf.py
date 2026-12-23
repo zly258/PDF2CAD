@@ -471,7 +471,7 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
         if d['text_pos_direct'] is not None:
             t_ins = (d['text_pos_direct'][0] * sc, d['text_pos_direct'][1] * sc)
             h_mm = max(2.0 * sc, d['text_pos_direct'][2] * sc)
-            t_mid = t_ins
+            t_mid = (0.5 * (tx0 + tx1), 0.5 * (ty0 + ty1))
         else:
             t_ins = (tx0, ty0) if d['is_horiz'] else (tx1, ty0)
             t_mid = (0.5 * (tx0 + tx1), 0.5 * (ty0 + ty1))
@@ -685,11 +685,12 @@ def convert_vector_pdf_to_dxf(pdf_path, out_dxf_path, config: EngineConfig = Non
             + ["0"]
         ))
 
-    use_lw = getattr(cfg, "use_lwpolyline", False)
-    write_standard_dxf(
+    dxf_ver = getattr(cfg, "dxf_version", "AC1032")
+    use_lw = getattr(cfg, "use_lwpolyline", True)
+    resolved_ver = write_standard_dxf(
         out_dxf_path, all_layers, lines_out, circles_out, arcs_out, polylines_out,
         solids_out, texts_out, dimensions_out, sym_blocks_out,
-        use_lwpolyline=use_lw
+        use_lwpolyline=use_lw, dxf_version=dxf_ver
     )
 
     leaders_cnt = sum(1 for sb in sym_blocks_out if sb["block_name"].startswith(("LEADER_MARK", "CALLOUT_MARK", "WELD_MARK")))
@@ -699,6 +700,7 @@ def convert_vector_pdf_to_dxf(pdf_path, out_dxf_path, config: EngineConfig = Non
     return {
         "version": __version__,
         "copyright": __copyright__,
+        "dxf_version": resolved_ver,
         "mode": "vector_pdf",
         "pages_processed": num_pages,
         "auto_scale_mm_per_pt": round(scale_from_pt, 4),

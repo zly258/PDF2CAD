@@ -14,9 +14,10 @@
 import argparse
 import json
 import os
+import sys
 from datetime import datetime
 
-from .core.config import EngineConfig
+from .core.config import DEFAULT_DXF_VERSION, EngineConfig, SUPPORTED_DXF_VERSIONS
 from .core.converter import convert_any_to_dxf, convert_batch_to_dxf
 from .ui.helpers import _collect_input_files_from_folder, generate_timestamped_dxf_path
 from .version import GUI_TITLE, __copyright__, __version__
@@ -25,13 +26,25 @@ from .version import GUI_TITLE, __copyright__, __version__
 def main(argv=None):
     parser = argparse.ArgumentParser(
         description=f"{GUI_TITLE} v{__version__} ({__copyright__})",
-                        epilog="不带参数运行时启动图形界面。"
+        epilog="不带参数运行时启动图形界面。"
     )
     parser.add_argument("-v", "--version", action="version", version=f"pdf2cad v{__version__} ({__copyright__})")
     parser.add_argument("input", nargs="*", help="输入打印版 PDF 路径，或包含 PDF 图纸的目录")
     parser.add_argument("-o", "--output", type=str, default=None, help="输出 .dxf 文件路径（单文件）或输出目录（批量）")
     parser.add_argument("--scale", type=float, default=None, help="手动指定比例（毫米/磅）；留空按尺寸标注自动 1:1 标定")
-    parser.add_argument("--lwpolyline", action="store_true", help="使用现代 DXF R2000 (AC1015) 的 LWPOLYLINE 轻量多段线，显著精简文件体积")
+    parser.add_argument(
+        "--dxf-version",
+        type=str.upper,
+        default=DEFAULT_DXF_VERSION,
+        choices=list(SUPPORTED_DXF_VERSIONS),
+        help="输出 DXF 版本：AC1032（默认，AutoCAD 2018 UTF-8）/ AC1015（R2000）/ AC1009（旧版 R12）",
+    )
+    parser.add_argument(
+        "--lwpolyline",
+        action="store_true",
+        default=None,
+        help="显式启用 LWPOLYLINE 轻量多段线（现代 DXF AC1032/AC1015 默认已启用，保留用于兼容旧脚本）",
+    )
     parser.add_argument("--keep-layers", action="store_true", help="保留 PDF 原始图层名（默认按 文字/标注/轮廓/图框 标准图层输出）")
     parser.add_argument("--layer-naming", type=str, default="zh", choices=["zh", "en", "bilingual"], help="标准图层命名：zh=中文 / en=英文 / bilingual=双语（默认 zh）")
     parser.add_argument("-j", "--jobs", type=int, default=1, help="批量转换并发进程数（默认 1；0 表示自动按 CPU 核心数并行）")
@@ -39,9 +52,20 @@ def main(argv=None):
     args = parser.parse_args(argv)
 
     if args.input and not args.gui:
+        dxf_ver = args.dxf_version
+        if dxf_ver == "AC1009":
+            print(
+                "警告：已选择旧版 DXF R12 (AC1009)，部分现代 AutoCAD 版本可能存在打开兼容性风险；推荐使用默认 AC1032 (AutoCAD 2018)。",
+                file=sys.stderr,
+            )
+            use_lw = False
+        else:
+            use_lw = True if args.lwpolyline is None else bool(args.lwpolyline)
+
         cfg = EngineConfig(
             user_scale=args.scale,
-            use_lwpolyline=args.lwpolyline,
+            dxf_version=dxf_ver,
+            use_lwpolyline=use_lw,
             standard_layers=not args.keep_layers,
             layer_naming=args.layer_naming,
         )

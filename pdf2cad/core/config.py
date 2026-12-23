@@ -14,13 +14,18 @@
 import os
 from dataclasses import dataclass
 
+SUPPORTED_DXF_VERSIONS = ("AC1032", "AC1015", "AC1009")
+DEFAULT_DXF_VERSION = "AC1032"
+
 
 @dataclass
 class EngineConfig:
     """
     转换配置（OCR 固定使用内置 RapidOCR；如需接入其他 OCR 引擎，开发者直接修改源码接入）：
     - user_scale: 手动指定比例（毫米/磅）；None 时按尺寸标注自动 1:1 标定
-    - use_lwpolyline: 使用 DXF R2000 LWPOLYLINE 精简文件体积
+    - dxf_version: 输出 DXF 版本："AC1032"（默认，AutoCAD 2018，UTF-8）、"AC1015"（AutoCAD 2000，GBK）、
+      "AC1009"（旧版 R12，GBK，现代 AutoCAD 可能存在兼容性风险）
+    - use_lwpolyline: 使用 LWPOLYLINE 轻量多段线（现代 DXF 默认启用；AC1009 下自动降阶为 POLYLINE）
     - standard_layers: 按文字/标注/轮廓/图框四个标准图层输出（False 时保留 PDF 原始图层名）
     - layer_naming: 标准图层命名："zh"（文字/标注/轮廓/图框）、"en"（TEXT/DIM/CONTOUR/FRAME）、
       "bilingual"（TEXT-文字/DIM-标注/CONTOUR-轮廓/FRAME-图框）
@@ -28,5 +33,6 @@ class EngineConfig:
     standard_layers: bool = os.environ.get("STANDARD_LAYERS", "1").lower() in ("1", "true", "yes")
     layer_naming: str = os.environ.get("LAYER_NAMING", "zh")
     user_scale: float = None
-    use_lwpolyline: bool = os.environ.get("DXF_LWPOLYLINE", "0").lower() in ("1", "true", "yes")
+    dxf_version: str = os.environ.get("DXF_VERSION", DEFAULT_DXF_VERSION)
+    use_lwpolyline: bool = os.environ.get("DXF_LWPOLYLINE", "1").lower() in ("1", "true", "yes")
     output_dir: str = None

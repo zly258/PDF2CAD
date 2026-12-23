@@ -424,7 +424,7 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
         single_arrows_pt,
         typical_arrow_len_pt,
         auto_scale,
-    ) = assemble_all_annotations(solids_pt, all_strokes_pt, pdf_texts_pt, recognizer)
+    ) = assemble_all_annotations(solids_pt, all_strokes_pt, pdf_texts_pt, recognizer, page_size_pt=(mb_w, mb_h))
 
     scale_from_pt = cfg.user_scale if cfg.user_scale is not None else auto_scale
 

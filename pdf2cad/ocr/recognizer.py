@@ -266,7 +266,13 @@ class UniversalTextRecognizer:
 
             if n == 3:
                 mid_y = (s[1][1] - y0) / max(h, 1e-4)
-                return "L" if mid_y < 0.35 else "7"
+                if mid_y < 0.35:
+                    return "L"
+                stem_dx = abs(s[2][0] - s[1][0]) / max(h, 1e-4)
+                serif_dy = (s[1][1] - s[0][1]) / max(h, 1e-4)
+                if aspect < 0.32 or (stem_dx < 0.12 and serif_dy > 0.08):
+                    return "1"
+                return "7"
             if n == 4:
                 d01 = math.hypot(s[1][0] - s[0][0], s[1][1] - s[0][1])
                 d23 = math.hypot(s[3][0] - s[2][0], s[3][1] - s[2][1])
@@ -283,6 +289,10 @@ class UniversalTextRecognizer:
                 return "0" if is_closed else "5"
             if n == 23:
                 cy = sum(p[1] for p in s) / n
+                ymid = 0.5 * (y0 + y1)
+                # 6 的圆肚在下半部（顶点质心低于字框中线），9 的圆肚在上半部（质心高于字框中线）
+                if abs(cy - ymid) > 0.04 * max(h, 1e-4):
+                    return "6" if cy < ymid else "9"
                 return "6" if s[0][1] > cy else "9"
             if n >= 26:
                 return "8"
@@ -378,11 +388,32 @@ class UniversalTextRecognizer:
             for ch in s
         )
 
-    def run_rapid_on_image(self, arr_rgb):
-        """调用 RapidOCR (rapidocr_onnxruntime / rapidocr) 识别单块图像文字。"""
+    @staticmethod
+    def _parse_box_bounds(box):
+        """从 RapidOCR 4 点检测框解析像素边界 (x_min, x_max, y_min, y_max)，无有效框时返回 None。"""
+        if box is None:
+            return None
+        try:
+            pts = [(float(p[0]), float(p[1])) for p in box if len(p) >= 2]
+            if len(pts) < 2:
+                return None
+            xs = [p[0] for p in pts]
+            ys = [p[1] for p in pts]
+            return (min(xs), max(xs), min(ys), max(ys))
+        except Exception:
+            return None
+
+    def run_rapid_on_image_detailed(self, arr_rgb):
+        """调用 RapidOCR 并保留置信度与分箱像素坐标。
+
+        返回 (full_txt, min_conf, segments)：
+        - full_txt: 拼接后的整行文本
+        - min_conf: 最小置信度（无分数时为 None）
+        - segments: [(x_min_px, x_max_px, y_min_px, y_max_px, txt, conf), ...]（按 x_min_px 排序）
+        """
         rapid_inst = self.get_rapid_ocr()
         if rapid_inst is None:
-            return ""
+            return "", None, []
         det = getattr(rapid_inst, "text_det", None)
         saved_limit = None
         try:
@@ -401,18 +432,59 @@ class UniversalTextRecognizer:
             out = rapid_inst(arr_rgb)
             res = out[0] if isinstance(out, tuple) else out
             if not res:
-                return ""
+                return "", None, []
+
+            raw_entries = []
             if hasattr(res, "txts") and res.txts:
-                return "".join(str(t) for t in res.txts if t).strip()
-            lines_txt = []
-            for item in res:
-                if isinstance(item, (list, tuple)) and len(item) >= 2:
-                    lines_txt.append(str(item[1]))
-                elif isinstance(item, dict) and "txt" in item:
-                    lines_txt.append(str(item["txt"]))
-            return "".join(lines_txt).strip()
+                txts = list(res.txts)
+                scores = list(getattr(res, "scores", None) or [])
+                boxes = list(getattr(res, "boxes", None) or [])
+                for idx_t, t in enumerate(txts):
+                    if not t:
+                        continue
+                    sc = float(scores[idx_t]) if idx_t < len(scores) and scores[idx_t] is not None else None
+                    bx = self._parse_box_bounds(boxes[idx_t]) if idx_t < len(boxes) else None
+                    raw_entries.append((bx, str(t), sc))
+            else:
+                for item in res:
+                    if isinstance(item, (list, tuple)) and len(item) >= 2:
+                        bx = self._parse_box_bounds(item[0])
+                        t = str(item[1])
+                        sc = None
+                        if len(item) >= 3 and item[2] is not None:
+                            try:
+                                sc = float(item[2])
+                            except Exception:
+                                sc = None
+                        raw_entries.append((bx, t, sc))
+                    elif isinstance(item, dict) and "txt" in item:
+                        bx = self._parse_box_bounds(item.get("box"))
+                        t = str(item["txt"])
+                        sc = item.get("score")
+                        try:
+                            sc = float(sc) if sc is not None else None
+                        except Exception:
+                            sc = None
+                        raw_entries.append((bx, t, sc))
+
+            if not raw_entries:
+                return "", None, []
+
+            # 若全部含有效检测框，按 x_min 排序以保证从左到右阅读顺序
+            if all(e[0] is not None for e in raw_entries):
+                raw_entries.sort(key=lambda e: e[0][0])
+
+            full_txt = "".join(e[1] for e in raw_entries if e[1]).strip()
+            confs = [e[2] for e in raw_entries if e[2] is not None]
+            min_conf = min(confs) if confs else None
+            segments = []
+            for bx, t, sc in raw_entries:
+                ts = t.strip()
+                if bx is not None and ts:
+                    segments.append((bx[0], bx[1], bx[2], bx[3], ts, sc))
+            return full_txt, min_conf, segments
         except Exception:
-            return ""
+            return "", None, []
         finally:
             if saved_limit is not None and det is not None:
                 try:
@@ -420,39 +492,108 @@ class UniversalTextRecognizer:
                 except Exception:
                     pass
 
-    def recognize_cluster_detailed(self, strokes_pt, angle_deg=0.0):
-        """单次完成字形簇的旋转、拓扑解码、按需光栅化与 RapidOCR 兜底（带缓存，杜绝重复计算）。
+    def run_rapid_on_image(self, arr_rgb):
+        """调用 RapidOCR (rapidocr_onnxruntime / rapidocr) 识别单块图像文字。"""
+        txt, _, _ = self.run_rapid_on_image_detailed(arr_rgb)
+        return txt
 
-        返回 (text, uncertain, topo_str, unk_cnt, char_boxes, used_ocr)。
-        """
+    def recognize_cluster_with_fidelity(self, strokes_pt, angle_deg=0.0, target_height=80):
+        """单次完成字形簇的旋转、拓扑解码、按需光栅化与 RapidOCR 兜底，并附带置信度与分箱 PDF 坐标。"""
         rot_strokes = self.rotate_strokes_upright(strokes_pt, angle_deg=angle_deg)
 
         # 1. 纯数字/ASCII 工程单线符号优先走零误差几何拓扑解析（无需光栅化，零 OCR 开销）
         topo_ascii, unk_ascii, char_boxes = self.segment_and_decode_upright_strokes(rot_strokes)
         if unk_ascii == 0 and topo_ascii:
-            return topo_ascii, False, topo_ascii, 0, char_boxes, False
+            return {
+                "text": topo_ascii,
+                "uncertain": False,
+                "topo_str": topo_ascii,
+                "unk_cnt": 0,
+                "char_boxes": char_boxes,
+                "used_ocr": False,
+                "ocr_conf": 1.0,
+                "segments_pt": [],
+            }
 
-        # 2. 查询同图纸重复字形簇缓存，避免对重复标注（如多处相同文字/代号）重复执行光栅化与 OCR
+        # 2. 查询同图纸重复字形簇缓存，避免对重复标注重复执行光栅化与 OCR
         sig = self._cluster_signature(rot_strokes)
         if sig is not None and sig in self._cluster_cache:
-            c_txt, c_unc, c_used_ocr = self._cluster_cache[sig]
-            return c_txt, c_unc, topo_ascii, unk_ascii, char_boxes, c_used_ocr
+            cached = self._cluster_cache[sig]
+            c_txt, c_unc, c_used_ocr, c_conf = cached
+            return {
+                "text": c_txt,
+                "uncertain": c_unc,
+                "topo_str": topo_ascii,
+                "unk_cnt": unk_ascii,
+                "char_boxes": char_boxes,
+                "used_ocr": c_used_ocr,
+                "ocr_conf": c_conf,
+                "segments_pt": [],
+            }
 
         # 3. 仅当 RapidOCR 可用时才执行光栅化与离线识别
         if self.get_rapid_ocr() is not None:
-            img, _ = self.render_strokes_to_pil(strokes_pt, angle_deg=angle_deg, rot_strokes=rot_strokes)
-            txt = self.run_rapid_on_image(img)
+            img, _ = self.render_strokes_to_pil(
+                strokes_pt, angle_deg=angle_deg, target_height=target_height, rot_strokes=rot_strokes
+            )
+            txt, min_conf, segs_px = self.run_rapid_on_image_detailed(img)
             if txt and self.is_plausible_ocr_text(txt):
+                segments_pt = []
+                r_pts = [p for s in rot_strokes for p in s]
+                if segs_px and r_pts:
+                    rx0 = min(p[0] for p in r_pts)
+                    ry0 = min(p[1] for p in r_pts)
+                    ry1 = max(p[1] for p in r_pts)
+                    rh = max(ry1 - ry0, 1e-3)
+                    scale = target_height / rh
+                    pad = 20.0
+                    for px0, px1, py0, py1, seg_txt, seg_conf in segs_px:
+                        sx0 = rx0 + max(0.0, (px0 - pad) / scale)
+                        sx1 = rx0 + max(0.0, (px1 - pad) / scale)
+                        segments_pt.append((sx0 - rx0, sx1 - rx0, seg_txt, seg_conf))
                 if sig is not None:
-                    self._cluster_cache[sig] = (txt, False, True)
-                return txt, False, topo_ascii, unk_ascii, char_boxes, True
+                    self._cluster_cache[sig] = (txt, False, True, min_conf)
+                return {
+                    "text": txt,
+                    "uncertain": False,
+                    "topo_str": topo_ascii,
+                    "unk_cnt": unk_ascii,
+                    "char_boxes": char_boxes,
+                    "used_ocr": True,
+                    "ocr_conf": min_conf,
+                    "segments_pt": segments_pt,
+                }
 
         # 4. 未识别：保留拓扑解析出的部分（未知字形以 ? 占位），交由上层按区域策略处理
         res_txt = topo_ascii.strip()
         res_unc = bool(res_txt)
         if sig is not None:
-            self._cluster_cache[sig] = (res_txt, res_unc, False)
-        return res_txt, res_unc, topo_ascii, unk_ascii, char_boxes, False
+            self._cluster_cache[sig] = (res_txt, res_unc, False, None)
+        return {
+            "text": res_txt,
+            "uncertain": res_unc,
+            "topo_str": topo_ascii,
+            "unk_cnt": unk_ascii,
+            "char_boxes": char_boxes,
+            "used_ocr": False,
+            "ocr_conf": None,
+            "segments_pt": [],
+        }
+
+    def recognize_cluster_detailed(self, strokes_pt, angle_deg=0.0):
+        """单次完成字形簇的旋转、拓扑解码、按需光栅化与 RapidOCR 兜底（带缓存，杜绝重复计算）。
+
+        返回 (text, uncertain, topo_str, unk_cnt, char_boxes, used_ocr)。
+        """
+        info = self.recognize_cluster_with_fidelity(strokes_pt, angle_deg=angle_deg)
+        return (
+            info["text"],
+            info["uncertain"],
+            info["topo_str"],
+            info["unk_cnt"],
+            info["char_boxes"],
+            info["used_ocr"],
+        )
 
     def recognize_cluster(self, strokes_pt, angle_deg=0.0):
         """识别一个字形簇：拓扑解析优先，失败回退 RapidOCR。

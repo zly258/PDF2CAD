@@ -21,6 +21,7 @@ from .encoding import (
     is_annotation_layer,
     is_pure_dim_or_text_layer,
     is_shx_text_candidate_layer,
+    is_title_or_frame_layer,
     parse_dimension_numeric_value,
 )
 from .geometry import (
@@ -340,9 +341,464 @@ def _is_plausible_shx_cluster(cx0, cy0, cx1, cy1, items, typical_arrow_len, near
     return True
 
 
-def assemble_all_annotations(solids_pt, all_strokes_pt, pdf_texts_pt, recognizer):
+
+def _estimate_cad_text_width(text, height_pt, width_factor=0.78):
+    """估算字符串在 AutoCAD (txt.shx + gbcbig.shx) 下按给定字高与宽比渲染的近似宽度（单位 pt）。"""
+    if not text or height_pt <= 0:
+        return 0.0
+    total = 0.0
+    narrow_ascii = ".,:;'`!|iIl1()[]{} "
+    for ch in text:
+        code = ord(ch)
+        if ch == " ":
+            total += 0.45
+        elif code > 127 and ch not in "°±ØΦ∅×÷":
+            total += 1.0
+        elif ch in narrow_ascii:
+            total += 0.42
+        else:
+            total += 0.66
+    return total * height_pt * width_factor
+
+
+def _is_non_dimension_prose_text(txt):
+    """判断文本是否为明显非尺寸的纯中文/纯字母人名或说明词（无任何数字且无法解析为尺寸值）。"""
+    if not txt:
+        return False
+    s = str(txt).strip()
+    if not s:
+        return False
+    if parse_dimension_numeric_value(s) is not None:
+        return False
+    if any(ch.isdigit() for ch in s):
+        return False
+    return True
+
+
+def _detect_architectural_tick_pairs(two_pt_lines, used_stroke_indices):
+    """识别建筑/给排水工程图常用的 45° 斜线（短划）尺寸端点对，并绑定其连接的尺寸线。
+
+    防假阳性约束：
+    1) 仅在标注/文字/默认 '0' 层检测，严格排除几何轮廓/剖面线/中心线/图框/标题栏层；
+    2) 两端斜线长度相近（1.6..18pt，差 <= 25%）、同色同层且方向平行（|dot| >= 0.94）；
+    3) 斜线与两端中点连线（尺寸线方向）夹角必须在约 30°~60°（|dot| in [0.48, 0.88]）；
+    4) 必须存在至少一条同色、位于标注/默认层、与中点连线共线且覆盖 >= 65% 跨距的连接尺寸线。
+    """
+    ticks = []
+    dim_lines_pool = []
+    for l_idx, p0, p1, l_len, l_info in two_pt_lines:
+        if l_idx in used_stroke_indices:
+            continue
+        lay = l_info['layer']
+        if is_title_or_frame_layer(lay) or not is_annotation_layer(lay):
+            continue
+        dx, dy = p1[0] - p0[0], p1[1] - p0[1]
+        seg_len = math.hypot(dx, dy)
+        if seg_len < 1.6:
+            continue
+        vx, vy = dx / seg_len, dy / seg_len
+        if vy < -1e-6 or (abs(vy) <= 1e-6 and vx < 0):
+            vx, vy = -vx, -vy
+        if 1.6 <= seg_len <= 18.0:
+            ticks.append({
+                's_idx': l_idx,
+                'layer': lay,
+                'aci': l_info['aci'],
+                'p0': p0,
+                'p1': p1,
+                'mid': (0.5 * (p0[0] + p1[0]), 0.5 * (p0[1] + p1[1])),
+                'dir': (vx, vy),
+                'len': seg_len,
+            })
+        if seg_len >= 4.0:
+            dim_lines_pool.append((l_idx, p0, p1, seg_len, vx, vy, lay, l_info['aci']))
+
+    if len(ticks) < 2 or not dim_lines_pool:
+        return []
+
+    dim_grid = SpatialGrid2D(cell_size=40.0)
+    for d_i, (l_idx, p0, p1, seg_len, vx, vy, lay, aci) in enumerate(dim_lines_pool):
+        x0, x1 = (p0[0], p1[0]) if p0[0] <= p1[0] else (p1[0], p0[0])
+        y0, y1 = (p0[1], p1[1]) if p0[1] <= p1[1] else (p1[1], p0[1])
+        dim_grid.insert_bbox(x0 - 8.0, y0 - 8.0, x1 + 8.0, y1 + 8.0, d_i)
+
+    def _find_connecting_dim_line(tk1, tk2):
+        m1, m2 = tk1['mid'], tk2['mid']
+        dx, dy = m2[0] - m1[0], m2[1] - m1[1]
+        dist = math.hypot(dx, dy)
+        l_avg = 0.5 * (tk1['len'] + tk2['len'])
+        if dist < max(1.2 * l_avg, 4.0):
+            return None
+        ux, uy = dx / dist, dy / dist
+        nx, ny = -uy, ux
+        dot1 = abs(tk1['dir'][0] * ux + tk1['dir'][1] * uy)
+        dot2 = abs(tk2['dir'][0] * ux + tk2['dir'][1] * uy)
+        # 斜线与尺寸线夹角约 30°~60°（cos60=0.5, cos30=0.866，留微小容差 0.48..0.88）
+        if not (0.48 <= dot1 <= 0.88 and 0.48 <= dot2 <= 0.88):
+            return None
+
+        bx0, bx1 = (m1[0], m2[0]) if m1[0] <= m2[0] else (m2[0], m1[0])
+        by0, by1 = (m1[1], m2[1]) if m1[1] <= m2[1] else (m2[1], m1[1])
+        pad = l_avg * 1.5
+        intervals = []
+        matched_layers = []
+        best_stream_gap = 999999
+        s_lo = min(tk1['s_idx'], tk2['s_idx'])
+        s_hi = max(tk1['s_idx'], tk2['s_idx'])
+        for d_i in dim_grid.query_bbox(bx0 - pad, by0 - pad, bx1 + pad, by1 + pad):
+            l_idx, p0, p1, seg_len, vx, vy, lay, aci = dim_lines_pool[d_i]
+            if l_idx == tk1['s_idx'] or l_idx == tk2['s_idx']:
+                continue
+            if aci != tk1['aci']:
+                continue
+            if lay != tk1['layer'] and tk1['layer'] != '0' and lay != '0':
+                continue
+            if abs(vx * ux + vy * uy) < 0.985:
+                continue
+            perp = abs((p0[0] - m1[0]) * nx + (p0[1] - m1[1]) * ny)
+            if perp > max(0.35 * l_avg, 1.0):
+                continue
+            proj0 = (p0[0] - m1[0]) * ux + (p0[1] - m1[1]) * uy
+            proj1 = (p1[0] - m1[0]) * ux + (p1[1] - m1[1]) * uy
+            pmin, pmax = (proj0, proj1) if proj0 <= proj1 else (proj1, proj0)
+            if pmin < -1.8 * l_avg or pmax > dist + 1.8 * l_avg:
+                continue
+            c0, c1 = max(0.0, pmin), min(dist, pmax)
+            if c1 > c0 + 1e-3:
+                intervals.append((c0, c1))
+                sgap = 0 if s_lo <= l_idx <= s_hi else min(abs(l_idx - s_lo), abs(l_idx - s_hi))
+                if sgap < best_stream_gap:
+                    best_stream_gap = sgap
+                matched_layers.append((sgap, lay))
+
+        if not intervals:
+            return None
+        intervals.sort()
+        covered = 0.0
+        cur_a, cur_b = intervals[0]
+        for a, b in intervals[1:]:
+            if a <= cur_b:
+                if b > cur_b:
+                    cur_b = b
+            else:
+                covered += cur_b - cur_a
+                cur_a, cur_b = a, b
+        covered += cur_b - cur_a
+        if covered < 0.65 * dist:
+            return None
+
+        # 优先采用非 '0' 的标注层（AutoCAD 建筑斜线块常落在 '0' 层而尺寸线在标注层）
+        matched_layers.sort(key=lambda x: (0 if x[1] != '0' else 1, x[0]))
+        dim_layer = matched_layers[0][1]
+        return dim_layer, ux, uy
+
+    tick_pairs = []
+    used_tick_pos = set()
+
+    # Pass 1: 流顺序相邻配对（AutoCAD 打印 PDF 同一标注的两端斜线通常紧邻输出）
+    n_tk = len(ticks)
+    for i in range(n_tk):
+        if i in used_tick_pos:
+            continue
+        tk1 = ticks[i]
+        best_j = None
+        best_res = None
+        for j in range(i + 1, min(n_tk, i + 7)):
+            if j in used_tick_pos:
+                continue
+            tk2 = ticks[j]
+            if tk2['s_idx'] - tk1['s_idx'] > 12:
+                break
+            if tk2['layer'] != tk1['layer'] or tk2['aci'] != tk1['aci']:
+                continue
+            if abs(tk1['len'] - tk2['len']) > 0.25 * max(tk1['len'], tk2['len']):
+                continue
+            if abs(tk1['dir'][0] * tk2['dir'][0] + tk1['dir'][1] * tk2['dir'][1]) < 0.94:
+                continue
+            res = _find_connecting_dim_line(tk1, tk2)
+            if res is not None:
+                best_j = j
+                best_res = res
+                break
+        if best_j is not None:
+            used_tick_pos.add(i)
+            used_tick_pos.add(best_j)
+            dim_layer, ux, uy = best_res
+            tk2 = ticks[best_j]
+            ep1 = {
+                'solid_id': -1 - tk1['s_idx'],
+                'stream_pos': tk1['s_idx'],
+                'layer': dim_layer,
+                'tick_layer': tk1['layer'],
+                'tick_s_idx': tk1['s_idx'],
+                'aci': tk1['aci'],
+                'tip': tk1['mid'],
+                'base_mid': tk1['mid'],
+                'pts': [tk1['p0'], tk1['p1']],
+                'dir': (-ux, -uy),
+                'length': tk1['len'],
+                'is_tick': True,
+            }
+            ep2 = {
+                'solid_id': -1 - tk2['s_idx'],
+                'stream_pos': tk2['s_idx'],
+                'layer': dim_layer,
+                'tick_layer': tk2['layer'],
+                'tick_s_idx': tk2['s_idx'],
+                'aci': tk2['aci'],
+                'tip': tk2['mid'],
+                'base_mid': tk2['mid'],
+                'pts': [tk2['p0'], tk2['p1']],
+                'dir': (ux, uy),
+                'length': tk2['len'],
+                'is_tick': True,
+            }
+            tick_pairs.append((ep1, ep2))
+
+    # Pass 2: 空间几何兜底配对（兼容非连续流顺序的 PDF 生成器）
+    rem_tick_indices = [i for i in range(n_tk) if i not in used_tick_pos]
+    if len(rem_tick_indices) >= 2:
+        tk_grid = SpatialGrid2D(cell_size=25.0)
+        for ti in rem_tick_indices:
+            mx, my = ticks[ti]['mid']
+            r = ticks[ti]['len']
+            tk_grid.insert_bbox(mx - r, my - r, mx + r, my + r, ti)
+
+        for l_idx, p0, p1, seg_len, vx, vy, lay, aci in dim_lines_pool:
+            if seg_len < 6.0:
+                continue
+            cands0 = []
+            cands1 = []
+            for ti in tk_grid.query_bbox(p0[0] - 12.0, p0[1] - 12.0, p0[0] + 12.0, p0[1] + 12.0):
+                if ti in used_tick_pos:
+                    continue
+                tk = ticks[ti]
+                if tk['aci'] != aci:
+                    continue
+                if tk['layer'] != lay and tk['layer'] != '0' and lay != '0':
+                    continue
+                if math.hypot(tk['mid'][0] - p0[0], tk['mid'][1] - p0[1]) <= 1.6 * tk['len']:
+                    cands0.append(ti)
+            if not cands0:
+                continue
+            for ti in tk_grid.query_bbox(p1[0] - 12.0, p1[1] - 12.0, p1[0] + 12.0, p1[1] + 12.0):
+                if ti in used_tick_pos or ti in cands0:
+                    continue
+                tk = ticks[ti]
+                if tk['aci'] != aci:
+                    continue
+                if tk['layer'] != lay and tk['layer'] != '0' and lay != '0':
+                    continue
+                if math.hypot(tk['mid'][0] - p1[0], tk['mid'][1] - p1[1]) <= 1.6 * tk['len']:
+                    cands1.append(ti)
+            if not cands1:
+                continue
+            found = False
+            for i0 in cands0:
+                if i0 in used_tick_pos:
+                    continue
+                tk1 = ticks[i0]
+                for i1 in cands1:
+                    if i1 in used_tick_pos or i1 == i0:
+                        continue
+                    tk2 = ticks[i1]
+                    if tk2['layer'] != tk1['layer'] or abs(tk1['len'] - tk2['len']) > 0.25 * max(tk1['len'], tk2['len']):
+                        continue
+                    if abs(tk1['dir'][0] * tk2['dir'][0] + tk1['dir'][1] * tk2['dir'][1]) < 0.94:
+                        continue
+                    res = _find_connecting_dim_line(tk1, tk2)
+                    if res is not None:
+                        used_tick_pos.add(i0)
+                        used_tick_pos.add(i1)
+                        dim_layer, ux, uy = res
+                        ep1 = {
+                            'solid_id': -1 - tk1['s_idx'],
+                            'stream_pos': tk1['s_idx'],
+                            'layer': dim_layer,
+                            'tick_layer': tk1['layer'],
+                            'tick_s_idx': tk1['s_idx'],
+                            'aci': tk1['aci'],
+                            'tip': tk1['mid'],
+                            'base_mid': tk1['mid'],
+                            'pts': [tk1['p0'], tk1['p1']],
+                            'dir': (-ux, -uy),
+                            'length': tk1['len'],
+                            'is_tick': True,
+                        }
+                        ep2 = {
+                            'solid_id': -1 - tk2['s_idx'],
+                            'stream_pos': tk2['s_idx'],
+                            'layer': dim_layer,
+                            'tick_layer': tk2['layer'],
+                            'tick_s_idx': tk2['s_idx'],
+                            'aci': tk2['aci'],
+                            'tip': tk2['mid'],
+                            'base_mid': tk2['mid'],
+                            'pts': [tk2['p0'], tk2['p1']],
+                            'dir': (ux, uy),
+                            'length': tk2['len'],
+                            'is_tick': True,
+                        }
+                        tick_pairs.append((ep1, ep2))
+                        found = True
+                        break
+                if found:
+                    break
+
+    return tick_pairs
+
+
+def _find_multiline_paragraph_clusters(line_clusters, typical_arrow_len):
+    """识别多行 SHX 长段中文说明段落块（如设计施工说明栏），返回应保留原始 SHX 笔画的簇下标集合。
+
+    判定条件（严格避免误伤独立短标签与 3 行以内短注记）：
+    - 同图层、水平方向相近高度（h 比值 0.62..1.60）的逻辑行，按纵向间距 <= 2.6*h 且水平重叠/左对齐聚类；
+    - 纵向连续堆叠 >= 4 行，且其中至少 2 行为长段文字（行宽 >= 10*h 且笔画数 >= 45）。
+    - 命中段落块的所有行（含同行短续段与孤立标点碎片）整体保留原始 SHX 笔画，杜绝行内大片空白与标点漂移。
+    """
+    by_layer = {}
+    for idx, (cx0, cy0, cx1, cy1, items) in enumerate(line_clusters):
+        cw, ch = cx1 - cx0, cy1 - cy0
+        if ch <= 1e-3 or cw < ch * 0.45:
+            # 跳过明显竖排文字（单字标点若极矮如 0.7x2.5 仍可能归同行，由下方行吸附处理）
+            if ch > cw * 1.8 and len(items) >= 4:
+                continue
+        if ch > typical_arrow_len * 4.2:
+            continue
+        lay = items[0][5]['layer']
+        by_layer.setdefault(lay, []).append((idx, cx0, cy0, cx1, cy1, len(items)))
+
+    para_indices = set()
+    for lay, clist in by_layer.items():
+        if len(clist) < 4:
+            continue
+        # 按 y 中心从上到下排序，再按 x0 排序
+        clist.sort(key=lambda c: (-0.5 * (c[2] + c[4]), c[1]))
+
+        # 1) 将同一水平行、同一栏内的多个片段（含逗号/句号分段）归并成逻辑行
+        rows = []
+        for idx, cx0, cy0, cx1, cy1, n_st in clist:
+            ymid = 0.5 * (cy0 + cy1)
+            ch = max(cy1 - cy0, 1e-3)
+            placed = False
+            for r in rows:
+                r_h = max(r['h'], ch)
+                if abs(ymid - r['ymid']) <= 0.55 * r_h:
+                    # 同一栏内水平间隙 <= 4.5 * 行高，避免跨栏合并
+                    h_gap = max(0.0, max(cx0, r['x0']) - min(cx1, r['x1']))
+                    if h_gap <= max(4.5 * r_h, 25.0):
+                        r['x0'] = min(r['x0'], cx0)
+                        r['x1'] = max(r['x1'], cx1)
+                        r['y0'] = min(r['y0'], cy0)
+                        r['y1'] = max(r['y1'], cy1)
+                        r['h'] = max(r['h'], ch)
+                        r['ymid'] = 0.5 * (r['y0'] + r['y1'])
+                        r['strokes'] += n_st
+                        r['cids'].append(idx)
+                        placed = True
+                        break
+            if not placed:
+                rows.append({
+                    'x0': cx0, 'x1': cx1, 'y0': cy0, 'y1': cy1,
+                    'h': ch, 'ymid': ymid, 'strokes': n_st, 'cids': [idx],
+                })
+
+        n_rows = len(rows)
+        if n_rows < 4:
+            continue
+
+        # 2) 并查集聚类纵向堆叠的同栏段落行
+        parent = list(range(n_rows))
+
+        def rfind(x):
+            while parent[x] != x:
+                parent[x] = parent[parent[x]]
+                x = parent[x]
+            return x
+
+        def runion(a, b):
+            ra, rb = rfind(a), rfind(b)
+            if ra != rb:
+                parent[rb] = ra
+
+        for i in range(n_rows):
+            ri = rows[i]
+            for j in range(i + 1, n_rows):
+                rj = rows[j]
+                dy = abs(ri['ymid'] - rj['ymid'])
+                h_max = max(ri['h'], rj['h'])
+                if dy > 2.8 * h_max:
+                    continue
+                h_min = min(ri['h'], rj['h'])
+                if h_min < 0.55 * h_max:
+                    continue
+                ov_x = min(ri['x1'], rj['x1']) - max(ri['x0'], rj['x0'])
+                left_aligned = abs(ri['x0'] - rj['x0']) <= 3.5 * h_max
+                if ov_x >= 0.0 or left_aligned:
+                    runion(i, j)
+
+        groups = {}
+        for i, r in enumerate(rows):
+            groups.setdefault(rfind(i), []).append(r)
+
+        for grp in groups.values():
+            if len(grp) < 4:
+                continue
+            long_rows = sum(
+                1 for r in grp
+                if (r['x1'] - r['x0']) >= 10.0 * max(r['h'], 1e-3) and r['strokes'] >= 30
+            )
+            if long_rows >= 2:
+                for r in grp:
+                    para_indices.update(r['cids'])
+
+    return para_indices
+
+
+
+def _resolve_safe_auto_scale(scale_ratios, pdf_texts_pt=None, page_size_pt=None):
+    """稳健估算图纸缩放比例，返回 (auto_scale_mm_per_pt, dim_scale_mm_per_pt)。
+
+    - 先对 scale_ratios 做中位数内点过滤（仅保留 [0.80*med, 1.25*med] 内点且至少 3 个），得到 dim_scale；
+    - 再校验图幅与内嵌字高合理性：对于 1:20/1:40/1:100 等大比例建筑/给排水图纸（如 dim_scale=15.35），
+      避免把整张 A1/A2 图幅放大 40+ 倍至数十米，自动回退纸面 1:1 比例 25.4/72 (0.3528 mm/pt)，
+      同时仍保留 dim_scale 供尺寸数字 6/9 校验与缺字回填使用。
+    """
+    paper_scale = 25.4 / 72.0
+    valid = [float(r) for r in (scale_ratios or ()) if r is not None and math.isfinite(r) and r > 1e-4]
+    if len(valid) < 3:
+        return paper_scale, None
+
+    med0 = float(np.median(valid))
+    inliers = [r for r in valid if 0.80 * med0 <= r <= 1.25 * med0]
+    if len(inliers) < 3:
+        return paper_scale, None
+
+    dim_scale = float(np.median(inliers))
+
+    # 比例与图幅/字高合理性门禁：仅对 1:1 ~ 1:10 机械/常规零件图启用整图自动比例缩放
+    if not (0.15 <= dim_scale <= 3.5):
+        return paper_scale, dim_scale
+
+    if page_size_pt is not None and len(page_size_pt) >= 2:
+        long_pt = max(float(page_size_pt[0]), float(page_size_pt[1]))
+        if long_pt > 0.0 and long_pt * dim_scale > 4500.0:
+            return paper_scale, dim_scale
+
+    font_hs = [float(t['font_h']) for t in (pdf_texts_pt or ()) if t.get('font_h', 0.0) >= 2.0]
+    if font_hs:
+        med_font_h = float(np.median(font_hs))
+        if med_font_h * dim_scale > 25.0:
+            return paper_scale, dim_scale
+
+    return dim_scale, dim_scale
+
+
+def assemble_all_annotations(solids_pt, all_strokes_pt, pdf_texts_pt, recognizer, page_size_pt=None):
     arrows = []
     for idx, (layer, aci, pts, stream_pos) in enumerate(solids_pt):
+        if is_title_or_frame_layer(layer):
+            continue
         unique_pts = []
         for p in pts:
             if all(math.hypot(p[0] - q[0], p[1] - q[1]) > 1e-4 for q in unique_pts):
@@ -523,6 +979,14 @@ def assemble_all_annotations(solids_pt, all_strokes_pt, pdf_texts_pt, recognizer
         elif box_size > max_char_size:
             long_segments.append((s_idx, s_info))
 
+    # 识别建筑/给排水斜线（45° 短划）尺寸端点对，并纳入统一尺寸组装管线
+    tick_pairs = _detect_architectural_tick_pairs(two_pt_lines, used_stroke_indices)
+    if tick_pairs:
+        dim_pairs.extend(tick_pairs)
+        dim_pairs.sort(key=lambda pair: min(pair[0]['stream_pos'], pair[1]['stream_pos']))
+        if not arrows:
+            typical_arrow_len = _estimate_typical_arrow_len(dim_pairs, angular_pairs, arrows, pdf_texts_pt, all_strokes_pt)
+
     def stream_dist_to_range(s_idx, s_start, s_end):
         if s_idx < s_start:
             return s_start - s_idx
@@ -570,17 +1034,23 @@ def assemble_all_annotations(solids_pt, all_strokes_pt, pdf_texts_pt, recognizer
         nx, ny = -uy, ux
         alen = 0.5 * (a1['length'] + a2['length'])
 
+        is_tick_pair = bool(a1.get('is_tick') and a2.get('is_tick'))
+        tick_s_ids = {a1.get('tick_s_idx'), a2.get('tick_s_idx')} if is_tick_pair else set()
+        line_win = 14 if is_tick_pair else 10
+
         dim_line_segs = []
         ext1_candidates = []
         ext2_candidates = []
 
-        lo_l = bisect_left(two_pt_line_ids, stream_start - 10)
-        hi_l = bisect_right(two_pt_line_ids, stream_end + 10)
+        lo_l = bisect_left(two_pt_line_ids, stream_start - line_win)
+        hi_l = bisect_right(two_pt_line_ids, stream_end + line_win)
         for l_idx, p0, p1, l_len, l_info in two_pt_lines[lo_l:hi_l]:
-            if l_idx in used_stroke_indices or l_len < 1e-3 or l_info['layer'] != a1['layer']:
+            if l_idx in used_stroke_indices or l_idx in tick_s_ids or l_len < 1e-3:
+                continue
+            if l_info['layer'] != a1['layer'] and not (is_tick_pair and l_info['layer'] == '0' and l_info['aci'] == a1['aci']):
                 continue
             d_curr = stream_dist_to_range(l_idx, stream_start, stream_end)
-            if d_curr > 10:
+            if d_curr > line_win:
                 continue
             l_mid = (0.5 * (p0[0] + p1[0]), 0.5 * (p0[1] + p1[1]))
             d_prev = (
@@ -653,10 +1123,12 @@ def assemble_all_annotations(solids_pt, all_strokes_pt, pdf_texts_pt, recognizer
                         dim_line_segs.append((s_idx, pts[k_seg], pts[k_seg + 1]))
                     extra_shelf_pts.extend(pts)
 
+        pending_stroke_indices = set(tick_s_ids)
         for l_idx, _, _ in dim_line_segs:
-            used_stroke_indices.add(l_idx)
+            pending_stroke_indices.add(l_idx)
         for l_idx, _, _ in ext_segs:
-            used_stroke_indices.add(l_idx)
+            pending_stroke_indices.add(l_idx)
+        pending_pdf_text_indices = set()
 
         matched_pdf_texts = []
         for t_idx, pt_item in enumerate(pdf_texts_pt):
@@ -701,7 +1173,7 @@ def assemble_all_annotations(solids_pt, all_strokes_pt, pdf_texts_pt, recognizer
 
             matched_pdf_texts.sort(key=dim_text_priority)
             main_idx, main_t = matched_pdf_texts[0]
-            used_pdf_text_indices.add(main_idx)
+            pending_pdf_text_indices.add(main_idx)
             txt = main_t['text']
             text_angle = main_t['angle']
             tx0 = min(main_t['x'], main_t['end_x'])
@@ -714,23 +1186,23 @@ def assemble_all_annotations(solids_pt, all_strokes_pt, pdf_texts_pt, recognizer
                 if abs(sub_t['angle'] - main_t['angle']) <= 10.0 and sub_t['font_h'] <= main_t['font_h'] * 0.90 and (
                     stxt in ('0', '+0', '-0') or _RE_TOL_NUM.match(stxt)
                 ) and math.hypot(sub_t['cx'] - main_t['cx'], sub_t['cy'] - main_t['cy']) <= main_t['font_h'] * 2.5:
-                    used_pdf_text_indices.add(sub_idx)
+                    pending_pdf_text_indices.add(sub_idx)
                     extra_block_texts.append(sub_t)
             lo_l2 = bisect_left(two_pt_line_ids, stream_start - 6)
             hi_l2 = bisect_right(two_pt_line_ids, stream_end + 6)
             for l_idx, p0, p1, l_len, l_info in two_pt_lines[lo_l2:hi_l2]:
-                if l_idx not in used_stroke_indices and l_info['layer'] == a1['layer']:
+                if l_idx not in used_stroke_indices and l_idx not in pending_stroke_indices and l_info['layer'] == a1['layer']:
                     if stream_dist_to_range(l_idx, stream_start, stream_end) <= 6:
                         if math.hypot(0.5 * (p0[0] + p1[0]) - main_t['cx'], 0.5 * (p0[1] + p1[1]) - main_t['cy']) <= alen * 4.0:
                             dim_line_segs.append((l_idx, p0, p1))
-                            used_stroke_indices.add(l_idx)
+                            pending_stroke_indices.add(l_idx)
         else:
             local_multi_pt_strokes = []
             local_two_pt_strokes = []
             lo_s = bisect_left(short_stroke_ids, stream_start - 14)
             hi_s = bisect_right(short_stroke_ids, stream_end + 14)
             for s_idx, sx0, sy0, sx1, sy1, s_info in short_strokes[lo_s:hi_s]:
-                if s_idx in used_stroke_indices or s_info['layer'] != a1['layer']:
+                if s_idx in used_stroke_indices or s_idx in pending_stroke_indices or s_info['layer'] != a1['layer']:
                     continue
                 d_curr = stream_dist_to_range(s_idx, stream_start, stream_end)
                 if d_curr > 14:
@@ -796,7 +1268,7 @@ def assemble_all_annotations(solids_pt, all_strokes_pt, pdf_texts_pt, recognizer
 
             if cluster:
                 for c in cluster:
-                    used_stroke_indices.add(c[0])
+                    pending_stroke_indices.add(c[0])
                 text_bbox = (
                     min(c[1] for c in cluster),
                     min(c[2] for c in cluster),
@@ -806,15 +1278,37 @@ def assemble_all_annotations(solids_pt, all_strokes_pt, pdf_texts_pt, recognizer
                 strokes_pt = [c[5]['pts'] for c in cluster]
                 txt, _uncertain = recognizer.recognize_cluster(strokes_pt, angle_deg=text_angle)
 
-        used_solid_indices.add(a1['solid_id'])
-        used_solid_indices.add(a2['solid_id'])
-
         num_val = parse_dimension_numeric_value(txt)
+
+        # 严格假阳性过滤：
+        # 1) 建筑斜线尺寸必须有连接尺寸线，且必须有尺寸界线或可解析尺寸数值，禁止把孤立斜线符号/剖面线误拼成标注；
+        # 2) 实心箭头尺寸若无尺寸线且无尺寸界线，且文字是明显非尺寸人名/纯说明词（如"程俊杰"），或不在纯标注层且无数值，则拒收。
+        if is_tick_pair:
+            if not dim_line_segs or (not ext_segs and num_val is None):
+                continue
+            if txt and _is_non_dimension_prose_text(txt) and not ext_segs:
+                continue
+        else:
+            if not dim_line_segs and not ext_segs:
+                if txt and _is_non_dimension_prose_text(txt):
+                    continue
+                if not is_pure_dim_or_text_layer(a1['layer']) and num_val is None:
+                    continue
+
+        used_stroke_indices.update(pending_stroke_indices)
+        used_pdf_text_indices.update(pending_pdf_text_indices)
+        if not is_tick_pair:
+            used_solid_indices.add(a1['solid_id'])
+            used_solid_indices.add(a2['solid_id'])
+
         if num_val is not None and dist_pt > 1e-2:
             scale_ratios.append(num_val / dist_pt)
 
+        is_oblique_dim = (5.0 < dim_angle < 85.0) or (95.0 < dim_angle < 175.0)
+        dim_kind = 'ALIGNED' if (is_tick_pair and is_oblique_dim) else 'LINEAR'
+
         assembled_dims_pt.append({
-            'kind': 'LINEAR',
+            'kind': dim_kind,
             'layer': a1['layer'],
             'aci': a1['aci'],
             't1': t1,
@@ -900,20 +1394,21 @@ def assemble_all_annotations(solids_pt, all_strokes_pt, pdf_texts_pt, recognizer
             'arrow_len_pt': alen,
         })
 
-    auto_scale = float(np.median(scale_ratios)) if len(scale_ratios) >= 3 else (25.4 / 72.0)
+    auto_scale, dim_scale = _resolve_safe_auto_scale(scale_ratios, pdf_texts_pt=pdf_texts_pt, page_size_pt=page_size_pt)
+    check_scale = dim_scale if dim_scale is not None else auto_scale
 
     native_dimensions = []
     for d in assembled_dims_pt:
         if d['kind'] == 'LINEAR' and d['text_pos_direct'] is None:
             txt = d['text']
-            dist_mm = d['dist_pt'] * auto_scale
-            if txt and txt.isdigit() and len(scale_ratios) >= 3:
+            dist_mm = d['dist_pt'] * check_scale
+            if txt and txt.isdigit() and dim_scale is not None:
                 val = int(txt)
                 if abs(val - dist_mm) > max(8.0, 0.03 * dist_mm):
                     alt = txt.replace('6', '9') if val < dist_mm else txt.replace('9', '6')
                     if alt.isdigit() and abs(int(alt) - dist_mm) <= max(8.0, 0.03 * dist_mm):
                         txt = alt
-            elif not txt and len(scale_ratios) >= 3:
+            elif not txt and dim_scale is not None:
                 rounded_int = int(round(dist_mm))
                 if abs(dist_mm - rounded_int) < 0.08:
                     txt = str(rounded_int)
@@ -955,63 +1450,136 @@ def assemble_all_annotations(solids_pt, all_strokes_pt, pdf_texts_pt, recognizer
         rem_strokes, typical_arrow_len, h_barriers=h_barriers, v_barriers=v_barriers
     )
 
+    cfg = getattr(recognizer, "cfg", None)
+    keep_shx_strokes = bool(getattr(cfg, "keep_shx_strokes", False))
+    fidelity_mode = "strokes" if keep_shx_strokes else str(getattr(cfg, "shx_text_fidelity", "balanced") or "balanced").strip().lower()
+    if fidelity_mode not in ("balanced", "strokes", "ocr"):
+        fidelity_mode = "balanced"
+
+    paragraph_cluster_ids = (
+        _find_multiline_paragraph_clusters(line_clusters, typical_arrow_len)
+        if fidelity_mode == "balanced"
+        else set()
+    )
+
     standalone_shx_texts = []
-    for cx0, cy0, cx1, cy1, items in line_clusters:
-        cw, ch = cx1 - cx0, cy1 - cy0
-        lo_sh = bisect_left(shelf_ys, cy0 - typical_arrow_len * 1.8)
-        hi_sh = bisect_right(shelf_ys, cy0 + typical_arrow_len * 0.5)
-        near_shelf = any(
-            (sx0 - typical_arrow_len <= cx0 and cx1 <= sx1 + typical_arrow_len * 3.0)
-            for _, sx0, sx1 in horiz_shelves[lo_sh:hi_sh]
-        )
-        if not _is_plausible_shx_cluster(cx0, cy0, cx1, cy1, items, typical_arrow_len, near_shelf):
-            continue
+    if fidelity_mode != "strokes":
+        for c_idx, (cx0, cy0, cx1, cy1, items) in enumerate(line_clusters):
+            cw, ch = cx1 - cx0, cy1 - cy0
+            lo_sh = bisect_left(shelf_ys, cy0 - typical_arrow_len * 1.8)
+            hi_sh = bisect_right(shelf_ys, cy0 + typical_arrow_len * 0.5)
+            near_shelf = any(
+                (sx0 - typical_arrow_len <= cx0 and cx1 <= sx1 + typical_arrow_len * 3.0)
+                for _, sx0, sx1 in horiz_shelves[lo_sh:hi_sh]
+            )
+            if not _is_plausible_shx_cluster(cx0, cy0, cx1, cy1, items, typical_arrow_len, near_shelf):
+                continue
 
-        is_vert = ch > cw * 1.8
-        ang = 90.0 if is_vert else 0.0
-        strokes_pt = [it[5]['pts'] for it in sorted(items, key=lambda x: x[2] if is_vert else x[1])]
+            # 方案 B（保真回退）：多行设计施工说明段落块整体保留原始 SHX 矢量笔画，杜绝行内大片空白与标点漂移
+            if fidelity_mode == "balanced" and c_idx in paragraph_cluster_ids:
+                continue
 
-        # 单次调用完成拓扑解析 + 按需光栅化 + RapidOCR 兜底（消除原双重光栅化与双重拓扑解析）
-        full_txt, uncertain, topo_str, unk_cnt, char_boxes, used_ocr = recognizer.recognize_cluster_detailed(
-            strokes_pt, angle_deg=ang
-        )
-        if not full_txt and unk_cnt == 0:
-            full_txt = topo_str
+            is_vert = ch > cw * 1.8
+            ang = 90.0 if is_vert else 0.0
+            strokes_pt = [it[5]['pts'] for it in sorted(items, key=lambda x: x[2] if is_vert else x[1])]
 
-        # 识别失败（拓扑含 ? 占位且 OCR 无结果）：仅在表格/台面区域且含多笔画字符时产出红色占位，避免误吞引线/粗糙度符号
-        if full_txt and (uncertain or "?" in full_txt):
-            multi_vert_cnt = sum(1 for it in items if len(it[5]['pts']) >= 3)
-            if near_shelf and len(items) >= 4 and multi_vert_cnt >= 3:
-                for it in items:
-                    used_stroke_indices.add(it[0])
-                ins_x = (cx1 if is_vert else cx0) * auto_scale
-                ins_y = cy0 * auto_scale
-                h_mm = (cw if is_vert else ch) * auto_scale * (0.72 if not is_vert and len(char_boxes) >= 4 else 1.0)
-                standalone_shx_texts.append((items[0][5]['layer'], 1, full_txt, ins_x, ins_y, h_mm, ang))
-            continue
+            # 对独立超长中文 SHX 句子在 balanced 模式下先做零开销拓扑预检，避免把长段中文强行交给 OCR
+            if fidelity_mode == "balanced" and not is_vert and cw >= ch * 10.0 and len(items) >= 50:
+                rot_pre = recognizer.rotate_strokes_upright(strokes_pt, angle_deg=ang)
+                _, unk_pre, cbs_pre = recognizer.segment_and_decode_upright_strokes(rot_pre)
+                if len(cbs_pre) >= 12 and unk_pre >= 8:
+                    continue
 
-        # 接受策略：
-        # 1) 拓扑完全解码（>=3 字符，或纯数字 >=2 字符，或位于台面/表格区）；
-        # 2) RapidOCR 成功识别出合理工程文字（同时覆盖图签/标题栏与图形区 SHX 文字，不再被 near_shelf 截杀）
-        accept = False
-        if full_txt:
-            if unk_cnt == 0 and (len(topo_str) >= 3 or (len(topo_str) >= 2 and topo_str.isdigit()) or (near_shelf and len(items) >= 4)):
-                accept = True
-            elif used_ocr:
-                if near_shelf or len(full_txt) >= 2:
+            # 单次调用完成拓扑解析 + 按需光栅化 + RapidOCR 兜底（附置信度与分箱 PDF 坐标）
+            rec_info = recognizer.recognize_cluster_with_fidelity(strokes_pt, angle_deg=ang)
+            full_txt = rec_info["text"]
+            uncertain = rec_info["uncertain"]
+            topo_str = rec_info["topo_str"]
+            unk_cnt = rec_info["unk_cnt"]
+            char_boxes = rec_info["char_boxes"]
+            used_ocr = rec_info["used_ocr"]
+            ocr_conf = rec_info["ocr_conf"]
+            segments_pt = rec_info["segments_pt"]
+
+            if not full_txt and unk_cnt == 0:
+                full_txt = topo_str
+
+            # 识别失败（拓扑含 ? 占位且 OCR 无结果）：
+            # balanced 模式下直接保留原始 SHX 矢量笔画，避免在图纸上塞入破坏观感的红色 "???" 占位符；
+            # ocr 模式下保留旧行为。
+            if full_txt and (uncertain or "?" in full_txt):
+                if fidelity_mode == "ocr":
+                    multi_vert_cnt = sum(1 for it in items if len(it[5]['pts']) >= 3)
+                    if near_shelf and len(items) >= 4 and multi_vert_cnt >= 3:
+                        for it in items:
+                            used_stroke_indices.add(it[0])
+                        ins_x = (cx1 if is_vert else cx0) * auto_scale
+                        ins_y = cy0 * auto_scale
+                        h_mm = (cw if is_vert else ch) * auto_scale
+                        standalone_shx_texts.append((items[0][5]['layer'], 1, full_txt, ins_x, ins_y, h_mm, ang))
+                continue
+
+            # 接受策略：
+            # 1) 拓扑完全解码（>=3 字符，或纯数字 >=2 字符，或位于台面/表格区）；
+            # 2) RapidOCR 成功识别出合理工程文字（balanced 模式下附加置信度与字宽一致性门禁）
+            accept = False
+            if full_txt:
+                if unk_cnt == 0 and (len(topo_str) >= 3 or (len(topo_str) >= 2 and topo_str.isdigit()) or (near_shelf and len(items) >= 4)):
                     accept = True
-                else:
-                    # 图形区单字符 OCR 结果做长宽比校验，防止孤立几何拐角被误判
-                    aspect = (ch / max(cw, 1e-3)) if is_vert else (cw / max(ch, 1e-3))
-                    if 0.15 <= aspect <= 2.2:
+                elif used_ocr:
+                    if near_shelf or len(full_txt) >= 2:
                         accept = True
+                    else:
+                        aspect = (ch / max(cw, 1e-3)) if is_vert else (cw / max(ch, 1e-3))
+                        if 0.15 <= aspect <= 2.2:
+                            accept = True
 
-        if accept:
+            if not accept:
+                continue
+
+            raw_h_pt = cw if is_vert else ch
+            orig_span_pt = ch if is_vert else cw
+
+            # balanced 模式质量门禁：低置信度或中长句字宽偏差过大时回退保留原始 SHX 笔画
+            if fidelity_mode == "balanced" and used_ocr:
+                if ocr_conf is not None and ocr_conf < 0.78:
+                    continue
+                if len(full_txt) >= 7 or len(items) >= 20 or orig_span_pt >= 6.5 * max(raw_h_pt, 1e-3):
+                    est_w = _estimate_cad_text_width(full_txt, raw_h_pt, width_factor=0.78)
+                    width_ratio = est_w / max(orig_span_pt, 1e-3)
+                    if width_ratio < 0.72 or width_ratio > 1.28:
+                        continue
+
             for it in items:
                 used_stroke_indices.add(it[0])
-            ins_x = (cx1 if is_vert else cx0) * auto_scale
-            ins_y = cy0 * auto_scale
-            h_mm = (cw if is_vert else ch) * auto_scale * (0.72 if not is_vert and len(char_boxes) >= 4 else 1.0)
-            standalone_shx_texts.append((items[0][5]['layer'], items[0][5]['aci'], full_txt, ins_x, ins_y, h_mm, ang))
+
+            # 方案 A（精确排版）：按真实字高输出（取消原 0.72 压缩导致的行内空白）；
+            # 若 OCR 返回多个带明显空隙的分箱段，按各段反投影 PDF 原始坐标分别定位输出
+            h_mm = raw_h_pt * auto_scale
+            lay_out = items[0][5]['layer']
+            aci_out = items[0][5]['aci']
+            has_gapped_segs = (
+                used_ocr
+                and len(segments_pt) >= 2
+                and any(
+                    segments_pt[k + 1][0] - segments_pt[k][1] > 0.75 * raw_h_pt
+                    for k in range(len(segments_pt) - 1)
+                )
+            )
+            if has_gapped_segs:
+                for seg_x0_off, _, seg_txt, _ in segments_pt:
+                    if not seg_txt:
+                        continue
+                    if is_vert:
+                        ins_x = cx1 * auto_scale
+                        ins_y = (cy0 + seg_x0_off) * auto_scale
+                    else:
+                        ins_x = (cx0 + seg_x0_off) * auto_scale
+                        ins_y = cy0 * auto_scale
+                    standalone_shx_texts.append((lay_out, aci_out, seg_txt, ins_x, ins_y, h_mm, ang))
+            else:
+                ins_x = (cx1 if is_vert else cx0) * auto_scale
+                ins_y = cy0 * auto_scale
+                standalone_shx_texts.append((lay_out, aci_out, full_txt, ins_x, ins_y, h_mm, ang))
 
     return used_stroke_indices, used_solid_indices, used_pdf_text_indices, native_dimensions, standalone_shx_texts, single_arrows, typical_arrow_len, auto_scale

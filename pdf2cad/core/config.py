@@ -16,6 +16,8 @@ from dataclasses import dataclass
 
 SUPPORTED_DXF_VERSIONS = ("AC1032", "AC1015", "AC1009")
 DEFAULT_DXF_VERSION = "AC1032"
+SUPPORTED_SHX_FIDELITY = ("balanced", "strokes", "ocr")
+DEFAULT_SHX_FIDELITY = "balanced"
 
 
 @dataclass
@@ -29,10 +31,17 @@ class EngineConfig:
     - standard_layers: 按文字/标注/轮廓/图框四个标准图层输出（False 时保留 PDF 原始图层名）
     - layer_naming: 标准图层命名："zh"（文字/标注/轮廓/图框）、"en"（TEXT/DIM/CONTOUR/FRAME）、
       "bilingual"（TEXT-文字/DIM-标注/CONTOUR-轮廓/FRAME-图框）
+    - shx_text_fidelity: SHX 单线矢量文字保真策略：
+      "balanced"（默认：短标签/可靠结果按原字高与分箱坐标精确转 TEXT；多行长段中文说明、低置信或字宽偏差过大时保真保留原始 SHX 笔画）、
+      "strokes"（全部独立 SHX 文字保留原始矢量笔画，100% 忠实原图外观）、
+      "ocr"（兼容旧行为：尽量将所有 SHX 簇转为 OCR TEXT）
+    - keep_shx_strokes: True 时等同于 shx_text_fidelity="strokes"，直接保留全部独立 SHX 矢量笔画
     """
     standard_layers: bool = os.environ.get("STANDARD_LAYERS", "1").lower() in ("1", "true", "yes")
     layer_naming: str = os.environ.get("LAYER_NAMING", "zh")
     user_scale: float = None
     dxf_version: str = os.environ.get("DXF_VERSION", DEFAULT_DXF_VERSION)
     use_lwpolyline: bool = os.environ.get("DXF_LWPOLYLINE", "1").lower() in ("1", "true", "yes")
+    shx_text_fidelity: str = os.environ.get("SHX_TEXT_FIDELITY", DEFAULT_SHX_FIDELITY)
+    keep_shx_strokes: bool = os.environ.get("KEEP_SHX_STROKES", "0").lower() in ("1", "true", "yes")
     output_dir: str = None

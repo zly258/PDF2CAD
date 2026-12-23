@@ -58,7 +58,7 @@ GEOMETRY_LAYERS_KEYWORDS = (
 TITLE_OR_FRAME_KEYWORDS = ("TK", "TC_ATTRIB", "MAX-", "TITLE", "BORDER", "FRAME", "图框", "标题")
 
 # 标准四层关键字（标准图层分层输出用）：文字 / 标注 / 图框，其余归轮廓
-STANDARD_TEXT_KEYWORDS = ("TXT", "TEXT", "说明", "文字", "表格", "TABLE", "技术要求", "NOTES")
+STANDARD_TEXT_KEYWORDS = ("TXT", "TEXT", "HZ", "汉字", "注释", "说明", "文字", "表格", "TABLE", "技术要求", "NOTES")
 STANDARD_DIM_KEYWORDS = ("DIM", "尺寸", "标注", "引线", "LEADER", "公差", "TOL")
 # 标准图层的显示名（zh / en / bilingual 三种命名）与 ACI 表颜色
 STANDARD_LAYER_NAMES = {

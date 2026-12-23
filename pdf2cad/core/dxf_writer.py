@@ -545,7 +545,10 @@ def _write_dim_block_contents(wp, d, handle_gen=None, owner_handle=None):
     for cx, cy, r, a0, a1_ang in d.get('arcs', []):
         _write_arc(wp, lay, aci, cx, cy, r, a0, a1_ang, handle_gen=handle_gen, owner_handle=owner_handle)
     for apts in (d.get('arrow1_pts', []), d.get('arrow2_pts', [])):
-        _write_solid(wp, lay, aci, apts, handle_gen=handle_gen, owner_handle=owner_handle)
+        if len(apts) == 2:
+            _write_line(wp, lay, aci, apts[0], apts[1], handle_gen=handle_gen, owner_handle=owner_handle)
+        else:
+            _write_solid(wp, lay, aci, apts, handle_gen=handle_gen, owner_handle=owner_handle)
     if d.get('text'):
         _write_text(
             wp, lay, aci, d['text'],

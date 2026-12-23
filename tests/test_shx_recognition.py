@@ -124,6 +124,21 @@ class TestSHXRecognitionAndPerformance(unittest.TestCase):
         self.assertTrue((canvas == 255).any(), "光栅化画布应包含白色背景像素")
         self.assertEqual(len(rot), 2)
 
+    def test_rapid_det_limit_is_applied(self):
+        """验证 RapidOCR 加载后会限制 DBNet 输入边长，避免把小字形簇放大到 736 造成浪费。"""
+        class _FakeDet:
+            limit_side_len = 736
+            limit_type = "min"
+
+        class _FakeOCR:
+            def __init__(self):
+                self.text_det = _FakeDet()
+
+        inst = _FakeOCR()
+        UniversalTextRecognizer._apply_rapid_det_limits(inst)
+        self.assertEqual(inst.text_det.limit_side_len, 320)
+        self.assertEqual(inst.text_det.limit_type, "max")
+
 
 if __name__ == "__main__":
     unittest.main()

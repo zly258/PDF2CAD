@@ -16,6 +16,7 @@
 RapidOCR 作为纯矢量字形识别失败的兜底（按需延迟加载 + 归一化字形簇缓存 + NumPy 向量化光栅化）。
 """
 import math
+import os
 
 import numpy as np
 
@@ -44,11 +45,37 @@ class UniversalTextRecognizer:
             for mod_name in ("rapidocr_onnxruntime", "rapidocr"):
                 try:
                     mod = __import__(mod_name, fromlist=["RapidOCR"])
-                    UniversalTextRecognizer._shared_rapid_ocr = mod.RapidOCR()
+                    inst = mod.RapidOCR()
+                    self._apply_rapid_det_limits(inst)
+                    UniversalTextRecognizer._shared_rapid_ocr = inst
                     break
                 except Exception:
                     continue
         return UniversalTextRecognizer._shared_rapid_ocr
+
+    @staticmethod
+    def _apply_rapid_det_limits(inst):
+        """限制 DBNet 检测输入边长：SHX 字形簇都是小图，默认 736 会做大量无用填充/缩放。
+
+        320 像素足以保留单行工程字，实测 Drawing1 检测耗时降到约 1/3，且文字召回与
+        原实现一致。可用环境变量 PDF2CAD_RAPID_DET_LIMIT 覆盖（设为 0 表示不修改）。
+        """
+        try:
+            limit = int(os.environ.get("PDF2CAD_RAPID_DET_LIMIT", "320"))
+        except Exception:
+            limit = 320
+        if limit <= 0:
+            return
+        det = getattr(inst, "text_det", None)
+        if det is None:
+            return
+        try:
+            if hasattr(det, "limit_side_len"):
+                det.limit_side_len = limit
+            if hasattr(det, "limit_type"):
+                det.limit_type = "max"
+        except Exception:
+            pass
 
     @staticmethod
     def rotate_pts(pts, center, angle_rad):

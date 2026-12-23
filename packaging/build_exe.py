@@ -193,13 +193,10 @@ def smoke_convert(exe, app_dir):
         shutil.rmtree(tmp, ignore_errors=True)
         return False
     raw = open(out, "rb").read()
-    try:
-        head = raw[:4096].decode("ascii")
-    except UnicodeDecodeError:
-        head = ""
+    head = raw[:4096]
     # R2007+ (AC1021 及以后，含 AC1032) 使用 UTF-8 编码；R2000 及更早使用 GBK/ANSI_936
-    is_utf8 = "$ACADVER" in head and any(
-        ver in head for ver in ("AC1021", "AC1024", "AC1027", "AC1032")
+    is_utf8 = b"$ACADVER" in head and any(
+        ver in head for ver in (b"AC1021", b"AC1024", b"AC1027", b"AC1032")
     )
     enc = "utf-8" if is_utf8 else "gbk"
     try:

@@ -192,15 +192,25 @@ def smoke_convert(exe, app_dir):
         print("  [FAIL] 未生成有效 DXF（%s）" % (out,))
         shutil.rmtree(tmp, ignore_errors=True)
         return False
+    raw = open(out, "rb").read()
     try:
-        text = open(out, "rb").read().decode("gbk")
+        head = raw[:4096].decode("ascii")
+    except UnicodeDecodeError:
+        head = ""
+    # R2007+ (AC1021 及以后，含 AC1032) 使用 UTF-8 编码；R2000 及更早使用 GBK/ANSI_936
+    is_utf8 = "$ACADVER" in head and any(
+        ver in head for ver in ("AC1021", "AC1024", "AC1027", "AC1032")
+    )
+    enc = "utf-8" if is_utf8 else "gbk"
+    try:
+        text = raw.decode(enc)
     except UnicodeDecodeError as exc:
-        print("  [FAIL] DXF 不是合法 GBK 编码：%s" % exc)
+        print("  [FAIL] DXF 不是合法 %s 编码：%s" % (enc, exc))
         shutil.rmtree(tmp, ignore_errors=True)
         return False
     good = text.rstrip().endswith("EOF") and "SECTION" in text and "txt.shx" in text
-    print("  [%s] 端到端转换 生成 %.1f KB DXF，GBK 解码与结构校验%s"
-          % ("OK" if good else "FAIL", os.path.getsize(out) / 1024.0,
+    print("  [%s] 端到端转换 生成 %.1f KB DXF，%s 解码与结构校验%s"
+          % ("OK" if good else "FAIL", os.path.getsize(out) / 1024.0, enc,
              "通过" if good else "失败"))
     shutil.rmtree(tmp, ignore_errors=True)
     return good

@@ -120,5 +120,180 @@ class TestGuiConfigPersistence(unittest.TestCase):
         subprocess.run([sys.executable, "-c", code], check=True)
 
 
+class TestGuiI18nOffscreen(unittest.TestCase):
+    """PySide6 offscreen 回归测试：覆盖表格状态列、设置分组标题与关于对话框双语联动。"""
+
+    @classmethod
+    def setUpClass(cls):
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+        from PySide6.QtWidgets import QApplication
+        cls._app = QApplication.instance() or QApplication([])
+
+    def setUp(self):
+        self._orig_lang = i18n._STATE["lang"]
+        self._orig_config_path = i18n.CONFIG_PATH
+        self._tmpdir = tempfile.TemporaryDirectory()
+        i18n.CONFIG_PATH = os.path.join(self._tmpdir.name, "gui.json")
+        i18n._STATE["lang"] = "zh"
+
+    def tearDown(self):
+        i18n._STATE["lang"] = self._orig_lang
+        i18n.CONFIG_PATH = self._orig_config_path
+        self._tmpdir.cleanup()
+
+    def _make_dummy_pdfs(self, count: int):
+        paths = []
+        for idx in range(count):
+            fp = os.path.join(self._tmpdir.name, f"drawing_{idx + 1}.pdf")
+            with open(fp, "wb") as fh:
+                fh.write(b"%PDF-1.4\n%%EOF\n")
+            paths.append(fp)
+        return paths
+
+    def test_table_status_column_retranslates_all_states(self):
+        from pdf2cad.ui.app import create_main_window
+
+        win = create_main_window(auto_check_update=False)
+        try:
+            pdfs = self._make_dummy_pdfs(6)
+            win.add_files_to_list(pdfs)
+
+            out_dxf = os.path.join(self._tmpdir.name, "drawing_2_20261224_080851.dxf")
+            win.update_row_status(0, "已完成")
+            win.update_row_status(1, "已完成 -> drawing_2_20261224_080851.dxf", out_dxf)
+            # row 2 保持默认「待转换」
+            win.update_row_status(3, "正在转换...")
+            win.update_row_status(4, "失败: bad pdf")
+            win.update_row_status(5, "已停止")
+
+            self.assertEqual(win.table.item(0, 3).text(), "已完成")
+            self.assertEqual(win.table.item(1, 3).text(), "已完成 -> drawing_2_20261224_080851.dxf")
+            self.assertEqual(win.table.item(2, 3).text(), "待转换")
+            self.assertEqual(win.table.item(3, 3).text(), "正在转换...")
+            self.assertEqual(win.table.item(4, 3).text(), "失败: bad pdf")
+            self.assertEqual(win.table.item(5, 3).text(), "已停止")
+
+            # 切换为 English，所有状态行、表头、按钮、菜单与状态栏应同步更新
+            win.on_switch_language("en")
+            self.assertEqual(win.table.item(0, 3).text(), "Done")
+            self.assertEqual(win.table.item(1, 3).text(), "Done -> drawing_2_20261224_080851.dxf")
+            self.assertEqual(win.table.item(2, 3).text(), "Pending")
+            self.assertEqual(win.table.item(3, 3).text(), "Converting...")
+            self.assertEqual(win.table.item(4, 3).text(), "Failed: bad pdf")
+            self.assertEqual(win.table.item(5, 3).text(), "Stopped")
+            self.assertEqual(win.table.horizontalHeaderItem(1).text(), "Drawing File")
+            self.assertEqual(win.btn_start.text(), "Start Conversion")
+            self.assertEqual(win.statusBar().currentMessage(), i18n.STR["en"]["ready"])
+            self.assertTrue(win.act_lang_en.isChecked())
+
+            # 切回中文，所有状态行与界面文案恢复
+            win.on_switch_language("zh")
+            self.assertEqual(win.table.item(0, 3).text(), "已完成")
+            self.assertEqual(win.table.item(1, 3).text(), "已完成 -> drawing_2_20261224_080851.dxf")
+            self.assertEqual(win.table.item(2, 3).text(), "待转换")
+            self.assertEqual(win.table.item(3, 3).text(), "正在转换...")
+            self.assertEqual(win.table.item(4, 3).text(), "失败: bad pdf")
+            self.assertEqual(win.table.item(5, 3).text(), "已停止")
+            self.assertEqual(win.table.horizontalHeaderItem(1).text(), "图纸文件名")
+            self.assertEqual(win.btn_start.text(), "开始转换")
+            self.assertTrue(win.act_lang_zh.isChecked())
+        finally:
+            win.close()
+
+    def test_settings_dialog_group_title_and_i18n(self):
+        from PySide6.QtWidgets import QDialogButtonBox
+        from pdf2cad.ui.app import create_main_window
+        from pdf2cad.ui.dialogs import SettingsDialog
+
+        win = create_main_window(auto_check_update=False)
+        try:
+            # 英文下分组标题不应出现被 Qt 吞掉 '&' 导致的拼接错觉
+            win.on_switch_language("en")
+            dlg_en = SettingsDialog(win.cfg, parent=win)
+            try:
+                self.assertEqual(dlg_en.windowTitle(), "Conversion Settings")
+                self.assertEqual(dlg_en.group_output.title(), "Drawing Scale and DXF Output")
+                self.assertNotIn("&", dlg_en.group_output.title())
+                self.assertEqual(dlg_en.lbl_scale.text(), "Scale (empty = auto 1:1):")
+                self.assertEqual(
+                    dlg_en.button_box.button(QDialogButtonBox.StandardButton.Ok).text(),
+                    "Save",
+                )
+
+                # 切换中文后，已打开对话框重绘且不丢失下拉选项
+                dlg_en.combo_ver.setCurrentIndex(1)
+                win.on_switch_language("zh")
+                self.assertEqual(dlg_en.windowTitle(), "转换参数设置")
+                self.assertEqual(dlg_en.group_output.title(), "图纸比例与 DXF 输出参数")
+                self.assertEqual(dlg_en.combo_ver.currentData(), "AC1015")
+                self.assertEqual(
+                    dlg_en.button_box.button(QDialogButtonBox.StandardButton.Ok).text(),
+                    "保存设置",
+                )
+            finally:
+                dlg_en.close()
+        finally:
+            win.close()
+
+    def test_about_dialog_follows_current_language(self):
+        from PySide6.QtWidgets import QDialogButtonBox
+        from pdf2cad.ui.app import create_main_window
+        from pdf2cad.ui.dialogs import AboutDialog
+
+        win = create_main_window(auto_check_update=False)
+        try:
+            # 中文主界面下打开关于对话框，全部文案必须为中文
+            dlg_zh = AboutDialog(parent=win)
+            try:
+                self.assertEqual(dlg_zh.windowTitle(), "关于 - 打印PDF图纸转DXF")
+                self.assertEqual(dlg_zh.lbl_title.text(), "打印PDF图纸转DXF")
+                self.assertIn("完全可编辑的 AutoCAD DXF", dlg_zh.lbl_intro.text())
+                self.assertEqual(dlg_zh.lbl_author_key.text(), "作者：")
+                self.assertEqual(dlg_zh.lbl_email_key.text(), "邮箱：")
+                self.assertEqual(dlg_zh.lbl_open_source_key.text(), "开源：")
+                self.assertEqual(dlg_zh.lbl_sponsor_key.text(), "赞助：")
+                self.assertIn("GPL-3.0 许可证", dlg_zh.lbl_open_source_val.text())
+                self.assertIn("爱发电", dlg_zh.lbl_sponsor_val.text())
+                self.assertTrue(dlg_zh.lbl_disclaimer.text().startswith("声明："))
+                self.assertEqual(
+                    dlg_zh.btn_box.button(QDialogButtonBox.StandardButton.Close).text(),
+                    "关闭",
+                )
+            finally:
+                dlg_zh.close()
+
+            # 切换为英文后再次打开，全部文案必须为英文
+            win.on_switch_language("en")
+            dlg_en = AboutDialog(parent=win)
+            try:
+                self.assertEqual(dlg_en.windowTitle(), "About - Print PDF Drawings to DXF")
+                self.assertEqual(dlg_en.lbl_title.text(), "Print PDF Drawings to DXF")
+                self.assertIn("fully editable AutoCAD DXF", dlg_en.lbl_intro.text())
+                self.assertEqual(dlg_en.lbl_author_key.text(), "Author:")
+                self.assertEqual(dlg_en.lbl_email_key.text(), "Email:")
+                self.assertEqual(dlg_en.lbl_open_source_key.text(), "Open Source:")
+                self.assertEqual(dlg_en.lbl_sponsor_key.text(), "Sponsor:")
+                self.assertIn("GPL-3.0 License", dlg_en.lbl_open_source_val.text())
+                self.assertIn("Afdian", dlg_en.lbl_sponsor_val.text())
+                self.assertTrue(dlg_en.lbl_disclaimer.text().startswith("Disclaimer:"))
+                self.assertEqual(
+                    dlg_en.btn_box.button(QDialogButtonBox.StandardButton.Close).text(),
+                    "Close",
+                )
+            finally:
+                dlg_en.close()
+
+            # 切回中文后再次打开恢复为中文
+            win.on_switch_language("zh")
+            dlg_zh_again = AboutDialog(parent=win)
+            try:
+                self.assertEqual(dlg_zh_again.windowTitle(), "关于 - 打印PDF图纸转DXF")
+                self.assertEqual(dlg_zh_again.lbl_author_key.text(), "作者：")
+            finally:
+                dlg_zh_again.close()
+        finally:
+            win.close()
+
+
 if __name__ == "__main__":
     unittest.main()

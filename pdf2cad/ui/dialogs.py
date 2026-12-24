@@ -30,14 +30,18 @@ from PySide6.QtWidgets import (
 
 from ..core.config import EngineConfig, resolve_shx_fidelity
 from ..version import __version__
+from . import i18n
 from .i18n import (
     AUTHOR_NAME,
     AUTHOR_URL,
     EMAIL,
     LICENSE_URL,
     SPONSOR_URL,
-    _t,
 )
+
+
+def _link_html(url: str, text: str) -> str:
+    return f'<a href="{escape(url, quote=True)}">{escape(text)}</a>'
 
 
 class SettingsDialog(QDialog):
@@ -46,81 +50,77 @@ class SettingsDialog(QDialog):
     def __init__(self, cfg: EngineConfig, parent=None):
         super().__init__(parent)
         self.cfg = cfg
-        self.setWindowTitle(_t("dlg_settings_title"))
         self.setMinimumWidth(520)
 
         root_layout = QVBoxLayout(self)
         root_layout.setContentsMargins(14, 14, 14, 14)
         root_layout.setSpacing(12)
 
-        group = QGroupBox(_t("box_output"), self)
-        form = QFormLayout(group)
+        self.group_output = QGroupBox("", self)
+        form = QFormLayout(self.group_output)
         form.setContentsMargins(12, 14, 12, 12)
         form.setSpacing(10)
         form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.ExpandingFieldsGrow)
 
         # 比例系数
-        self.edit_scale = QLineEdit(group)
-        self.edit_scale.setPlaceholderText(_t("scale_placeholder"))
+        self.lbl_scale = QLabel(self.group_output)
+        self.edit_scale = QLineEdit(self.group_output)
         if cfg.user_scale is not None:
             self.edit_scale.setText(str(cfg.user_scale))
         self.edit_scale.setMinimumWidth(160)
-        form.addRow(_t("lbl_scale"), self.edit_scale)
+        form.addRow(self.lbl_scale, self.edit_scale)
 
         # DXF 版本
-        self.combo_ver = QComboBox(group)
-        self.combo_ver.addItem(_t("ver_ac1032"), "AC1032")
-        self.combo_ver.addItem(_t("ver_ac1015"), "AC1015")
-        self.combo_ver.addItem(_t("ver_ac1009"), "AC1009")
+        self.lbl_dxf_version = QLabel(self.group_output)
+        self.combo_ver = QComboBox(self.group_output)
+        self.combo_ver.addItem("", "AC1032")
+        self.combo_ver.addItem("", "AC1015")
+        self.combo_ver.addItem("", "AC1009")
         cur_ver = str(getattr(cfg, "dxf_version", "AC1032")).upper()
         ver_idx = self.combo_ver.findData(cur_ver)
         self.combo_ver.setCurrentIndex(ver_idx if ver_idx >= 0 else 0)
-        form.addRow(_t("lbl_dxf_version"), self.combo_ver)
+        form.addRow(self.lbl_dxf_version, self.combo_ver)
 
         # LWPOLYLINE
-        self.chk_lw = QCheckBox(_t("lbl_lwpolyline"), group)
+        self.chk_lw = QCheckBox(self.group_output)
         self.chk_lw.setChecked(bool(getattr(cfg, "use_lwpolyline", True)))
         form.addRow("", self.chk_lw)
 
         # 标准图层
-        self.chk_std = QCheckBox(_t("lbl_std_layers"), group)
+        self.chk_std = QCheckBox(self.group_output)
         self.chk_std.setChecked(bool(getattr(cfg, "standard_layers", True)))
         form.addRow("", self.chk_std)
 
         # 图层命名
-        self.combo_naming = QComboBox(group)
-        self.combo_naming.addItem(_t("naming_zh"), "zh")
-        self.combo_naming.addItem(_t("naming_en"), "en")
-        self.combo_naming.addItem(_t("naming_bi"), "bilingual")
+        self.lbl_naming = QLabel(self.group_output)
+        self.combo_naming = QComboBox(self.group_output)
+        self.combo_naming.addItem("", "zh")
+        self.combo_naming.addItem("", "en")
+        self.combo_naming.addItem("", "bilingual")
         cur_naming = str(getattr(cfg, "layer_naming", "zh") or "zh").strip().lower()
         naming_idx = self.combo_naming.findData(cur_naming)
         self.combo_naming.setCurrentIndex(naming_idx if naming_idx >= 0 else 0)
-        form.addRow(_t("lbl_naming"), self.combo_naming)
+        form.addRow(self.lbl_naming, self.combo_naming)
 
         # SHX 保真模式（exact / balanced / strokes / ocr）
-        self.combo_shx = QComboBox(group)
-        self.combo_shx.addItem(_t("shx_exact"), "exact")
-        self.combo_shx.addItem(_t("shx_balanced"), "balanced")
-        self.combo_shx.addItem(_t("shx_strokes"), "strokes")
-        self.combo_shx.addItem(_t("shx_ocr"), "ocr")
+        self.lbl_shx_mode = QLabel(self.group_output)
+        self.combo_shx = QComboBox(self.group_output)
+        self.combo_shx.addItem("", "exact")
+        self.combo_shx.addItem("", "balanced")
+        self.combo_shx.addItem("", "strokes")
+        self.combo_shx.addItem("", "ocr")
         cur_shx = resolve_shx_fidelity(cfg)
         shx_idx = self.combo_shx.findData(cur_shx)
         self.combo_shx.setCurrentIndex(shx_idx if shx_idx >= 0 else 1)
-        form.addRow(_t("lbl_shx_mode"), self.combo_shx)
+        form.addRow(self.lbl_shx_mode, self.combo_shx)
 
-        root_layout.addWidget(group)
+        root_layout.addWidget(self.group_output)
 
         # 按钮区
         self.button_box = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel,
             self,
         )
-        ok_btn = self.button_box.button(QDialogButtonBox.StandardButton.Ok)
-        cancel_btn = self.button_box.button(QDialogButtonBox.StandardButton.Cancel)
-        if ok_btn is not None:
-            ok_btn.setText(_t("btn_ok"))
-        if cancel_btn is not None:
-            cancel_btn.setText(_t("btn_cancel"))
         self.button_box.accepted.connect(self._on_accept)
         self.button_box.rejected.connect(self.reject)
         root_layout.addWidget(self.button_box)
@@ -128,7 +128,47 @@ class SettingsDialog(QDialog):
         # 联动状态
         self.combo_ver.currentIndexChanged.connect(self._sync_control_states)
         self.chk_std.toggled.connect(self._sync_control_states)
+        self.retranslate_ui()
         self._sync_control_states()
+
+    def retranslate_ui(self):
+        """按当前界面语言刷新设置对话框的全部文案。"""
+        t = i18n._t
+        self.setWindowTitle(t("dlg_settings_title"))
+        self.group_output.setTitle(t("box_output"))
+
+        self.lbl_scale.setText(t("lbl_scale"))
+        self.edit_scale.setPlaceholderText(t("scale_placeholder"))
+
+        self.lbl_dxf_version.setText(t("lbl_dxf_version"))
+        self.combo_ver.setItemText(0, t("ver_ac1032"))
+        self.combo_ver.setItemText(1, t("ver_ac1015"))
+        self.combo_ver.setItemText(2, t("ver_ac1009"))
+
+        self.chk_lw.setText(t("lbl_lwpolyline"))
+        self.chk_std.setText(t("lbl_std_layers"))
+
+        self.lbl_naming.setText(t("lbl_naming"))
+        self.combo_naming.setItemText(0, t("naming_zh"))
+        self.combo_naming.setItemText(1, t("naming_en"))
+        self.combo_naming.setItemText(2, t("naming_bi"))
+
+        self.lbl_shx_mode.setText(t("lbl_shx_mode"))
+        self.combo_shx.setItemText(0, t("shx_exact"))
+        self.combo_shx.setItemText(1, t("shx_balanced"))
+        self.combo_shx.setItemText(2, t("shx_strokes"))
+        self.combo_shx.setItemText(3, t("shx_ocr"))
+
+        ok_btn = self.button_box.button(QDialogButtonBox.StandardButton.Ok)
+        cancel_btn = self.button_box.button(QDialogButtonBox.StandardButton.Cancel)
+        if ok_btn is not None:
+            ok_btn.setText(t("btn_ok"))
+        if cancel_btn is not None:
+            cancel_btn.setText(t("btn_cancel"))
+
+    def showEvent(self, event):
+        self.retranslate_ui()
+        super().showEvent(event)
 
     def _sync_control_states(self):
         is_r12 = self.combo_ver.currentData() == "AC1009"
@@ -147,7 +187,7 @@ class SettingsDialog(QDialog):
                     raise ValueError("scale must be positive")
                 self.cfg.user_scale = val
             except ValueError:
-                QMessageBox.warning(self, _t("msg_warn_title"), _t("msg_scale_invalid"))
+                QMessageBox.warning(self, i18n._t("msg_warn_title"), i18n._t("msg_scale_invalid"))
                 self.edit_scale.setFocus()
                 self.edit_scale.selectAll()
                 return False
@@ -172,58 +212,92 @@ class AboutDialog(QDialog):
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setWindowTitle(_t("about_title").format(_t("title")))
         self.setMinimumWidth(480)
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(18, 16, 18, 14)
         layout.setSpacing(10)
 
-        lbl_title = QLabel(_t("title"), self)
+        self.lbl_title = QLabel(self)
         title_font = QFont(self.font())
         title_font.setPointSize(max(title_font.pointSize() + 4, 13))
         title_font.setBold(True)
-        lbl_title.setFont(title_font)
-        layout.addWidget(lbl_title)
+        self.lbl_title.setFont(title_font)
+        layout.addWidget(self.lbl_title)
 
-        lbl_ver = QLabel(f"v{__version__}", self)
-        layout.addWidget(lbl_ver)
+        self.lbl_ver = QLabel(f"v{__version__}", self)
+        layout.addWidget(self.lbl_ver)
 
-        lbl_intro = QLabel(_t("about_intro"), self)
-        lbl_intro.setWordWrap(True)
-        layout.addWidget(lbl_intro)
+        self.lbl_intro = QLabel(self)
+        self.lbl_intro.setWordWrap(True)
+        layout.addWidget(self.lbl_intro)
 
         form = QFormLayout()
         form.setContentsMargins(0, 6, 0, 6)
         form.setSpacing(8)
-        form.addRow(_t("about_author"), self._make_link_label(AUTHOR_URL, AUTHOR_NAME))
-        form.addRow(_t("about_email"), self._make_link_label(f"mailto:{EMAIL}", EMAIL))
-        form.addRow(_t("about_open_source"), self._make_link_label(LICENSE_URL, _t("about_open_source_text")))
-        form.addRow(_t("about_sponsor"), self._make_link_label(SPONSOR_URL, _t("about_sponsor_text")))
+        self.lbl_author_key = QLabel(self)
+        self.lbl_email_key = QLabel(self)
+        self.lbl_open_source_key = QLabel(self)
+        self.lbl_sponsor_key = QLabel(self)
+
+        self.lbl_author_val = self._make_link_label(AUTHOR_URL, AUTHOR_NAME)
+        self.lbl_email_val = self._make_link_label(f"mailto:{EMAIL}", EMAIL)
+        self.lbl_open_source_val = self._make_link_label(LICENSE_URL, "")
+        self.lbl_sponsor_val = self._make_link_label(SPONSOR_URL, "")
+
+        form.addRow(self.lbl_author_key, self.lbl_author_val)
+        form.addRow(self.lbl_email_key, self.lbl_email_val)
+        form.addRow(self.lbl_open_source_key, self.lbl_open_source_val)
+        form.addRow(self.lbl_sponsor_key, self.lbl_sponsor_val)
         layout.addLayout(form)
 
-        lbl_hint = QLabel(_t("about_sponsor_hint"), self)
-        lbl_hint.setWordWrap(True)
-        layout.addWidget(lbl_hint)
+        self.lbl_hint = QLabel(self)
+        self.lbl_hint.setWordWrap(True)
+        layout.addWidget(self.lbl_hint)
 
         layout.addStretch(1)
 
-        lbl_disclaimer = QLabel(_t("about_disclaimer"), self)
-        lbl_disclaimer.setWordWrap(True)
+        self.lbl_disclaimer = QLabel(self)
+        self.lbl_disclaimer.setWordWrap(True)
         small_font = QFont(self.font())
         small_font.setPointSize(max(small_font.pointSize() - 1, 8))
-        lbl_disclaimer.setFont(small_font)
-        layout.addWidget(lbl_disclaimer)
+        self.lbl_disclaimer.setFont(small_font)
+        layout.addWidget(self.lbl_disclaimer)
 
-        btn_box = QDialogButtonBox(QDialogButtonBox.StandardButton.Close, self)
-        close_btn = btn_box.button(QDialogButtonBox.StandardButton.Close)
+        self.btn_box = QDialogButtonBox(QDialogButtonBox.StandardButton.Close, self)
+        self.btn_box.rejected.connect(self.accept)
+        layout.addWidget(self.btn_box)
+
+        self.retranslate_ui()
+
+    def retranslate_ui(self):
+        """按当前界面语言刷新关于对话框的全部文案。"""
+        t = i18n._t
+        self.setWindowTitle(t("about_title").format(t("title")))
+        self.lbl_title.setText(t("title"))
+        self.lbl_intro.setText(t("about_intro"))
+
+        self.lbl_author_key.setText(t("about_author"))
+        self.lbl_email_key.setText(t("about_email"))
+        self.lbl_open_source_key.setText(t("about_open_source"))
+        self.lbl_sponsor_key.setText(t("about_sponsor"))
+
+        self.lbl_open_source_val.setText(_link_html(LICENSE_URL, t("about_open_source_text")))
+        self.lbl_sponsor_val.setText(_link_html(SPONSOR_URL, t("about_sponsor_text")))
+
+        self.lbl_hint.setText(t("about_sponsor_hint"))
+        self.lbl_disclaimer.setText(t("about_disclaimer"))
+
+        close_btn = self.btn_box.button(QDialogButtonBox.StandardButton.Close)
         if close_btn is not None:
-            close_btn.setText(_t("about_close"))
-        btn_box.rejected.connect(self.accept)
-        layout.addWidget(btn_box)
+            close_btn.setText(t("about_close"))
+
+    def showEvent(self, event):
+        self.retranslate_ui()
+        super().showEvent(event)
 
     def _make_link_label(self, url: str, text: str) -> QLabel:
-        lbl = QLabel(f'<a href="{escape(url, quote=True)}">{escape(text)}</a>', self)
+        lbl = QLabel(_link_html(url, text), self)
         lbl.setTextFormat(Qt.TextFormat.RichText)
         lbl.setTextInteractionFlags(Qt.TextInteractionFlag.TextBrowserInteraction)
         lbl.linkActivated.connect(lambda target: QDesktopServices.openUrl(QUrl(target)))

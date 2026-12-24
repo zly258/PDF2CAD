@@ -111,12 +111,61 @@ def _has_droppable_urls(mime_data) -> bool:
     return False
 
 
+def _infer_row_state(status_text: str, out_path: str = ""):
+    """从状态文案与输出路径推断逻辑状态 (state, detail)，以便语言切换时无损重绘。"""
+    if out_path:
+        return "done", os.path.basename(out_path)
+    txt = (status_text or "").strip()
+    if not txt:
+        return "pending", ""
+
+    zh_str = STR["zh"]
+    en_str = STR["en"]
+    if txt in (zh_str["pending"], en_str["pending"]):
+        return "pending", ""
+    if txt in (zh_str["converting"], en_str["converting"], "转换中", "转换中..."):
+        return "converting", ""
+    if txt in (zh_str["stopped_row"], en_str["stopped_row"]):
+        return "stopped", ""
+    if txt in (zh_str["done"], en_str["done"]):
+        return "done", ""
+    if txt in (zh_str["failed"], en_str["failed"]):
+        return "failed", ""
+
+    for prefix in ("已完成 -> ", "Done -> "):
+        if txt.startswith(prefix):
+            return "done", txt[len(prefix):]
+    for prefix in ("失败: ", "失败：", "Failed: "):
+        if txt.startswith(prefix):
+            return "failed", txt[len(prefix):]
+    return "custom", txt
+
+
+def _format_row_status(item: dict) -> str:
+    """按当前界面语言格式化文件列表状态列文案。"""
+    state = item.get("state")
+    detail = item.get("detail", "")
+    if state == "pending":
+        return _t("pending")
+    if state in ("converting", "running"):
+        return _t("converting")
+    if state == "stopped":
+        return _t("stopped_row")
+    if state == "done":
+        target = os.path.basename(item["out_path"]) if item.get("out_path") else detail
+        return _t("done_row").format(target) if target else _t("done")
+    if state == "failed":
+        return _t("failed_row").format(detail) if detail else _t("failed")
+    return item.get("status", "")
+
+
 def create_main_window(prefill_paths=None, auto_check_update: bool = True):
     """构造 PySide6 主窗口实例（需在已有 QApplication 时调用，便于无头布局自检）。"""
     from PySide6.QtCore import Qt, QThread, QTimer, QUrl, Signal
     from PySide6.QtGui import QAction, QActionGroup, QDesktopServices, QFont, QKeySequence
     from PySide6.QtWidgets import (
         QAbstractItemView,
+        QDialog,
         QFileDialog,
         QHBoxLayout,
         QHeaderView,
@@ -484,6 +533,10 @@ def create_main_window(prefill_paths=None, auto_check_update: bool = True):
             self.menu_lang.setTitle(_t("menu_lang"))
             self.act_lang_zh.setText(_t("lang_zh"))
             self.act_lang_en.setText(_t("lang_en"))
+            if current_language() == "zh":
+                self.act_lang_zh.setChecked(True)
+            else:
+                self.act_lang_en.setChecked(True)
 
             self.menu_help.setTitle(_t("menu_help"))
             self.act_usage.setText(_t("usage"))
@@ -508,22 +561,29 @@ def create_main_window(prefill_paths=None, auto_check_update: bool = True):
                 _t("col2"),
                 _t("col3"),
             ])
-            # 刷新待转换/已停止行的状态文字
+            # 刷新所有已存在行的状态列文案（待转换/转换中/已完成/失败/已停止）
             for row_idx, item in enumerate(self.file_items):
-                if item.get("state") == "pending":
-                    item["status"] = _t("pending")
-                    cell = self.table.item(row_idx, 3)
-                    if cell is not None:
-                        cell.setText(item["status"])
-                elif item.get("state") == "stopped":
-                    item["status"] = _t("stopped_row")
-                    cell = self.table.item(row_idx, 3)
+                cell = self.table.item(row_idx, 3)
+                if cell is not None and cell.text() != item.get("status"):
+                    inferred_state, inferred_detail = _infer_row_state(
+                        cell.text(), item.get("out_path", "")
+                    )
+                    if inferred_state != "custom":
+                        item["state"] = inferred_state
+                        item["detail"] = inferred_detail
+                if item.get("state") != "custom":
+                    item["status"] = _format_row_status(item)
                     if cell is not None:
                         cell.setText(item["status"])
 
             self.lbl_status_right.setText(_t("statusbar_right").format(__version__, __copyright__))
             if not self._converting:
                 self.statusBar().showMessage(_t("ready"))
+
+            # 若存在已打开的子对话框（设置/关于），同步刷新其文案
+            for dlg in self.findChildren(QDialog):
+                if hasattr(dlg, "retranslate_ui"):
+                    dlg.retranslate_ui()
 
         def on_switch_language(self, new_lang: str):
             if new_lang == current_language():
@@ -573,6 +633,7 @@ def create_main_window(prefill_paths=None, auto_check_update: bool = True):
                         "out_path": "",
                         "status": _t("pending"),
                         "state": "pending",
+                        "detail": "",
                     })
                     added_cnt += 1
             self._rebuild_table()
@@ -682,19 +743,31 @@ def create_main_window(prefill_paths=None, auto_check_update: bool = True):
         def append_log(self, msg: str):
             self.txt_log.appendPlainText(msg)
 
-        def update_row_status(self, row_idx: int, status_text: str, out_path: str = ""):
+        def update_row_status(
+            self,
+            row_idx: int,
+            status_text: str,
+            out_path: str = "",
+            state: str = None,
+            detail: str = "",
+        ):
             if 0 <= row_idx < len(self.file_items):
-                self.file_items[row_idx]["status"] = status_text
+                item = self.file_items[row_idx]
                 if out_path:
-                    self.file_items[row_idx]["out_path"] = out_path
-                    self.file_items[row_idx]["state"] = "done"
-                elif status_text == _t("stopped_row"):
-                    self.file_items[row_idx]["state"] = "stopped"
+                    item["out_path"] = out_path
+                if state is None:
+                    inferred_state, inferred_detail = _infer_row_state(status_text, out_path)
+                    item["state"] = inferred_state
+                    item["detail"] = detail or inferred_detail
                 else:
-                    self.file_items[row_idx]["state"] = "running"
+                    item["state"] = state
+                    item["detail"] = detail or (os.path.basename(out_path) if out_path else "")
+
+                rendered = _format_row_status(item) if item["state"] != "custom" else status_text
+                item["status"] = rendered
                 cell = self.table.item(row_idx, 3)
                 if cell is not None:
-                    cell.setText(status_text)
+                    cell.setText(rendered)
 
         def on_start_convert(self):
             if self._converting:

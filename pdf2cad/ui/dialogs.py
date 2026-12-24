@@ -216,6 +216,14 @@ class AboutDialog(QDialog):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setMinimumWidth(480)
+        # 关于 / 启动提示界面允许使用 QSS 做柔和配色（其他界面仍保持原生）
+        self.setStyleSheet(
+            "QLabel#qrBox { background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 8px; padding: 4px; }"
+            "QPushButton#checkNow { background: #3B82F6; color: #FFFFFF; border: none;"
+            " border-radius: 5px; padding: 5px 12px; font-size: 12px; font-weight: 600; }"
+            "QPushButton#checkNow:hover { background: #2563EB; }"
+            "QPushButton#checkNow:disabled { background: #93C5FD; }"
+        )
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(18, 16, 18, 14)
@@ -260,6 +268,7 @@ class AboutDialog(QDialog):
 
         # 赞助二维码（裁剪后的纯码图片）
         self.lbl_qr = QLabel(self)
+        self.lbl_qr.setObjectName("qrBox")
         self.lbl_qr.setAlignment(Qt.AlignmentFlag.AlignCenter)
         qr_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "alipay_qr.png")
         if os.path.isfile(qr_path):
@@ -298,6 +307,7 @@ class AboutDialog(QDialog):
 
         pref_row = QHBoxLayout()
         self.btn_check_now = QPushButton(self)
+        self.btn_check_now.setObjectName("checkNow")
         self.btn_check_now.clicked.connect(self._on_check_now)
         self.lbl_check_status = QLabel(self)
         self.lbl_check_status.setWordWrap(True)

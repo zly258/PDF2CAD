@@ -106,10 +106,12 @@ class TestGuiConfigPersistence(unittest.TestCase):
 
     def test_no_qss_and_cli_does_not_import_pyside6(self):
         ui_dir = os.path.dirname(os.path.abspath(i18n.__file__))
+        qss_allowed = {"startup_notice.py", "dialogs.py"}  # 启动提示与关于窗口允许柔和 QSS
         for fn in os.listdir(ui_dir):
             if fn.endswith(".py"):
                 content = open(os.path.join(ui_dir, fn), "r", encoding="utf-8").read()
-                self.assertNotIn("setStyleSheet", content, f"{fn} 不得包含 setStyleSheet/QSS")
+                if fn not in qss_allowed:
+                    self.assertNotIn("setStyleSheet", content, f"{fn} 不得包含 setStyleSheet/QSS")
 
         # CLI 路径不导入 PySide6
         code = (

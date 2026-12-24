@@ -222,6 +222,7 @@ python -m pdf2cad --version
 ## Community & Support
 
 - Source repository and issue tracker: [zly258/PDF2CAD](https://github.com/zly258/PDF2CAD)
+- Gitee mirror: [zhangly258/PDF2CAD](https://gitee.com/zhangly258/PDF2CAD) (better access in China)
 - Author: [zly258](https://github.com/zly258)
 - Sponsor: [爱发电 (Afdian)](https://ifdian.net/order/create?user_id=3db8e630e6dc11f1b37452540025c377)
 

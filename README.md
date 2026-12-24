@@ -222,6 +222,7 @@ python -m pdf2cad --version
 ## 社区与支持
 
 - 源码仓库与问题反馈：[zly258/PDF2CAD](https://github.com/zly258/PDF2CAD)
+- Gitee 镜像仓库：[zhangly258/PDF2CAD](https://gitee.com/zhangly258/PDF2CAD)（国内访问更稳定）
 - 作者：[zly258](https://github.com/zly258)
 - 赞助支持：[爱发电 (Afdian)](https://ifdian.net/order/create?user_id=3db8e630e6dc11f1b37452540025c377)
 

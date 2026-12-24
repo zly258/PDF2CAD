@@ -217,12 +217,25 @@ class AboutDialog(QDialog):
         super().__init__(parent)
         self.setMinimumWidth(480)
         # 关于 / 启动提示界面允许使用 QSS 做柔和配色（其他界面仍保持原生）
+        check_icon = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "check_white.png")
+        check_img = ("image: url('%s');" % check_icon.replace("\\", "/")) if os.path.isfile(check_icon) else ""
         self.setStyleSheet(
             "QLabel#qrBox { background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 8px; padding: 4px; }"
+            "QCheckBox { color: #4B5563; font-size: 12px; spacing: 6px; }"
+            "QCheckBox::indicator { width: 16px; height: 16px; border: 1px solid #CBD5E1;"
+            " border-radius: 4px; background: #FFFFFF; }"
+            "QCheckBox::indicator:hover { border-color: #93C5FD; }"
+            "QCheckBox::indicator:checked { background: #3B82F6; border-color: #3B82F6; " + check_img + " }"
+            "QPushButton { background: #FFFFFF; color: #374151; border: 1px solid #D1D5DB;"
+            " border-radius: 6px; padding: 6px 16px; font-size: 12px; font-weight: 600; }"
+            "QPushButton:hover { background: #F9FAFB; border-color: #9CA3AF; }"
+            "QPushButton:pressed { background: #F3F4F6; }"
+            "QPushButton:disabled { color: #9CA3AF; background: #F9FAFB; }"
             "QPushButton#checkNow { background: #3B82F6; color: #FFFFFF; border: none;"
-            " border-radius: 5px; padding: 5px 12px; font-size: 12px; font-weight: 600; }"
+            " border-radius: 6px; padding: 6px 14px; font-size: 12px; font-weight: 600; }"
             "QPushButton#checkNow:hover { background: #2563EB; }"
-            "QPushButton#checkNow:disabled { background: #93C5FD; }"
+            "QPushButton#checkNow:pressed { background: #1D4ED8; }"
+            "QPushButton#checkNow:disabled { background: #93C5FD; color: #FFFFFF; }"
         )
 
         layout = QVBoxLayout(self)

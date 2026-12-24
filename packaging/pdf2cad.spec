@@ -27,6 +27,7 @@ PKG = os.path.join(ROOT, "pdf2cad")
 datas = []
 # 启动提示 / 关于窗口使用的支付宝二维码（裁剪后的纯码图片）
 datas.append((os.path.join(PKG, "ui", "assets", "alipay_qr.png"), "pdf2cad/ui/assets"))
+datas.append((os.path.join(PKG, "ui", "assets", "check_white.png"), "pdf2cad/ui/assets"))
 # RapidOCR：config.yaml + models/*.onnx（约 16 MB）。
 # 该库按自身 __file__ 定位模型，collect_data_files 会保持相对目录结构，冻结后可直接命中。
 datas += collect_data_files("rapidocr_onnxruntime")

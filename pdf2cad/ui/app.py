@@ -927,6 +927,12 @@ def launch(prefill_paths=None):
         app = QApplication(sys.argv)
     app.setApplicationName("PDF2CAD")
     app.setApplicationVersion(__version__)
+    try:
+        from .light_theme import apply_light_color_scheme
+
+        apply_light_color_scheme(app)
+    except Exception:
+        pass
 
     win = create_main_window(prefill_paths=prefill_paths, auto_check_update=True)
     win.show()

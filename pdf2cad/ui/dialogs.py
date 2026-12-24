@@ -14,7 +14,8 @@
 from html import escape
 
 from PySide6.QtCore import Qt, QUrl
-from PySide6.QtGui import QDesktopServices, QFont
+from PySide6.QtGui import QPixmap, QDesktopServices, QFont
+import os
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -22,9 +23,11 @@ from PySide6.QtWidgets import (
     QDialogButtonBox,
     QFormLayout,
     QGroupBox,
+    QHBoxLayout,
     QLabel,
     QLineEdit,
     QMessageBox,
+    QPushButton,
     QVBoxLayout,
 )
 
@@ -255,6 +258,57 @@ class AboutDialog(QDialog):
         self.lbl_hint.setWordWrap(True)
         layout.addWidget(self.lbl_hint)
 
+        # 赞助二维码（裁剪后的纯码图片）
+        self.lbl_qr = QLabel(self)
+        self.lbl_qr.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        qr_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "alipay_qr.png")
+        if os.path.isfile(qr_path):
+            pix = QPixmap(qr_path)
+            if not pix.isNull():
+                self.lbl_qr.setPixmap(pix.scaled(120, 120, Qt.AspectRatioMode.KeepAspectRatio,
+                                                Qt.TransformationMode.SmoothTransformation))
+        self.lbl_qr_caption = QLabel(self)
+        self.lbl_qr_caption.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        qr_col = QVBoxLayout()
+        qr_col.setSpacing(4)
+        qr_col.addWidget(self.lbl_qr)
+        qr_col.addWidget(self.lbl_qr_caption)
+        layout.addLayout(qr_col)
+
+        # 启动提示与更新设置（可恢复被关闭的提示 / 手动检查更新）
+        self.lbl_pref_head = QLabel(self)
+        layout.addWidget(self.lbl_pref_head)
+        self.chk_update = QCheckBox(self)
+        self.chk_sponsor = QCheckBox(self)
+        try:
+            from .startup_notice import StartupNoticeController, make_pdf2cad_notice_config
+
+            self._notice_controller = getattr(parent, "_notice_controller", None)
+            if self._notice_controller is None:
+                self._notice_controller = StartupNoticeController(make_pdf2cad_notice_config(), self)
+            st = self._notice_controller.state()
+            self.chk_update.setChecked(st.get("update_check_enabled", True) is not False)
+            self.chk_sponsor.setChecked(not bool(st.get("sponsor_dont_show")))
+            self.chk_update.toggled.connect(self._on_update_toggle)
+            self.chk_sponsor.toggled.connect(self._on_sponsor_toggle)
+        except Exception:
+            self._notice_controller = None
+        layout.addWidget(self.chk_update)
+        layout.addWidget(self.chk_sponsor)
+
+        pref_row = QHBoxLayout()
+        self.btn_check_now = QPushButton(self)
+        self.btn_check_now.clicked.connect(self._on_check_now)
+        self.lbl_check_status = QLabel(self)
+        self.lbl_check_status.setWordWrap(True)
+        pref_row.addWidget(self.btn_check_now)
+        pref_row.addWidget(self.lbl_check_status, 1)
+        layout.addLayout(pref_row)
+
+        self.lbl_pref_hint = QLabel(self)
+        self.lbl_pref_hint.setWordWrap(True)
+        layout.addWidget(self.lbl_pref_hint)
+
         layout.addStretch(1)
 
         self.lbl_disclaimer = QLabel(self)
@@ -287,6 +341,17 @@ class AboutDialog(QDialog):
 
         self.lbl_hint.setText(t("about_sponsor_hint"))
         self.lbl_disclaimer.setText(t("about_disclaimer"))
+        zh = i18n.current_language() == "zh"
+        self.lbl_qr_caption.setText("支付宝扫码赞助" if zh else "Scan with Alipay to sponsor")
+        self.lbl_pref_head.setText("启动提示与更新" if zh else "Startup notices & updates")
+        self.chk_update.setText("启动时检查更新（发现新版本时提示）" if zh else "Check for updates on startup")
+        self.chk_sponsor.setText("显示赞助提示（每 7 天最多一次）" if zh else "Show sponsor prompt (at most once a week)")
+        self.btn_check_now.setText("立即检查更新" if zh else "Check now")
+        self.lbl_pref_hint.setText(
+            "关闭自动提示后，可随时在此重新开启或手动检查更新。启动窗口的「不再显示」仅关闭赞助提示，更新仍会提示。"
+            if zh else
+            "Turn prompts back on or check manually here anytime. The startup checkbox only hides sponsor prompts; update notices still appear.")
+        self._refresh_check_status()
 
         close_btn = self.btn_box.button(QDialogButtonBox.StandardButton.Close)
         if close_btn is not None:
@@ -295,6 +360,68 @@ class AboutDialog(QDialog):
     def showEvent(self, event):
         self.retranslate_ui()
         super().showEvent(event)
+
+    def _refresh_check_status(self, custom: str = None) -> None:
+        if custom is not None:
+            self.lbl_check_status.setText(custom)
+            return
+        zh = i18n.current_language() == "zh"
+        last = 0
+        try:
+            if self._notice_controller is not None:
+                last = float(self._notice_controller.state().get("last_update_check_utc") or 0)
+        except Exception:
+            last = 0
+        if last <= 0:
+            self.lbl_check_status.setText("尚未检查" if zh else "Never checked")
+        else:
+            from datetime import datetime
+
+            text = datetime.fromtimestamp(last).strftime("%Y-%m-%d %H:%M")
+            self.lbl_check_status.setText(("上次检查：" if zh else "Last check: ") + text)
+
+    def _on_update_toggle(self, checked: bool) -> None:
+        if self._notice_controller is None:
+            return
+        try:
+            st = self._notice_controller.state()
+            st["update_check_enabled"] = bool(checked)
+            if checked:
+                st["last_update_check_utc"] = 0
+            from .startup_notice import save_state
+
+            save_state(self._notice_controller.state_path, st)
+        except Exception:
+            pass
+
+    def _on_sponsor_toggle(self, checked: bool) -> None:
+        if self._notice_controller is None:
+            return
+        try:
+            st = self._notice_controller.state()
+            st["sponsor_dont_show"] = not bool(checked)
+            if checked:
+                st["last_sponsor_shown_utc"] = 0
+            from .startup_notice import save_state
+
+            save_state(self._notice_controller.state_path, st)
+        except Exception:
+            pass
+
+    def _on_check_now(self) -> None:
+        if self._notice_controller is None:
+            return
+        zh = i18n.current_language() == "zh"
+        self.btn_check_now.setEnabled(False)
+        self._refresh_check_status("正在检查更新…" if zh else "Checking for updates…")
+        self._notice_controller.check_now(parent=self, on_status=self._on_check_status)
+
+    def _on_check_status(self, msg: str) -> None:
+        self.lbl_check_status.setText(msg)
+        if "发现新版本" in msg or "New version" in msg:
+            self.btn_check_now.setEnabled(True)
+        else:
+            self.btn_check_now.setEnabled(True)
 
     def _make_link_label(self, url: str, text: str) -> QLabel:
         lbl = QLabel(_link_html(url, text), self)

@@ -321,9 +321,17 @@ def create_main_window(prefill_paths=None, auto_check_update: bool = True):
             if initial_paths:
                 self.add_files_to_list(initial_paths)
 
+            self._notice_controller = None
             if enable_auto_update:
-                # 延迟发起后台版本检查，避免拖慢窗口首帧显示
-                QTimer.singleShot(800, self._start_auto_update_check)
+                # 统一启动提示：GitHub Release 更新检查 + 每周赞助提示（同一窗口，异步不阻塞）
+                try:
+                    from .startup_notice import StartupNoticeController, make_pdf2cad_notice_config
+
+                    self._notice_controller = StartupNoticeController(
+                        make_pdf2cad_notice_config(), self)
+                    self._notice_controller.schedule_startup_check(1200, parent=self)
+                except Exception:
+                    self._notice_controller = None
 
         # ---------------- 菜单栏 ----------------
         def _build_menus(self):

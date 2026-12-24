@@ -46,6 +46,9 @@ Repository = "https://github.com/zly258/PDF2CAD"
 Issues = "https://github.com/zly258/PDF2CAD/issues"
 Releases = "https://github.com/zly258/PDF2CAD/releases"
 
+[tool.setuptools.package-data]
+"pdf2cad.ui" = ["assets/*.png"]
+
 [tool.setuptools]
 packages = [
     "pdf2cad",

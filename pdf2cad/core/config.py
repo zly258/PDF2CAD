@@ -107,6 +107,7 @@ class EngineConfig:
     contour_polyline_rebuild: bool = os.environ.get("CONTOUR_POLYLINE_REBUILD", "1").lower() in ("1", "true", "yes")
     overkill_dedup: bool = os.environ.get("OVERKILL_DEDUP", "1").lower() in ("1", "true", "yes")
     cid_font_fallback: bool = os.environ.get("CID_FONT_FALLBACK", "1").lower() in ("1", "true", "yes")
+    cid_glyph_solid_hatch: bool = os.environ.get("CID_GLYPH_SOLID_HATCH", "1").lower() in ("1", "true", "yes")
     arch_true_scale: bool = os.environ.get("ARCH_TRUE_SCALE", "1").lower() in ("1", "true", "yes")
     keep_shx_strokes: bool = os.environ.get("KEEP_SHX_STROKES", "0").lower() in ("1", "true", "yes")
     pages: str = os.environ.get("PDF_PAGES") or None

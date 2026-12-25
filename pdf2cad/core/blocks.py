@@ -601,7 +601,9 @@ def deduplicate_and_instantiate_block_references(sym_blocks_out):
         lines2 = sb2.get('lines', [])
         circs1 = sb1.get('circles', [])
         circs2 = sb2.get('circles', [])
-        if len(polys1) != len(polys2) or len(lines1) != len(lines2) or len(circs1) != len(circs2):
+        hatches1 = sb1.get('hatches', [])
+        hatches2 = sb2.get('hatches', [])
+        if len(polys1) != len(polys2) or len(lines1) != len(lines2) or len(circs1) != len(circs2) or len(hatches1) != len(hatches2):
             return False
         is_shx_exact = (p1 == "SHX_TXT")
         tol = 1e-3 if is_shx_exact else max(0.8, 0.045 * max(_max_radius(sb1), _max_radius(sb2)))

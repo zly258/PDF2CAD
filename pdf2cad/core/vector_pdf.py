@@ -19,7 +19,7 @@ import pdfplumber
 from pypdf import PdfReader
 
 from .annotations import assemble_all_annotations
-from .cid_font_fallback import _collect_page_font_dicts, extract_cid_group_vector_strokes
+from .cid_font_fallback import _collect_page_font_dicts, build_glyph_solid_hatches, extract_cid_group_vector_strokes
 from .blocks import assemble_annotation_blocks, detect_and_assemble_hatch_regions, deduplicate_and_instantiate_block_references
 from .contour import (
     chain_annotation_polylines,
@@ -140,6 +140,9 @@ def _collect_block_sub_layers(sym_blocks_out):
             for item in sb.get(key, []):
                 if item:
                     out.append(item[0])
+        for h_item in sb.get("hatches", []):
+            if h_item:
+                out.append(h_item.get("layer", "0"))
     return out
 
 
@@ -938,6 +941,11 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
                 with_style((lay, aci, [(p[0] - base_x, p[1] - base_y) for p in pts], is_cl), lineweight=st_lw)
                 for lay, aci, pts, is_cl, st_lw in c_polys_abs
             ]
+            rel_hatches = (
+                build_glyph_solid_hatches(c_strokes, scale_from_pt=scale_from_pt, offset=(base_x, base_y))
+                if bool(getattr(cfg, "cid_glyph_solid_hatch", True))
+                else []
+            )
             sym_blocks_out.append({
                 "block_name": f"SHX_TXT_{shx_blk_idx}",
                 "layer": blk_layer,
@@ -945,6 +953,7 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
                 "lines": rel_lines,
                 "polylines": rel_polys,
                 "solids": [],
+                "hatches": rel_hatches,
                 "circles": [],
                 "arcs": [],
                 "texts": [],
@@ -963,6 +972,8 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
                     exact_shx_lines_out.append(with_style((layer, aci, sp_pts[0], sp_pts[1]), lineweight=st_lw))
             elif len(sp_pts) >= 2:
                 exact_shx_polylines_out.append(with_style((layer, aci, sp_pts, is_closed), lineweight=st_lw))
+        if bool(getattr(cfg, "cid_glyph_solid_hatch", True)) and exact_shx_strokes_pt:
+            hatches_out.extend(build_glyph_solid_hatches(exact_shx_strokes_pt, scale_from_pt=scale_from_pt))
 
     return {
         "oc_layers": list(oc_map.values()),
@@ -1217,6 +1228,8 @@ def _finalize_and_write_dxf(
                     else:
                         remapped.append(_remap_styled(item, new_lay))
                 sb[key] = remapped
+            for h_item in sb.get("hatches", []):
+                h_item["layer"] = remap_to_standard_layer(h_item.get("layer", "0"), naming, is_text=is_shx_blk)
         all_layers = sorted(set(
             [l[0] for l in lines_out]
             + [c[0] for c in circles_out]
@@ -1300,7 +1313,13 @@ def _finalize_and_write_dxf(
         "arcs": len(arcs_out),
         "polylines": len(polylines_out),
         "loose_solids_remaining": len(solids_out),
-        "solid_hatches": len(hatches_out),
+        "solid_hatches": len(hatches_out) + sum(len(sb.get("hatches", [])) for sb in sym_blocks_out),
+        "cid_glyph_solid_hatch": bool(getattr(cfg, "cid_glyph_solid_hatch", True)),
+        "cid_glyph_solid_hatches": sum(
+            len(sb.get("hatches", []))
+            for sb in sym_blocks_out
+            if sb.get("is_shx_text_block") or str(sb.get("block_name", "")).startswith("SHX_TXT_")
+        ),
         "standalone_editable_texts": len(texts_out),
         "total_scattered_entities_absorbed": total_absorbed,
     }

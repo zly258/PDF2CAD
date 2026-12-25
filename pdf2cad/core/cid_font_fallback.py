@@ -535,15 +535,204 @@ def _resolve_char_page_transform(ch):
     return eff_a, eff_b, eff_c, eff_d, eff_e, eff_f
 
 
-def _extract_chars_via_glyph_source(chars, font_entries, layer, aci, use_glyf_direct=False):
+def _is_halfwidth_ascii_char(ch):
+    """判断字符是否为半宽西文/数字/ASCII 标点（用于无可靠位移时的 0.5em 步进兜底）。"""
+    txt = str(ch.get("text") or "")
+    if len(txt) == 1:
+        code = ord(txt)
+        if 0x20 <= code < 0x7F:
+            return True
+    return False
+
+
+def _compute_normalized_char_transforms(chars):
+    """
+    为字符序列计算校正后的页面仿射变换列表（修正损坏 hmtx/W/DW 导致的 2em 水平漂移）。
+    步进优先级：
+      a) PDF 内容流中显式 Td/TD/Tm/TJ 位移（explicit_pos=True）且落在合理单字范围 [0.30, 1.65] em 时，采用实测位移；
+      b) 同一 Tj 串内位移若在健康范围（CJK [0.75, 1.25] em，西文 [0.35, 0.85] em）则保留，
+         否则（如 /W=2048 或 /DW=2000 导致的 ~2em 膨胀或缺失字宽导致的 0 位移）强制采用标准步进：
+         CJK 统一 1.0 em（= 字高），西文/数字 0.5 em；绝不允许 2em 或按 glyph bbox 宽直接步进。
+    """
+    resolved = []
+    prev_raw = None
+    prev_placed = None
+    prev_basis = None
+    prev_ch = None
+
+    for ch in chars:
+        mat = ch.get("matrix")
+        if not mat or len(mat) != 6:
+            resolved.append(None)
+            continue
+        eff_a, eff_b, eff_c, eff_d, eff_e, eff_f = _resolve_char_page_transform(ch)
+        norm_x = math.hypot(eff_a, eff_b)
+        char_h = math.hypot(eff_c, eff_d)
+        if char_h <= 1e-6:
+            char_h = norm_x
+        if norm_x <= 1e-6:
+            norm_x = char_h
+        if char_h <= 1e-6:
+            resolved.append(None)
+            continue
+
+        if prev_placed is None:
+            ox, oy = eff_e, eff_f
+        else:
+            p_ux, p_uy, p_vx, p_vy, p_em_x, p_char_h = prev_basis
+            dx_raw = eff_e - prev_raw[0]
+            dy_raw = eff_f - prev_raw[1]
+            raw_along = dx_raw * p_ux + dy_raw * p_uy
+            raw_perp = dx_raw * p_vx + dy_raw * p_vy
+
+            is_half = _is_halfwidth_ascii_char(prev_ch)
+            nominal_step = (0.5 if is_half else 1.0) * p_em_x
+            explicit_pos = ch.get("explicit_pos")
+
+            if explicit_pos is True and (0.30 * p_em_x <= raw_along <= 1.65 * p_em_x):
+                step_along = raw_along
+                step_perp = raw_perp if abs(raw_perp) <= 0.35 * p_char_h else 0.0
+            else:
+                lo_ok = (0.35 if is_half else 0.75) * p_em_x
+                hi_ok = (0.85 if is_half else 1.25) * p_em_x
+                if lo_ok <= raw_along <= hi_ok:
+                    step_along = raw_along
+                else:
+                    step_along = nominal_step
+                step_perp = raw_perp if abs(raw_perp) <= 0.25 * p_char_h else 0.0
+
+            ox = prev_placed[0] + step_along * p_ux + step_perp * p_vx
+            oy = prev_placed[1] + step_along * p_uy + step_perp * p_vy
+
+        ux = eff_a / norm_x
+        uy = eff_b / norm_x
+        vx = -uy
+        vy = ux
+        em_x = min(norm_x, char_h * 1.15) if norm_x >= 0.2 * char_h else char_h
+
+        resolved.append((eff_a, eff_b, eff_c, eff_d, ox, oy))
+        prev_raw = (eff_e, eff_f)
+        prev_placed = (ox, oy)
+        prev_basis = (ux, uy, vx, vy, em_x, char_h)
+        prev_ch = ch
+
+    return resolved
+
+
+def _signed_area_2d(pts):
+    n = len(pts)
+    if n < 3:
+        return 0.0
+    acc = 0.0
+    for i in range(n):
+        x0, y0 = pts[i]
+        x1, y1 = pts[(i + 1) % n]
+        acc += x0 * y1 - x1 * y0
+    return 0.5 * acc
+
+
+def _pt_in_poly_2d(pt, poly):
+    px, py = pt
+    inside = False
+    n = len(poly)
+    j = n - 1
+    for i in range(n):
+        xi, yi = poly[i]
+        xj, yj = poly[j]
+        if ((yi > py) != (yj > py)) and (px < (xj - xi) * (py - yi) / ((yj - yi) or 1e-12) + xi):
+            inside = not inside
+        j = i
+    return inside
+
+
+def build_glyph_solid_hatches(strokes, scale_from_pt=1.0, offset=(0.0, 0.0)):
+    """
+    将 CID/glyf 提取的闭合字形轮廓按字符分组构建原生 SOLID HATCH 列表：
+    - 每个闭合外轮廓（偶嵌套深度）生成一个独立 SOLID HATCH；
+    - 落在该外轮廓内部的直接内孔（奇嵌套深度，如 '口'/'回'/'日' 内腔）作为复合边界环附加到所属外轮廓 HATCH；
+    - 保证实心 HATCH 数与闭合外轮廓数 1:1 一致，兼容 AcDbHatch 与 ezdxf audit 0/0。
+    """
+    ox, oy = float(offset[0]), float(offset[1])
+    sc = float(scale_from_pt)
+    by_char = defaultdict(list)
+    for idx, s_info in enumerate(strokes or ()):
+        if not s_info.get("cid_glyph_contour") or not s_info.get("closed"):
+            continue
+        raw_pts = s_info.get("pts") or []
+        if len(raw_pts) < 3:
+            continue
+        pts_mm = [(float(p[0]) * sc - ox, float(p[1]) * sc - oy) for p in raw_pts]
+        if len(pts_mm) >= 2 and math.hypot(pts_mm[0][0] - pts_mm[-1][0], pts_mm[0][1] - pts_mm[-1][1]) <= 1e-5:
+            pts_mm = pts_mm[:-1]
+        if len(pts_mm) < 3:
+            continue
+        area = abs(_signed_area_2d(pts_mm))
+        if area <= 1e-6:
+            continue
+        c_key = s_info.get("cid_char_idx", idx)
+        by_char[c_key].append((pts_mm, area, s_info.get("layer", "0"), s_info.get("aci", 7)))
+
+    hatches = []
+    for c_key in sorted(by_char.keys()):
+        items = by_char[c_key]
+        n = len(items)
+        bboxes = []
+        for pts_mm, _, _, _ in items:
+            xs = [p[0] for p in pts_mm]
+            ys = [p[1] for p in pts_mm]
+            bboxes.append((min(xs), min(ys), max(xs), max(ys)))
+
+        containers = [[] for _ in range(n)]
+        for i in range(n):
+            pt_i = items[i][0][0]
+            bx0, by0, bx1, by1 = bboxes[i]
+            for j in range(n):
+                if i == j:
+                    continue
+                ox0, oy0, ox1, oy1 = bboxes[j]
+                if bx0 < ox0 - 1e-4 or bx1 > ox1 + 1e-4 or by0 < oy0 - 1e-4 or by1 > oy1 + 1e-4:
+                    continue
+                if items[j][1] <= items[i][1] + 1e-6:
+                    continue
+                if _pt_in_poly_2d(pt_i, items[j][0]):
+                    containers[i].append(j)
+
+        depths = [len(c) for c in containers]
+        outer_holes = {i: [] for i in range(n) if depths[i] % 2 == 0}
+        for i in range(n):
+            if depths[i] % 2 == 1 and containers[i]:
+                # 找到面积最小的直接父外环
+                direct_parents = [j for j in containers[i] if depths[j] == depths[i] - 1]
+                if not direct_parents:
+                    direct_parents = [j for j in containers[i] if depths[j] % 2 == 0]
+                if direct_parents:
+                    parent_idx = min(direct_parents, key=lambda j: items[j][1])
+                    outer_holes[parent_idx].append(items[i][0])
+
+        for i in sorted(outer_holes.keys()):
+            outer_pts, _, lay, aci = items[i]
+            hatches.append({
+                "layer": lay,
+                "aci": aci,
+                "loops": [outer_pts] + outer_holes[i],
+                "fill_rule": "evenodd",
+                "lineweight": None,
+            })
+    return hatches
+
+
+def _extract_chars_via_glyph_source(chars, font_entries, layer, aci, use_glyf_direct=False, group_tag=0):
     """按指定字形源（完整 glyph_set 或绕过 hmtx 的 glyf 直取）将字符列还原为 1:1 闭合矢量轮廓。"""
     try:
         from fontTools.pens.recordingPen import DecomposingRecordingPen
     except ImportError:
         return []
 
+    char_transforms = _compute_normalized_char_transforms(chars)
     out_strokes = []
-    for ch in chars:
+    for char_idx, (ch, xform) in enumerate(zip(chars, char_transforms)):
+        if xform is None:
+            continue
         fn = _normalize_font_key(ch.get("fontname", ""))
         entry = font_entries.get(fn)
         if entry is None and "+" in fn:
@@ -552,8 +741,7 @@ def _extract_chars_via_glyph_source(chars, font_entries, layer, aci, use_glyf_di
             continue
 
         cid = ch.get("cid")
-        mat = ch.get("matrix")
-        if cid is None or not mat or len(mat) != 6:
+        if cid is None:
             continue
 
         if use_glyf_direct:
@@ -596,7 +784,7 @@ def _extract_chars_via_glyph_source(chars, font_entries, layer, aci, use_glyf_di
         except Exception:
             continue
 
-        eff_a, eff_b, eff_c, eff_d, eff_e, eff_f = _resolve_char_page_transform(ch)
+        eff_a, eff_b, eff_c, eff_d, eff_e, eff_f = xform
         ch_h_pt = max(math.hypot(eff_a, eff_b), math.hypot(eff_c, eff_d))
         if ch_h_pt <= 1e-4:
             continue
@@ -628,6 +816,8 @@ def _extract_chars_via_glyph_source(chars, font_entries, layer, aci, use_glyf_di
                 "ltype": None,
                 "dash_period_pt": 0.0,
                 "lineweight": None,
+                "cid_glyph_contour": True,
+                "cid_char_idx": (int(group_tag), int(char_idx)),
             })
     return out_strokes
 
@@ -647,15 +837,16 @@ def extract_cid_group_vector_strokes(group_item, font_entries, all_strokes_pt=No
 
     if chars and font_entries:
         # 1) fontTools 完整加载（hmtx 完好时）
+        g_tag = id(group_item)
         full_strokes = _extract_chars_via_glyph_source(
-            chars, font_entries, layer, aci, use_glyf_direct=False
+            chars, font_entries, layer, aci, use_glyf_direct=False, group_tag=g_tag
         )
         if _is_non_degenerate_stroke_group(full_strokes, min_span_pt=1e-3):
             return full_strokes
 
         # 2) glyf 直取路径（绕过损坏/截断的 hmtx 与缺失 cmap，从内嵌 glyf 表 1:1 找回汉字轮廓）
         glyf_strokes = _extract_chars_via_glyph_source(
-            chars, font_entries, layer, aci, use_glyf_direct=True
+            chars, font_entries, layer, aci, use_glyf_direct=True, group_tag=g_tag
         )
         if _is_non_degenerate_stroke_group(glyf_strokes, min_span_pt=1e-3):
             return glyf_strokes

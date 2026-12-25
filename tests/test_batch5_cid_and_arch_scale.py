@@ -1029,5 +1029,309 @@ class TestBatch5CidFallbackAndArchScale(unittest.TestCase):
             self.assertEqual(len(consumed), 0)
 
 
+
+
+    def test_cid_glyf_1em_advance_fix_and_solid_hatch_with_holes(self):
+        """
+        b5r4 收官回归测试：
+        1. 复现真实 JQG 场景：hmtx 截断 + /DW 2048（2倍膨胀步进）+ glyf 完好（含实心矩形、单孔'口'、双环'回'）；
+        2. balanced 模式下，一行 N=5 汉字块 bbox 宽 ≈ N * char_h_mm * (1.0 ± 0.15)（彻底消除 2em 右漂）；
+        3. 找回字形生成原生 SOLID HATCH（Pattern=SOLID），实体数与闭合外轮廓数 1:1 一致，内孔以复合边界环写入；
+        4. 文字区栅格化 IoU > 0.85，ezdxf audit 0/0，且 cid_glyph_solid_hatch=False 开关生效。
+        """
+        import math
+        import struct as _struct
+        import numpy as np
+        from PIL import Image, ImageDraw
+        from pypdf import PdfWriter
+        from pypdf.generic import (
+            ArrayObject,
+            DecodedStreamObject,
+            DictionaryObject,
+            NameObject,
+            NumberObject,
+            create_string_object,
+        )
+
+        fb = FontBuilder(1000, isTTF=True)
+        glyph_order = [".notdef", "g_solid", "g_kou", "g_hui", "g_solid2", "g_solid3"]
+        fb.setupGlyphOrder(glyph_order)
+        fb.setupCharacterMap({})
+
+        def _add_rect(pen, x0, y0, x1, y1, cw=True):
+            if cw:
+                pen.moveTo((x0, y0))
+                pen.lineTo((x0, y1))
+                pen.lineTo((x1, y1))
+                pen.lineTo((x1, y0))
+            else:
+                pen.moveTo((x0, y0))
+                pen.lineTo((x1, y0))
+                pen.lineTo((x1, y1))
+                pen.lineTo((x0, y1))
+            pen.closePath()
+
+        def _make_solid():
+            p = TTGlyphPen(None)
+            _add_rect(p, 60, 60, 940, 940, cw=True)
+            return p.glyph()
+
+        def _make_kou():
+            # 1 外环 + 1 内孔 -> 1 个闭合外轮廓（对应 1 个含 2 环的 SOLID HATCH）
+            p = TTGlyphPen(None)
+            _add_rect(p, 60, 60, 940, 940, cw=True)
+            _add_rect(p, 260, 260, 740, 740, cw=False)
+            return p.glyph()
+
+        def _make_hui():
+            # 外环0 -> 内孔1 -> 内岛外环2 -> 内岛内孔3 -> 2 个闭合外轮廓（对应 2 个各含 2 环的 SOLID HATCH）
+            p = TTGlyphPen(None)
+            _add_rect(p, 50, 50, 950, 950, cw=True)
+            _add_rect(p, 180, 180, 820, 820, cw=False)
+            _add_rect(p, 320, 320, 680, 680, cw=True)
+            _add_rect(p, 420, 420, 580, 580, cw=False)
+            return p.glyph()
+
+        g_map = {
+            ".notdef": _make_solid(),
+            "g_solid": _make_solid(),
+            "g_kou": _make_kou(),
+            "g_hui": _make_hui(),
+            "g_solid2": _make_solid(),
+            "g_solid3": _make_solid(),
+        }
+        fb.setupGlyf(g_map)
+        fb.setupHorizontalMetrics({n: (1000, 60) for n in glyph_order})
+        fb.setupHorizontalHeader(ascent=950, descent=-50)
+        fb.setupNameTable({"familyName": "JqgAdvHatch", "styleName": "Regular"})
+        fb.setupOS2()
+        fb.setupPost()
+
+        buf = io.BytesIO()
+        fb.save(buf)
+        raw_ttf = bytearray(buf.getvalue())
+        num_tables = _struct.unpack(">H", raw_ttf[4:6])[0]
+        for i in range(num_tables):
+            off = 12 + i * 16
+            if bytes(raw_ttf[off : off + 4]) == b"hmtx":
+                raw_ttf[off + 12 : off + 16] = _struct.pack(">I", 2)
+                break
+        ttf_bytes = bytes(raw_ttf)
+
+        # 塌缩 ToUnicode CMap：5 个 CID 全映射到 '外'
+        tounicode_cmap = (
+            b"/CIDInit /ProcSet findresource begin\n"
+            b"12 dict begin\n"
+            b"begincmap\n"
+            b"/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def\n"
+            b"/CMapName /Adobe-Identity-UCS def\n"
+            b"/CMapType 2 def\n"
+            b"1 begincodespacerange\n<0000> <FFFF>\nendcodespacerange\n"
+            b"5 beginbfchar\n"
+            b"<0001> <5916>\n<0002> <5916>\n<0003> <5916>\n<0004> <5916>\n<0005> <5916>\n"
+            b"endbfchar\nendcmap\n"
+            b"CMapName currentdict /CMap defineresource pop\nend\nend\n"
+        )
+
+        # /DW 2048 模拟真实 JQG 未归一化 2em 膨胀步进
+        stream_str = (
+            "q 0 0 0 RG 0.5 w\n"
+            "20 20 760 550 re S\n"
+            "20 100 m 780 100 l S\n"
+            "20 500 m 780 500 l S\n"
+            "20 400 m 780 400 l S\n"
+            "Q\n"
+            "BT /F_CID 12 Tf 1 0 0 1 100 220 Tm <00010002000300040005> Tj ET\n"
+            "BT /F_OK 10 Tf 1 0 0 1 100 120 Tm (ELEVATION) Tj ET\n"
+        )
+
+        with tempfile.TemporaryDirectory() as td:
+            pdf_path = os.path.join(td, "jqg_2em_hatch.pdf")
+            dxf_path = os.path.join(td, "jqg_2em_hatch_bal.dxf")
+            dxf_nohatch = os.path.join(td, "jqg_2em_nohatch.dxf")
+
+            w = PdfWriter()
+            page = w.add_blank_page(width=800, height=600)
+
+            ff_stream = DecodedStreamObject()
+            ff_stream.set_data(ttf_bytes)
+            ff_stream[NameObject("/Length1")] = NumberObject(len(ttf_bytes))
+            ff_ref = w._add_object(ff_stream)
+
+            fdesc = DictionaryObject({
+                NameObject("/Type"): NameObject("/FontDescriptor"),
+                NameObject("/FontName"): NameObject("/STNOQQ+JqgAdvHatch"),
+                NameObject("/Flags"): NumberObject(4),
+                NameObject("/FontBBox"): ArrayObject([NumberObject(0), NumberObject(-50), NumberObject(1000), NumberObject(950)]),
+                NameObject("/ItalicAngle"): NumberObject(0),
+                NameObject("/Ascent"): NumberObject(950),
+                NameObject("/Descent"): NumberObject(-50),
+                NameObject("/CapHeight"): NumberObject(950),
+                NameObject("/StemV"): NumberObject(80),
+                NameObject("/FontFile2"): ff_ref,
+            })
+            fdesc_ref = w._add_object(fdesc)
+
+            cid_font = DictionaryObject({
+                NameObject("/Type"): NameObject("/Font"),
+                NameObject("/Subtype"): NameObject("/CIDFontType2"),
+                NameObject("/BaseFont"): NameObject("/STNOQQ+JqgAdvHatch"),
+                NameObject("/CIDSystemInfo"): DictionaryObject({
+                    NameObject("/Registry"): create_string_object("Adobe"),
+                    NameObject("/Ordering"): create_string_object("Identity"),
+                    NameObject("/Supplement"): NumberObject(0),
+                }),
+                NameObject("/FontDescriptor"): fdesc_ref,
+                NameObject("/DW"): NumberObject(2048),
+                NameObject("/CIDToGIDMap"): NameObject("/Identity"),
+            })
+            cid_ref = w._add_object(cid_font)
+
+            tu_stream = DecodedStreamObject()
+            tu_stream.set_data(tounicode_cmap)
+            tu_ref = w._add_object(tu_stream)
+
+            type0 = DictionaryObject({
+                NameObject("/Type"): NameObject("/Font"),
+                NameObject("/Subtype"): NameObject("/Type0"),
+                NameObject("/BaseFont"): NameObject("/STNOQQ+JqgAdvHatch"),
+                NameObject("/Encoding"): NameObject("/Identity-H"),
+                NameObject("/DescendantFonts"): ArrayObject([cid_ref]),
+                NameObject("/ToUnicode"): tu_ref,
+            })
+            type0_ref = w._add_object(type0)
+
+            helv = DictionaryObject({
+                NameObject("/Type"): NameObject("/Font"),
+                NameObject("/Subtype"): NameObject("/Type1"),
+                NameObject("/BaseFont"): NameObject("/Helvetica"),
+            })
+            helv_ref = w._add_object(helv)
+
+            page[NameObject("/Resources")] = DictionaryObject({
+                NameObject("/Font"): DictionaryObject({
+                    NameObject("/F_CID"): type0_ref,
+                    NameObject("/F_OK"): helv_ref,
+                }),
+            })
+            c_stream = DecodedStreamObject()
+            c_stream.set_data(stream_str.encode("ascii"))
+            page[NameObject("/Contents")] = w._add_object(c_stream)
+            with open(pdf_path, "wb") as fp:
+                w.write(fp)
+
+            # 1) balanced 模式下默认开启 cid_glyph_solid_hatch=True
+            st = convert_pdf_to_dxf(pdf_path, dxf_path, config=EngineConfig(shx_text_fidelity="balanced"))
+            self.assertEqual(st["corrupted_cid_groups_fallback"], 1)
+            self.assertEqual(st["corrupted_cid_groups_skipped"], 0)
+            self.assertTrue(st["cid_glyph_solid_hatch"])
+            # 5 字共含 6 个闭合外轮廓（g_solid:1, g_kou:1, g_hui:2, g_solid2:1, g_solid3:1）
+            self.assertEqual(st["cid_glyph_solid_hatches"], 6)
+
+            doc = ezdxf.readfile(dxf_path)
+            aud = doc.audit()
+            self.assertEqual(len(aud.errors), 0, f"audit errors: {aud.errors}")
+            self.assertEqual(len(aud.fixes), 0, f"audit fixes: {aud.fixes}")
+
+            msp = doc.modelspace()
+            shx_inserts = [e for e in msp.query("INSERT") if e.dxf.name.startswith("SHX_TXT_")]
+            self.assertEqual(len(shx_inserts), 1)
+            ins = shx_inserts[0]
+            blk = doc.blocks.get(ins.dxf.name)
+            ix, iy = float(ins.dxf.insert.x), float(ins.dxf.insert.y)
+
+            hatches = [e for e in blk if e.dxftype() == "HATCH"]
+            polys = [e for e in blk if e.dxftype() == "LWPOLYLINE"]
+            # 实心 HATCH 数 == 闭合外轮廓数（6），含 3 个复合内孔环（g_kou 1孔 + g_hui 2孔）
+            self.assertEqual(len(hatches), 6)
+            self.assertEqual(len(polys), 9)  # 6 外环 + 3 内孔
+            compound_hatches = [h for h in hatches if len(h.paths) >= 2]
+            self.assertEqual(len(compound_hatches), 3)
+            for h in hatches:
+                self.assertEqual(h.dxf.pattern_name, "SOLID")
+                self.assertEqual(int(h.dxf.solid_fill), 1)
+
+            # 校验 N=5 CJK 行的块 bbox 宽 ≈ N * char_h_mm * (1.0 ± 0.15)（不再是 2 倍宽）
+            scale_mm = 25.4 / 72.0
+            char_h_mm = 12.0 * scale_mm
+            n_chars = 5
+            xs, ys = [], []
+            for pl in polys:
+                for p in pl.get_points("xy"):
+                    xs.append(ix + float(p[0]))
+                    ys.append(iy + float(p[1]))
+            bw = max(xs) - min(xs)
+            bh = max(ys) - min(ys)
+            self.assertGreaterEqual(bw, n_chars * char_h_mm * 0.85, f"bw too narrow: {bw}")
+            self.assertLessEqual(bw, n_chars * char_h_mm * 1.15, f"bw inflated (2em bug?): {bw}")
+            self.assertAlmostEqual(bh, char_h_mm, delta=char_h_mm * 0.15)
+
+            # 栅格化文字区 IoU（基于 SOLID HATCH 外环+内孔奇偶填充 vs 理想 1em 步进真值）
+            origin_x = 98.0 * scale_mm
+            origin_y = 218.0 * scale_mm
+            ppm = 20.0
+            img_w = int(math.ceil(66.0 * scale_mm * ppm))
+            img_h = int(math.ceil(16.0 * scale_mm * ppm))
+
+            def _rasterize_evenodd(loop_groups):
+                canvas = np.zeros((img_h, img_w), dtype=bool)
+                for loops in loop_groups:
+                    mask = np.zeros((img_h, img_w), dtype=bool)
+                    for lp in loops:
+                        im = Image.new("L", (img_w, img_h), 0)
+                        dr = ImageDraw.Draw(im)
+                        px_pts = [((px - origin_x) * ppm, (py - origin_y) * ppm) for px, py in lp]
+                        if len(px_pts) >= 3:
+                            dr.polygon(px_pts, fill=255)
+                        mask ^= (np.asarray(im) > 0)
+                    canvas |= mask
+                return canvas
+
+            # 理想 1em 真值
+            def _rect_mm(c_idx, gx0, gy0, gx1, gy1):
+                x0 = (100.0 + c_idx * 12.0 + gx0 / 1000.0 * 12.0) * scale_mm
+                y0 = (220.0 + gy0 / 1000.0 * 12.0) * scale_mm
+                x1 = (100.0 + c_idx * 12.0 + gx1 / 1000.0 * 12.0) * scale_mm
+                y1 = (220.0 + gy1 / 1000.0 * 12.0) * scale_mm
+                return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+
+            ref_groups = [
+                [_rect_mm(0, 60, 60, 940, 940)],
+                [_rect_mm(1, 60, 60, 940, 940), _rect_mm(1, 260, 260, 740, 740)],
+                [_rect_mm(2, 50, 50, 950, 950), _rect_mm(2, 180, 180, 820, 820)],
+                [_rect_mm(2, 320, 320, 680, 680), _rect_mm(2, 420, 420, 580, 580)],
+                [_rect_mm(3, 60, 60, 940, 940)],
+                [_rect_mm(4, 60, 60, 940, 940)],
+            ]
+            rec_groups = []
+            for h in hatches:
+                h_loops = []
+                for bp in h.paths:
+                    pts_w = [(ix + float(v[0]), iy + float(v[1])) for v in bp.vertices]
+                    h_loops.append(pts_w)
+                rec_groups.append(h_loops)
+
+            arr_ref = _rasterize_evenodd(ref_groups)
+            arr_rec = _rasterize_evenodd(rec_groups)
+            inter = int(np.logical_and(arr_ref, arr_rec).sum())
+            union = int(np.logical_or(arr_ref, arr_rec).sum())
+            iou = inter / float(max(union, 1))
+            self.assertGreater(iou, 0.85, f"1em + SOLID HATCH raster IoU too low: {iou:.4f}")
+
+            # 2) 验证 cid_glyph_solid_hatch=False 开关
+            st_off = convert_pdf_to_dxf(
+                pdf_path,
+                dxf_nohatch,
+                config=EngineConfig(shx_text_fidelity="balanced", cid_glyph_solid_hatch=False),
+            )
+            self.assertFalse(st_off["cid_glyph_solid_hatch"])
+            self.assertEqual(st_off["cid_glyph_solid_hatches"], 0)
+            doc_off = ezdxf.readfile(dxf_nohatch)
+            self.assertEqual(len(doc_off.audit().errors), 0)
+            shx_off = [e for e in doc_off.modelspace().query("INSERT") if e.dxf.name.startswith("SHX_TXT_")]
+            self.assertEqual(len(shx_off), 1)
+            self.assertEqual(sum(1 for e in doc_off.blocks.get(shx_off[0].dxf.name) if e.dxftype() == "HATCH"), 0)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -109,9 +109,48 @@ def _extract_page_chars_fast(pdf_path, page_index=0):
             return chars_out
         target = pages[min(page_index, len(pages) - 1)]
         class _CidTrackingAggregator(PDFPageAggregator):
+            def __init__(self, rsrcmgr, pageno=1, laparams=None):
+                super().__init__(rsrcmgr, pageno=pageno, laparams=laparams)
+                self._next_char_explicit_pos = True
+
+            def render_string_horizontal(
+                self, seq, matrix, pos, font, fontsize, scaling,
+                charspace, wordspace, rise, dxscale, ncs, graphicstate
+            ):
+                from pdfminer import utils as _pm_utils
+                (x, y) = pos
+                needcharspace = False
+                self._next_char_explicit_pos = True
+                for obj in seq:
+                    if isinstance(obj, (int, float)):
+                        x -= obj * dxscale
+                        if abs(float(obj)) > 1e-3:
+                            self._next_char_explicit_pos = True
+                        needcharspace = True
+                    elif isinstance(obj, bytes):
+                        for cid in font.decode(obj):
+                            if needcharspace:
+                                x += charspace
+                            x += self.render_char(
+                                _pm_utils.translate_matrix(matrix, (x, y)),
+                                font,
+                                fontsize,
+                                scaling,
+                                rise,
+                                cid,
+                                ncs,
+                                graphicstate,
+                            )
+                            if cid == 32 and wordspace:
+                                x += wordspace
+                            needcharspace = True
+                return (x, y)
+
             def render_char(self, matrix, font, fontsize, scaling, rise, cid, ncs, graphicstate):
                 objs = getattr(self.cur_item, "_objs", None)
                 n_before = len(objs) if objs is not None else 0
+                explicit_pos = bool(getattr(self, "_next_char_explicit_pos", False))
+                self._next_char_explicit_pos = False
                 adv = super().render_char(matrix, font, fontsize, scaling, rise, cid, ncs, graphicstate)
                 if objs is not None and len(objs) > n_before:
                     item = objs[-1]
@@ -120,6 +159,7 @@ def _extract_page_chars_fast(pdf_path, page_index=0):
                         item._pdf_fontsize = float(fontsize)
                         item._pdf_scaling = float(scaling)
                         item._pdf_rise = float(rise)
+                        item._pdf_explicit_pos = explicit_pos
                 return adv
 
         rsrcmgr = PDFResourceManager()
@@ -143,6 +183,7 @@ def _extract_page_chars_fast(pdf_path, page_index=0):
                     "scaling": getattr(obj, "_pdf_scaling", None),
                     "rise": getattr(obj, "_pdf_rise", None),
                     "size": getattr(obj, "size", None),
+                    "explicit_pos": getattr(obj, "_pdf_explicit_pos", None),
                     "non_stroking_color": ncolor,
                 })
             elif isinstance(obj, LTContainer):
@@ -291,6 +332,7 @@ def extract_sorted_pdf_texts(pdf_path, bt_records, escaped_slashes=None, all_str
                 "scaling": ch.get("scaling"),
                 "rise": ch.get("rise"),
                 "size": ch.get("size"),
+                "explicit_pos": ch.get("explicit_pos"),
             })
 
         for sx, sy, s_ang, s_fh in escaped_slashes:
@@ -441,6 +483,7 @@ def extract_sorted_pdf_texts(pdf_path, bt_records, escaped_slashes=None, all_str
                         "scaling": c.get("scaling"),
                         "rise": c.get("rise"),
                         "size": c.get("size"),
+                        "explicit_pos": c.get("explicit_pos"),
                     }
                     for c in cluster
                 ],

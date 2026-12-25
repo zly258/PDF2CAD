@@ -121,6 +121,9 @@ def _collect_all_sanitized_layers(
             for sub in sb.get(key, []):
                 if sub:
                     raw_layers.append(sub[0])
+        for h_sub in sb.get("hatches", []):
+            if h_sub:
+                raw_layers.append(h_sub.get("layer", "0"))
 
     seen = set()
     ordered = []
@@ -766,6 +769,9 @@ def _write_sym_block_contents(wp, sb, use_lwpolyline, handle_gen=None, owner_han
         _write_line(wp, l_lay, l_aci, lp0, lp1, handle_gen=handle_gen, owner_handle=owner_handle, ltype=lt, ltscale=sc, lineweight=lw)
     for s_lay, s_aci, s_pts in sb.get('solids', []):
         _write_solid(wp, s_lay, s_aci, s_pts, handle_gen=handle_gen, owner_handle=owner_handle)
+    if handle_gen is not None:
+        for h_item in sb.get('hatches', []):
+            _write_hatch(wp, h_item, handle_gen=handle_gen, owner_handle=owner_handle)
     for c_item in sb.get('circles', []):
         c_lay, c_aci, ccx, ccy, cr = c_item
         lt, sc, lw = get_entity_style(c_item)

@@ -32,7 +32,7 @@ from .encoding import (
 from .geometry import cubic_bezier, fit_circle_or_arc, merge_split_arrow_subpaths, simplify_collinear_pts
 from .text_extract import extract_sorted_pdf_texts
 from ..ocr.recognizer import UniversalTextRecognizer
-from .config import EngineConfig, resolve_shx_fidelity
+from .config import EngineConfig, parse_page_selection, resolve_shx_fidelity
 from ..version import __version__, __copyright__
 
 
@@ -591,6 +591,7 @@ def convert_vector_pdf_to_dxf(pdf_path, out_dxf_path, config: EngineConfig = Non
     cfg = config or EngineConfig()
     reader = PdfReader(pdf_path)
     num_pages = len(reader.pages)
+    selected_pages = parse_page_selection(getattr(cfg, "pages", None), num_pages)
 
     all_oc_layers = []
     lines_out, circles_out, arcs_out, polylines_out = [], [], [], []
@@ -604,7 +605,7 @@ def convert_vector_pdf_to_dxf(pdf_path, out_dxf_path, config: EngineConfig = Non
     plumber_doc = None
 
     try:
-        for p_idx in range(num_pages):
+        for p_idx in selected_pages:
             page_res = _extract_single_pdf_page_entities(pdf_path, reader, p_idx, cfg, plumber_doc=plumber_doc)
             if page_res is None:
                 # 打印版 PDF 每页均应含矢量路径或内嵌文字；无任何矢量内容视为扫描版，明确报错
@@ -762,7 +763,9 @@ def convert_vector_pdf_to_dxf(pdf_path, out_dxf_path, config: EngineConfig = Non
         "copyright": __copyright__,
         "dxf_version": resolved_ver,
         "mode": "vector_pdf",
-        "pages_processed": num_pages,
+        "pages_processed": len(selected_pages),
+        "pages_total": num_pages,
+        "pages_selected": [i + 1 for i in selected_pages],
         "auto_scale_mm_per_pt": round(scale_from_pt, 4),
         "standard_layers": bool(getattr(cfg, "standard_layers", True)),
         "shx_text_fidelity": resolve_shx_fidelity(cfg),

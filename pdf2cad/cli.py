@@ -65,6 +65,7 @@ def main(argv=None):
         action="store_true",
         help="快捷开启 SHX 精确矢量保真模式（等同 --shx-mode exact，零 OCR 调用，1:1 保留原始 SHX 笔画）",
     )
+    parser.add_argument("--pages", type=str, default=None, help="多页 PDF 指定要转换的页码（1 起始），如 2 或 1,3-5；留空转换全部页，其余页不转换")
     parser.add_argument("-j", "--jobs", type=int, default=1, help="批量转换并发进程数（默认 1；0 表示自动按 CPU 核心数并行）")
     parser.add_argument("--gui", action="store_true", help="强制启动图形界面")
     args = parser.parse_args(argv)
@@ -88,6 +89,7 @@ def main(argv=None):
             standard_layers=not args.keep_layers,
             layer_naming=args.layer_naming,
             shx_text_fidelity=shx_mode,
+            pages=args.pages,
         )
         # 兼容 `pdf2cad input.pdf output.dxf` 显式指定输出文件名调用
         if len(args.input) == 2 and os.path.isfile(args.input[0]) and args.input[1].lower().endswith(".dxf") and args.output is None:

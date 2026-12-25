@@ -798,6 +798,7 @@ def create_main_window(prefill_paths=None, auto_check_update: bool = True):
                 layer_naming=self.cfg.layer_naming,
                 shx_text_fidelity=self.cfg.shx_text_fidelity,
                 keep_shx_strokes=self.cfg.keep_shx_strokes,
+                pages=getattr(self.cfg, "pages", None),
             )
 
             worker = ConversionWorker(tasks, cfg_snapshot, batch_ts, parent=self)

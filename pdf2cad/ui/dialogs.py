@@ -73,6 +73,15 @@ class SettingsDialog(QDialog):
         self.edit_scale.setMinimumWidth(160)
         form.addRow(self.lbl_scale, self.edit_scale)
 
+        # 多页 PDF 页码选择
+        self.lbl_pages = QLabel(self.group_output)
+        self.edit_pages = QLineEdit(self.group_output)
+        cur_pages = getattr(cfg, "pages", None)
+        if cur_pages:
+            self.edit_pages.setText(str(cur_pages))
+        self.edit_pages.setMinimumWidth(160)
+        form.addRow(self.lbl_pages, self.edit_pages)
+
         # DXF 版本
         self.lbl_dxf_version = QLabel(self.group_output)
         self.combo_ver = QComboBox(self.group_output)
@@ -143,6 +152,9 @@ class SettingsDialog(QDialog):
         self.lbl_scale.setText(t("lbl_scale"))
         self.edit_scale.setPlaceholderText(t("scale_placeholder"))
 
+        self.lbl_pages.setText(t("lbl_pages"))
+        self.edit_pages.setPlaceholderText(t("pages_placeholder"))
+
         self.lbl_dxf_version.setText(t("lbl_dxf_version"))
         self.combo_ver.setItemText(0, t("ver_ac1032"))
         self.combo_ver.setItemText(1, t("ver_ac1015"))
@@ -209,6 +221,8 @@ class SettingsDialog(QDialog):
         self.cfg.use_lwpolyline = False if self.cfg.dxf_version == "AC1009" else self.chk_lw.isChecked()
         self.cfg.standard_layers = self.chk_std.isChecked()
         self.cfg.layer_naming = self.combo_naming.currentData() or "zh"
+        pages_text = self.edit_pages.text().strip()
+        self.cfg.pages = pages_text or None
         self.cfg.shx_text_fidelity = self.combo_shx.currentData() or "balanced"
         self.cfg.keep_shx_strokes = self.cfg.shx_text_fidelity == "strokes"
         return True

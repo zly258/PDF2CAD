@@ -66,6 +66,7 @@ def convert_batch_to_dxf(file_pairs, config: EngineConfig = None, workers: int =
         "use_lwpolyline": cfg.use_lwpolyline,
         "shx_text_fidelity": cfg.shx_text_fidelity,
         "keep_shx_strokes": cfg.keep_shx_strokes,
+        "pages": getattr(cfg, "pages", None),
         "output_dir": cfg.output_dir,
     }
     task_args = [(ip, op, cfg_dict) for ip, op in pairs]

@@ -172,6 +172,14 @@ class SettingsDialog(QDialog):
     def showEvent(self, event):
         self.retranslate_ui()
         super().showEvent(event)
+        try:
+            from PySide6.QtCore import QTimer
+            from .startup_notice import center_on_screen
+
+            center_on_screen(self, self.parentWidget())
+            QTimer.singleShot(0, lambda: center_on_screen(self, self.parentWidget()))
+        except Exception:
+            pass
 
     def _sync_control_states(self):
         is_r12 = self.combo_ver.currentData() == "AC1009"
@@ -383,6 +391,14 @@ class AboutDialog(QDialog):
     def showEvent(self, event):
         self.retranslate_ui()
         super().showEvent(event)
+        try:
+            from PySide6.QtCore import QTimer
+            from .startup_notice import center_on_screen
+
+            center_on_screen(self, self.parentWidget())
+            QTimer.singleShot(0, lambda: center_on_screen(self, self.parentWidget()))
+        except Exception:
+            pass
 
     def _refresh_check_status(self, custom: str = None) -> None:
         if custom is not None:

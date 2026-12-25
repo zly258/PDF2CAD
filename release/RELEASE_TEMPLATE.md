@@ -1,81 +1,102 @@
-# 发布模板（固定格式，请勿改动章节顺序与命名）
+<!--
+统一 Release 模板（自本版本起生效；历史 Release 保持原样，不回溯修改）
+产品：PDF2CAD    仓库：https://github.com/zly258/PDF2CAD
+  产品特有说明：
+  - 新版本 Tag 统一为 v{{VERSION}}（历史无 v 的 tag 保留不动），Release 标题统一为 `PDF2CAD v{{VERSION}}`
+  - 资产示例：`PDF2CAD-{{VERSION}}-win64.7z`、`PDF2CAD-{{VERSION}}-source.7z`
+  - 兼容性请保留输入限制：仅支持打印版（矢量）PDF，不支持扫描版与图片
+强制约定：
+  1. Tag 与 Release 标题统一为 v{{VERSION}}（标题为「PDF2CAD v{{VERSION}}」，不加 Official Release / 日期 / 中文后缀）
+  2. 语言顺序：简体中文在前，English 在后
+  3. 小节顺序固定：摘要 → 新增 → 修复 → 变更 → 质量校验(可选) → 下载与校验 → 安装与升级 → 兼容性
+  4. 不适用的小节整段删除，不要保留空标题；小节标题不加 emoji、不加括号后缀
+  5. 资产表文件名与 Release 实际附件逐字一致；沿用旧版本、未重新上传的附件要明确注明
+  6. SHA-256 放在「下载与校验」代码块，格式：<64位小写hash>␠␠<文件名>
+  7. 链接使用完整 GitHub URL；文末保留与上一版本的 Compare 链接
+-->
 
-> 用法：复制本文件为 `release/notes_<版本>.md`，替换所有 `{{...}}` 占位符。
-> 命名约定（严格保持）：tag/版本一律 `x.y.z`（无前缀 v）；Release 标题与 tag 完全一致，例如 `1.1.1`；
-> 产物固定命名 `PDF2CAD-<版本>-win64.7z`、`PDF2CAD-<版本>-source.7z`。
+[简体中文](#zh) | [English](#en)
 
----
-
-[简体中文](#简体中文) | [English](#english)
-
+<a id="zh"></a>
 ## 简体中文
 
-PDF2CAD v{{VERSION}} {{ZH_SUMMARY}}
-
-### 核心亮点
-
-- {{ZH_HIGHLIGHT_1}}
-- {{ZH_HIGHLIGHT_2}}
-- {{ZH_HIGHLIGHT_3}}
-- {{ZH_HIGHLIGHT_4}}
+**{{SUMMARY_ZH}}**
 
 ### 新增
 
-- {{ZH_ADDED_1}}
-
-### 变更
-
-- {{ZH_CHANGED_1}}
+- **{{FEATURE_TITLE_ZH}}**：{{FEATURE_DESC_ZH}}
 
 ### 修复
 
-- {{ZH_FIXED_1}}
+- {{FIX_ZH}}
 
-### 发布产物与校验
+### 变更
+
+- {{CHANGE_ZH}}
+
+### 质量校验
+
+- {{QUALITY_ZH}}
+
+### 下载与校验
 
 | 文件 | 平台 / 目标环境 | 说明 |
 |---|---|---|
-| `PDF2CAD-{{VERSION}}-win64.7z` | Windows 10/11 x64 | 便携版 Windows 构建：用 7-Zip 解压后运行 `PDF2CAD.exe`，无需 Python。 |
-| `PDF2CAD-{{VERSION}}-source.7z` | 源代码 | 完整源代码。 |
+| `{{ASSET_1}}` | {{TARGET_1}} | {{NOTE_1}} |
 
 ```text
-{{SHA256_WIN64}}  PDF2CAD-{{VERSION}}-win64.7z
-{{SHA256_SOURCE}}  PDF2CAD-{{VERSION}}-source.7z
+{{SHA256_1}}  {{ASSET_1}}
 ```
+
+### 安装与升级
+
+1. {{INSTALL_STEP_1_ZH}}
+
+### 兼容性
+
+- Windows 10/11 x64；打包版无需 Python；源码运行需 Python 3.9+；仅支持打印版（矢量）PDF
+
+**完整变更记录**：https://github.com/zly258/PDF2CAD/compare/{{PREV_TAG}}...{{TAG}}
 
 ---
 
+<a id="en"></a>
 ## English
 
-PDF2CAD v{{VERSION}} {{EN_SUMMARY}}
-
-### Highlights
-
-- {{EN_HIGHLIGHT_1}}
-- {{EN_HIGHLIGHT_2}}
-- {{EN_HIGHLIGHT_3}}
-- {{EN_HIGHLIGHT_4}}
+**{{SUMMARY_EN}}**
 
 ### Added
 
-- {{EN_ADDED_1}}
-
-### Changed
-
-- {{EN_CHANGED_1}}
+- **{{FEATURE_TITLE_EN}}**: {{FEATURE_DESC_EN}}
 
 ### Fixed
 
-- {{EN_FIXED_1}}
+- {{FIX_EN}}
 
-### Assets & Verification
+### Changed
+
+- {{CHANGE_EN}}
+
+### Quality
+
+- {{QUALITY_EN}}
+
+### Downloads & Verification
 
 | File | Platform / Target | Notes |
 |---|---|---|
-| `PDF2CAD-{{VERSION}}-win64.7z` | Windows 10/11 x64 | Portable Windows build: unpack with 7-Zip and run `PDF2CAD.exe`; no Python required. |
-| `PDF2CAD-{{VERSION}}-source.7z` | Source code | Complete source tree. |
+| `{{ASSET_1}}` | {{TARGET_1}} | {{NOTE_1_EN}} |
 
 ```text
-{{SHA256_WIN64}}  PDF2CAD-{{VERSION}}-win64.7z
-{{SHA256_SOURCE}}  PDF2CAD-{{VERSION}}-source.7z
+{{SHA256_1}}  {{ASSET_1}}
 ```
+
+### Install / Upgrade
+
+1. {{INSTALL_STEP_1_EN}}
+
+### Compatibility
+
+- Windows 10/11 x64; portable build needs no Python; source requires Python 3.9+; printed/vector PDFs only
+
+**Full changelog**: https://github.com/zly258/PDF2CAD/compare/{{PREV_TAG}}...{{TAG}}

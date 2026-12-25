@@ -87,7 +87,7 @@ def copy_release_files():
     app_dir = os.path.join(DIST, APP_NAME)
     if not os.path.isdir(app_dir):
         return
-    for name in ("LICENSE", "README.md", "README.zh-CN.md"):
+    for name in ("LICENSE", "README.md", "README.en.md"):
         src = os.path.join(ROOT, name)
         if os.path.isfile(src):
             shutil.copy2(src, os.path.join(app_dir, name))

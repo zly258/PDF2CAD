@@ -1333,5 +1333,95 @@ class TestBatch5CidFallbackAndArchScale(unittest.TestCase):
             self.assertEqual(sum(1 for e in doc_off.blocks.get(shx_off[0].dxf.name) if e.dxftype() == "HATCH"), 0)
 
 
+
+
+    def test_cid_outlier_20em_pruned_and_multiword_split(self):
+        """
+        b5r5 离群点剔除与多词切分回归测试：
+        1. 构造含 4 个正常汉字 + 1 个位移 20em 的离群字符的字符组（hmtx 截断 + glyf 完好）；
+        2. 断言离群字符被剔除（outliers_removed == 1），块 bbox 宽仅覆盖 4 个正常字符（不含 20em 离群点）；
+        3. 断言 4 个正常字符全部保留且生成对应 SOLID HATCH；
+        4. 同时验证同行相距 >3em 的两段多字词簇被拆分为 2 个独立紧凑块（墨迹零丢失），且超大损坏轮廓（>3em）被过滤。
+        """
+        from pdf2cad.core.cid_font_fallback import (
+            build_glyph_solid_hatches,
+            extract_cid_group_vector_clusters,
+            extract_cid_group_vector_strokes,
+        )
+
+        bad_ttf = _build_truncated_hmtx_ttf_bytes()
+        entry = {"font_bytes": bad_ttf, "cid2gid": "Identity", "ttfont": None}
+
+        # 1) 4 个正常汉字（18.3pt @ 1:50 -> 322.8mm）+ 1 个位于 20*em 外的离群字符
+        fs = 18.3
+        scale_1to50 = 50.0 * 25.4 / 72.0  # 17.6389 mm/pt -> char_h ≈ 322.8 mm
+        grp_with_outlier = {
+            "x": 100.0,
+            "y": 200.0,
+            "end_x": 100.0 + 21.0 * fs,
+            "end_y": 200.0,
+            "font_h": fs,
+            "angle": 0.0,
+            "layer": "0",
+            "aci": 7,
+            "chars": [
+                {"text": "外", "fontname": "STNOQQ+SimSun", "cid": 1, "matrix": (1.0, 0.0, 0.0, 1.0, 100.0 + 0 * fs, 200.0), "fontsize": fs, "scaling": 1.0, "rise": 0.0, "explicit_pos": True},
+                {"text": "外", "fontname": "STNOQQ+SimSun", "cid": 2, "matrix": (1.0, 0.0, 0.0, 1.0, 100.0 + 1 * fs, 200.0), "fontsize": fs, "scaling": 1.0, "rise": 0.0, "explicit_pos": False},
+                {"text": "外", "fontname": "STNOQQ+SimSun", "cid": 3, "matrix": (1.0, 0.0, 0.0, 1.0, 100.0 + 2 * fs, 200.0), "fontsize": fs, "scaling": 1.0, "rise": 0.0, "explicit_pos": False},
+                {"text": "外", "fontname": "STNOQQ+SimSun", "cid": 4, "matrix": (1.0, 0.0, 0.0, 1.0, 100.0 + 3 * fs, 200.0), "fontsize": fs, "scaling": 1.0, "rise": 0.0, "explicit_pos": False},
+                # 离群字符：位移 20em（+366pt ≈ +6456mm）
+                {"text": "外", "fontname": "STNOQQ+SimSun", "cid": 1, "matrix": (1.0, 0.0, 0.0, 1.0, 100.0 + 20 * fs, 200.0), "fontsize": fs, "scaling": 1.0, "rise": 0.0, "explicit_pos": True},
+            ],
+        }
+
+        stats = {"outliers_removed": 0, "clusters_split": 0}
+        strokes = extract_cid_group_vector_strokes(
+            grp_with_outlier, {"STNOQQ+": entry}, all_strokes_pt=[], outlier_stats=stats
+        )
+        self.assertEqual(stats["outliers_removed"], 1)
+        # 4 个正常字符全部保留，离群字符被剔除
+        self.assertEqual(len(strokes), 4)
+        hatches = build_glyph_solid_hatches(strokes, scale_from_pt=scale_1to50)
+        self.assertEqual(len(hatches), 4)
+
+        xs_mm = [p[0] * scale_1to50 for st in strokes for p in st["pts"]]
+        bbox_w_mm = max(xs_mm) - min(xs_mm)
+        char_h_mm = fs * scale_1to50
+        # 剔除 20em 离群点后，块宽应紧贴 4 字宽（~1291mm），绝不被撑到 >6400mm
+        self.assertLess(bbox_w_mm, 4.5 * char_h_mm)
+        self.assertGreater(bbox_w_mm, 3.0 * char_h_mm)
+
+        # 2) 同行相距 20em 的两段多字词簇（左 3 字 + 右 3 字）-> 拆分为 2 个独立紧凑簇，零丢字
+        grp_two_words = {
+            "x": 100.0,
+            "y": 200.0,
+            "end_x": 100.0 + 23.0 * fs,
+            "end_y": 200.0,
+            "font_h": fs,
+            "angle": 0.0,
+            "layer": "0",
+            "aci": 7,
+            "chars": [
+                {"text": "外", "fontname": "STNOQQ+SimSun", "cid": 1, "matrix": (1.0, 0.0, 0.0, 1.0, 100.0 + 0 * fs, 200.0), "fontsize": fs, "scaling": 1.0, "rise": 0.0, "explicit_pos": True},
+                {"text": "外", "fontname": "STNOQQ+SimSun", "cid": 2, "matrix": (1.0, 0.0, 0.0, 1.0, 100.0 + 1 * fs, 200.0), "fontsize": fs, "scaling": 1.0, "rise": 0.0, "explicit_pos": False},
+                {"text": "外", "fontname": "STNOQQ+SimSun", "cid": 3, "matrix": (1.0, 0.0, 0.0, 1.0, 100.0 + 2 * fs, 200.0), "fontsize": fs, "scaling": 1.0, "rise": 0.0, "explicit_pos": False},
+                {"text": "外", "fontname": "STNOQQ+SimSun", "cid": 1, "matrix": (1.0, 0.0, 0.0, 1.0, 100.0 + 20 * fs, 200.0), "fontsize": fs, "scaling": 1.0, "rise": 0.0, "explicit_pos": True},
+                {"text": "外", "fontname": "STNOQQ+SimSun", "cid": 2, "matrix": (1.0, 0.0, 0.0, 1.0, 100.0 + 21 * fs, 200.0), "fontsize": fs, "scaling": 1.0, "rise": 0.0, "explicit_pos": False},
+                {"text": "外", "fontname": "STNOQQ+SimSun", "cid": 3, "matrix": (1.0, 0.0, 0.0, 1.0, 100.0 + 22 * fs, 200.0), "fontsize": fs, "scaling": 1.0, "rise": 0.0, "explicit_pos": False},
+            ],
+        }
+        stats2 = {"outliers_removed": 0, "clusters_split": 0}
+        clusters = extract_cid_group_vector_clusters(
+            grp_two_words, {"STNOQQ+": entry}, all_strokes_pt=[], outlier_stats=stats2
+        )
+        self.assertEqual(len(clusters), 2)
+        self.assertEqual(stats2["clusters_split"], 1)
+        self.assertEqual(stats2["outliers_removed"], 0)
+        for cl in clusters:
+            c_xs = [p[0] * scale_1to50 for st in cl for p in st["pts"]]
+            c_w = max(c_xs) - min(c_xs)
+            self.assertLess(c_w, 3.5 * char_h_mm)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -545,11 +545,13 @@ def _is_halfwidth_ascii_char(ch):
     return False
 
 
-def _compute_normalized_char_transforms(chars):
+def _compute_normalized_char_transforms(chars, max_gap_em=3.0):
     """
-    为字符序列计算校正后的页面仿射变换列表（修正损坏 hmtx/W/DW 导致的 2em 水平漂移）。
-    步进优先级：
-      a) PDF 内容流中显式 Td/TD/Tm/TJ 位移（explicit_pos=True）且落在合理单字范围 [0.30, 1.65] em 时，采用实测位移；
+    为字符序列计算校正后的页面仿射变换列表与子簇编号 (eff_a, eff_b, eff_c, eff_d, ox, oy, run_id)：
+    - 相邻字符沿文本方向位移 > max_gap_em * em（默认 3×em）或垂直偏移 > 1.5×char_h 时，
+      判定为误归组/离群定位异常，切分到独立 run_id（绝不把 20em 外的离群字符拉进同一簇撑大块 bbox）；
+    - 簇内步进优先级：
+      a) PDF 内容流中显式 Td/TD/Tm/TJ 位移（explicit_pos=True）且落在 [0.30, 1.65] em 时，采用实测位移；
       b) 同一 Tj 串内位移若在健康范围（CJK [0.75, 1.25] em，西文 [0.35, 0.85] em）则保留，
          否则（如 /W=2048 或 /DW=2000 导致的 ~2em 膨胀或缺失字宽导致的 0 位移）强制采用标准步进：
          CJK 统一 1.0 em（= 字高），西文/数字 0.5 em；绝不允许 2em 或按 glyph bbox 宽直接步进。
@@ -559,6 +561,7 @@ def _compute_normalized_char_transforms(chars):
     prev_placed = None
     prev_basis = None
     prev_ch = None
+    run_id = 0
 
     for ch in chars:
         mat = ch.get("matrix")
@@ -585,24 +588,29 @@ def _compute_normalized_char_transforms(chars):
             raw_along = dx_raw * p_ux + dy_raw * p_uy
             raw_perp = dx_raw * p_vx + dy_raw * p_vy
 
-            is_half = _is_halfwidth_ascii_char(prev_ch)
-            nominal_step = (0.5 if is_half else 1.0) * p_em_x
-            explicit_pos = ch.get("explicit_pos")
-
-            if explicit_pos is True and (0.30 * p_em_x <= raw_along <= 1.65 * p_em_x):
-                step_along = raw_along
-                step_perp = raw_perp if abs(raw_perp) <= 0.35 * p_char_h else 0.0
+            # 离群位移检测：沿文本方向跳变 > 3*em 或法向偏离 > 1.5*char_h -> 切分新子簇
+            if abs(raw_along) > float(max_gap_em) * p_em_x or abs(raw_perp) > 1.5 * p_char_h:
+                run_id += 1
+                ox, oy = eff_e, eff_f
             else:
-                lo_ok = (0.35 if is_half else 0.75) * p_em_x
-                hi_ok = (0.85 if is_half else 1.25) * p_em_x
-                if lo_ok <= raw_along <= hi_ok:
-                    step_along = raw_along
-                else:
-                    step_along = nominal_step
-                step_perp = raw_perp if abs(raw_perp) <= 0.25 * p_char_h else 0.0
+                is_half = _is_halfwidth_ascii_char(prev_ch)
+                nominal_step = (0.5 if is_half else 1.0) * p_em_x
+                explicit_pos = ch.get("explicit_pos")
 
-            ox = prev_placed[0] + step_along * p_ux + step_perp * p_vx
-            oy = prev_placed[1] + step_along * p_uy + step_perp * p_vy
+                if explicit_pos is True and (0.30 * p_em_x <= raw_along <= 1.65 * p_em_x):
+                    step_along = raw_along
+                    step_perp = raw_perp if abs(raw_perp) <= 0.35 * p_char_h else 0.0
+                else:
+                    lo_ok = (0.35 if is_half else 0.75) * p_em_x
+                    hi_ok = (0.85 if is_half else 1.25) * p_em_x
+                    if lo_ok <= raw_along <= hi_ok:
+                        step_along = raw_along
+                    else:
+                        step_along = nominal_step
+                    step_perp = raw_perp if abs(raw_perp) <= 0.25 * p_char_h else 0.0
+
+                ox = prev_placed[0] + step_along * p_ux + step_perp * p_vx
+                oy = prev_placed[1] + step_along * p_uy + step_perp * p_vy
 
         ux = eff_a / norm_x
         uy = eff_b / norm_x
@@ -610,7 +618,7 @@ def _compute_normalized_char_transforms(chars):
         vy = ux
         em_x = min(norm_x, char_h * 1.15) if norm_x >= 0.2 * char_h else char_h
 
-        resolved.append((eff_a, eff_b, eff_c, eff_d, ox, oy))
+        resolved.append((eff_a, eff_b, eff_c, eff_d, ox, oy, run_id))
         prev_raw = (eff_e, eff_f)
         prev_placed = (ox, oy)
         prev_basis = (ux, uy, vx, vy, em_x, char_h)
@@ -784,7 +792,7 @@ def _extract_chars_via_glyph_source(chars, font_entries, layer, aci, use_glyf_di
         except Exception:
             continue
 
-        eff_a, eff_b, eff_c, eff_d, eff_e, eff_f = xform
+        eff_a, eff_b, eff_c, eff_d, eff_e, eff_f, run_id = xform
         ch_h_pt = max(math.hypot(eff_a, eff_b), math.hypot(eff_c, eff_d))
         if ch_h_pt <= 1e-4:
             continue
@@ -794,6 +802,16 @@ def _extract_chars_via_glyph_source(chars, font_entries, layer, aci, use_glyf_di
             continue
 
         for c_pts in contours:
+            # 单轮廓字形单位合法性校验：拒绝跨度 > 3em 或偏离原点 > 3em 的损坏/离群字形轮廓
+            gxs = [gx / upem for gx, _ in c_pts]
+            gys = [gy / upem for _, gy in c_pts]
+            gw_em = max(gxs) - min(gxs)
+            gh_em = max(gys) - min(gys)
+            gcx_em = 0.5 * (min(gxs) + max(gxs))
+            gcy_em = 0.5 * (min(gys) + max(gys))
+            if gw_em > 3.0 or gh_em > 3.0 or abs(gcx_em - 0.5) > 3.0 or abs(gcy_em - 0.5) > 3.0:
+                continue
+
             pts_pt = [
                 (
                     eff_a * (gx / upem) + eff_c * (gy / upem) + eff_e,
@@ -805,7 +823,7 @@ def _extract_chars_via_glyph_source(chars, font_entries, layer, aci, use_glyf_di
                 continue
             xs_c = [p[0] for p in pts_pt]
             ys_c = [p[1] for p in pts_pt]
-            if (max(xs_c) - min(xs_c)) <= 1e-4 and (max(ys_c) - min(ys_c)) <= 1e-4:
+            if (max(xs_c) - min(xs_c)) <= 1e-4 or (max(ys_c) - min(ys_c)) <= 1e-4:
                 continue
             out_strokes.append({
                 "pts": pts_pt,
@@ -818,16 +836,119 @@ def _extract_chars_via_glyph_source(chars, font_entries, layer, aci, use_glyf_di
                 "lineweight": None,
                 "cid_glyph_contour": True,
                 "cid_char_idx": (int(group_tag), int(char_idx)),
+                "cid_run_id": int(run_id),
+                "cid_em_pt": float(ch_h_pt),
             })
     return out_strokes
 
 
-def extract_cid_group_vector_strokes(group_item, font_entries, all_strokes_pt=None, consumed_stroke_indices=None):
+def _split_and_prune_glyph_clusters(strokes, group_item, max_gap_em=3.0, outlier_stats=None):
     """
-    将 ToUnicode 损坏/塌缩的子集化 CID 字体文本组转换为 1:1 矢量笔画列表（供打包为 SHX_TXT_k 块）。
+    对提取出的 CID 字形轮廓按字符做空间离群检测与子簇切分：
+    1. 先按 cid_run_id 分组，再按文本基线方向检查相邻可见字符之间的实际可见间隙；
+       若可见间隙 > max_gap_em * em（默认 3×em，含中间跳过的空字形或误归组字符），切分为独立子簇；
+    2. 当存在多字符主簇（>= 2 字）时，距离主簇 > 3×em 的孤立单字离群子簇直接剔除（不撑大块 bbox），
+       同时保留同行的其他合法多字符词簇为独立紧凑块，确保文字墨迹零损失。
+    """
+    if not strokes:
+        return []
+
+    ang_rad = math.radians(float(group_item.get("angle", 0.0) or 0.0))
+    ux, uy = math.cos(ang_rad), math.sin(ang_rad)
+    vx, vy = -uy, ux
+
+    # 按字符聚合并计算每个可见字符沿基线的投影区间与中心
+    by_char = defaultdict(list)
+    for st in strokes:
+        ckey = st.get("cid_char_idx", id(st))
+        by_char[ckey].append(st)
+
+    char_blocks = []
+    for ckey, c_sts in by_char.items():
+        alongs, perps = [], []
+        em_vals = []
+        run_id = int(c_sts[0].get("cid_run_id", 0))
+        for st in c_sts:
+            if st.get("cid_em_pt"):
+                em_vals.append(float(st["cid_em_pt"]))
+            for px, py in st.get("pts") or ():
+                alongs.append(px * ux + py * uy)
+                perps.append(px * vx + py * vy)
+        if not alongs:
+            continue
+        em_pt = max(
+            (sum(em_vals) / len(em_vals)) if em_vals else float(group_item.get("font_h", 8.0) or 8.0),
+            1.0,
+        )
+        char_blocks.append({
+            "run_id": run_id,
+            "a0": min(alongs),
+            "a1": max(alongs),
+            "p_mid": 0.5 * (min(perps) + max(perps)),
+            "em_pt": em_pt,
+            "strokes": c_sts,
+        })
+
+    if not char_blocks:
+        return []
+
+    char_blocks.sort(key=lambda cb: (cb["run_id"], cb["a0"]))
+    sub_runs = []
+    cur = [char_blocks[0]]
+    for cb in char_blocks[1:]:
+        prev = cur[-1]
+        em_ref = max(prev["em_pt"], cb["em_pt"], 1.0)
+        gap_along = cb["a0"] - prev["a1"]
+        gap_perp = abs(cb["p_mid"] - prev["p_mid"])
+        if (
+            cb["run_id"] != prev["run_id"]
+            or gap_along > float(max_gap_em) * em_ref
+            or gap_along < -float(max_gap_em) * em_ref
+            or gap_perp > 1.5 * em_ref
+        ):
+            sub_runs.append(cur)
+            cur = [cb]
+        else:
+            cur.append(cb)
+    sub_runs.append(cur)
+
+    if len(sub_runs) == 1:
+        merged = [st for cb in sub_runs[0] for st in cb["strokes"]]
+        return [merged] if _is_non_degenerate_stroke_group(merged, min_span_pt=1e-3) else []
+
+    max_len = max(len(r) for r in sub_runs)
+    kept_clusters = []
+    outliers_removed = 0
+    for r in sub_runs:
+        if max_len >= 2 and len(r) == 1:
+            outliers_removed += 1
+            continue
+        merged = [st for cb in r for st in cb["strokes"]]
+        if _is_non_degenerate_stroke_group(merged, min_span_pt=1e-3):
+            kept_clusters.append(merged)
+
+    if not kept_clusters:
+        # 兜底：若全部子簇均被过滤，保留最长子簇
+        best = max(sub_runs, key=lambda r: (len(r), sum(len(cb["strokes"]) for cb in r)))
+        merged = [st for cb in best for st in cb["strokes"]]
+        if _is_non_degenerate_stroke_group(merged, min_span_pt=1e-3):
+            kept_clusters.append(merged)
+
+    if outlier_stats is not None:
+        outlier_stats["outliers_removed"] = int(outlier_stats.get("outliers_removed", 0)) + outliers_removed
+        if len(kept_clusters) > 1:
+            outlier_stats["clusters_split"] = int(outlier_stats.get("clusters_split", 0)) + (len(kept_clusters) - 1)
+    return kept_clusters
+
+
+def extract_cid_group_vector_clusters(
+    group_item, font_entries, all_strokes_pt=None, consumed_stroke_indices=None, outlier_stats=None
+):
+    """
+    将 ToUnicode 损坏/塌缩的子集化 CID 字体文本组转换为 1 个或多个紧凑的 1:1 矢量笔画簇（供打包为 SHX_TXT_k 块）。
     降级链优先级（由高到低）：
-    1. fontTools 完整原子加载（glyph_set）提取 1:1 精确字形轮廓；
-    2. 绕过损坏/截断的 hmtx 与 cmap 表，直接从内嵌 glyf 表提取 1:1 真实字形轮廓（含复合字形递归）；
+    1. fontTools 完整原子加载（glyph_set）提取 1:1 精确字形轮廓（含 >3em 离群剔除与多词切分）；
+    2. 绕过损坏/截断的 hmtx 与 cmap 表，直接从内嵌 glyf 表提取 1:1 真实字形轮廓（含复合字形递归与离群剔除）；
     3. 当内嵌字体缺失或彻底不可解析时，尝试抓取 PDF 内容流中该区域的非退化字形级矢量笔画（>=2 条且具备有效 2D 包围盒）；
     4. 上述均不可用或退化时返回空列表（干净跳过该组，绝不输出乱码 TEXT 或退化单线块）。
     """
@@ -836,27 +957,49 @@ def extract_cid_group_vector_strokes(group_item, font_entries, all_strokes_pt=No
     aci = group_item.get("aci", 7)
 
     if chars and font_entries:
-        # 1) fontTools 完整加载（hmtx 完好时）
         g_tag = id(group_item)
+        # 1) fontTools 完整加载（hmtx 完好时）
         full_strokes = _extract_chars_via_glyph_source(
             chars, font_entries, layer, aci, use_glyf_direct=False, group_tag=g_tag
         )
-        if _is_non_degenerate_stroke_group(full_strokes, min_span_pt=1e-3):
-            return full_strokes
+        full_clusters = _split_and_prune_glyph_clusters(
+            full_strokes, group_item, max_gap_em=3.0, outlier_stats=outlier_stats
+        )
+        if full_clusters:
+            return full_clusters
 
         # 2) glyf 直取路径（绕过损坏/截断的 hmtx 与缺失 cmap，从内嵌 glyf 表 1:1 找回汉字轮廓）
         glyf_strokes = _extract_chars_via_glyph_source(
             chars, font_entries, layer, aci, use_glyf_direct=True, group_tag=g_tag
         )
-        if _is_non_degenerate_stroke_group(glyf_strokes, min_span_pt=1e-3):
-            return glyf_strokes
+        glyf_clusters = _split_and_prune_glyph_clusters(
+            glyf_strokes, group_item, max_gap_em=3.0, outlier_stats=outlier_stats
+        )
+        if glyf_clusters:
+            return glyf_clusters
 
     # 3) 内容流非退化字形级矢量笔画兜底（仅当内嵌字形表不可用时启用，绝不让下划线劫持正常字形）
     cs_strokes = _extract_content_stream_strokes_for_group(
         group_item, all_strokes_pt, consumed_stroke_indices=consumed_stroke_indices
     )
     if cs_strokes:
-        return cs_strokes
+        return [cs_strokes]
 
     # 4) 最后手段：干净跳过，宁缺毋滥
     return []
+
+
+def extract_cid_group_vector_strokes(
+    group_item, font_entries, all_strokes_pt=None, consumed_stroke_indices=None, outlier_stats=None
+):
+    """向后兼容单簇接口：返回经过 >3em 离群剔除后的主字形矢量笔画列表。"""
+    clusters = extract_cid_group_vector_clusters(
+        group_item,
+        font_entries,
+        all_strokes_pt=all_strokes_pt,
+        consumed_stroke_indices=consumed_stroke_indices,
+        outlier_stats=outlier_stats,
+    )
+    if not clusters:
+        return []
+    return max(clusters, key=len)

@@ -321,7 +321,7 @@ def extract_sorted_pdf_texts(pdf_path, bt_records, escaped_slashes=None, all_str
                 "angle": 90.0 if abs(angle) == 90.0 else angle,
                 "rad": rad,
                 "font_h": font_h,
-                "char_w": max(char_w, font_h * 0.35),
+                "char_w": min(max(char_w, font_h * 0.35), font_h * 2.50),
                 "along": along,
                 "perp": perp,
                 "color": color,

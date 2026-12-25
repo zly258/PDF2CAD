@@ -19,7 +19,7 @@ import pdfplumber
 from pypdf import PdfReader
 
 from .annotations import assemble_all_annotations
-from .cid_font_fallback import _collect_page_font_dicts, build_glyph_solid_hatches, extract_cid_group_vector_strokes
+from .cid_font_fallback import _collect_page_font_dicts, build_glyph_solid_hatches, extract_cid_group_vector_clusters
 from .blocks import assemble_annotation_blocks, detect_and_assemble_hatch_regions, deduplicate_and_instantiate_block_references
 from .contour import (
     chain_annotation_polylines,
@@ -670,6 +670,7 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
     cid_consumed_stroke_indices = set()
     corrupted_cid_groups_fallback = 0
     corrupted_cid_groups_skipped = 0
+    cid_outlier_stats = {"outliers_removed": 0, "clusters_split": 0}
     if bool(getattr(cfg, "cid_font_fallback", True)) and pdf_texts_pt:
         untrusted_groups = [g for g in pdf_texts_pt if g.get("cid_untrusted")]
         if untrusted_groups:
@@ -677,15 +678,17 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
             clean_texts = []
             for g in pdf_texts_pt:
                 if g.get("cid_untrusted"):
-                    g_strokes = extract_cid_group_vector_strokes(
+                    g_clusters = extract_cid_group_vector_clusters(
                         g,
                         font_entries,
                         all_strokes_pt=all_strokes_pt,
                         consumed_stroke_indices=cid_consumed_stroke_indices,
+                        outlier_stats=cid_outlier_stats,
                     )
-                    if g_strokes:
-                        cid_fallback_clusters_pt.append(g_strokes)
-                        cid_fallback_strokes_pt.extend(g_strokes)
+                    if g_clusters:
+                        for c_st in g_clusters:
+                            cid_fallback_clusters_pt.append(c_st)
+                            cid_fallback_strokes_pt.extend(c_st)
                     else:
                         corrupted_cid_groups_skipped += 1
                     corrupted_cid_groups_fallback += 1
@@ -983,6 +986,8 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
         "arch_plot_scale_n": arch_plot_scale_n,
         "corrupted_cid_groups_fallback": corrupted_cid_groups_fallback,
         "corrupted_cid_groups_skipped": corrupted_cid_groups_skipped,
+        "cid_outliers_removed": cid_outlier_stats["outliers_removed"],
+        "cid_clusters_split": cid_outlier_stats["clusters_split"],
         "lines_out": lines_out,
         "exact_shx_lines_out": exact_shx_lines_out,
         "circles_out": circles_out,
@@ -1018,6 +1023,8 @@ def convert_vector_pdf_to_dxf(pdf_path, out_dxf_path, config: EngineConfig = Non
     total_overkill_removed_solids = 0
     total_corrupted_cid_fallback = 0
     total_corrupted_cid_skipped = 0
+    total_cid_outliers_removed = 0
+    total_cid_clusters_split = 0
     scale_from_pt = cfg.user_scale or 1.0
     global_ltscale = round(max(0.1, min(1000.0, scale_from_pt / PT_TO_MM)), 4)
     global_dimlfac = 1.0
@@ -1045,6 +1052,8 @@ def convert_vector_pdf_to_dxf(pdf_path, out_dxf_path, config: EngineConfig = Non
                 arch_plot_scale_n = page_res.get("arch_plot_scale_n")
             total_corrupted_cid_fallback += int(page_res.get("corrupted_cid_groups_fallback", 0))
             total_corrupted_cid_skipped += int(page_res.get("corrupted_cid_groups_skipped", 0))
+            total_cid_outliers_removed += int(page_res.get("cid_outliers_removed", 0))
+            total_cid_clusters_split += int(page_res.get("cid_clusters_split", 0))
             all_oc_layers.extend(page_res["oc_layers"])
             total_absorbed += page_res["absorbed"]
             total_contour_rebuilt += int(page_res.get("contour_polylines_rebuilt", 0))
@@ -1144,6 +1153,8 @@ def convert_vector_pdf_to_dxf(pdf_path, out_dxf_path, config: EngineConfig = Non
         arch_plot_scale_n=arch_plot_scale_n,
         corrupted_cid_groups_fallback=total_corrupted_cid_fallback,
         corrupted_cid_groups_skipped=total_corrupted_cid_skipped,
+        cid_outliers_removed=total_cid_outliers_removed,
+        cid_clusters_split=total_cid_clusters_split,
     )
 
 
@@ -1162,6 +1173,8 @@ def _finalize_and_write_dxf(
     arch_plot_scale_n=None,
     corrupted_cid_groups_fallback=0,
     corrupted_cid_groups_skipped=0,
+    cid_outliers_removed=0,
+    cid_clusters_split=0,
 ):
     if not lines_out and not exact_shx_lines_out and not circles_out and not polylines_out and not exact_shx_polylines_out and not texts_out and not hatches_out and not sym_blocks_out:
         raise ValueError(
@@ -1290,6 +1303,8 @@ def _finalize_and_write_dxf(
         "cid_font_fallback": bool(getattr(cfg, "cid_font_fallback", True)),
         "corrupted_cid_groups_fallback": corrupted_cid_groups_fallback,
         "corrupted_cid_groups_skipped": corrupted_cid_groups_skipped,
+        "cid_outliers_removed": cid_outliers_removed,
+        "cid_clusters_split": cid_clusters_split,
         "arch_true_scale": bool(getattr(cfg, "arch_true_scale", True)),
         "arch_plot_scale_n": arch_plot_scale_n,
         "dimlfac": round(float(dimlfac or 1.0), 4),
@@ -1384,6 +1399,8 @@ def convert_vector_pdf_pages_to_dxfs(pdf_path, page_output_pairs, config: Engine
             arch_plot_scale_n=page_res.get("arch_plot_scale_n"),
             corrupted_cid_groups_fallback=int(page_res.get("corrupted_cid_groups_fallback", 0)),
             corrupted_cid_groups_skipped=int(page_res.get("corrupted_cid_groups_skipped", 0)),
+        cid_outliers_removed=int(page_res.get("cid_outliers_removed", 0)),
+        cid_clusters_split=int(page_res.get("cid_clusters_split", 0)),
         )
         results.append({"input": pdf_path, "output": out_dxf_path, "stats": stats})
     return results

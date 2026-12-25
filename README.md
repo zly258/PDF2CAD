@@ -79,7 +79,7 @@ python -m pdf2cad --help # 命令行
 
 **环境要求**：Python 3.9+；Windows 10/11（打包版无需 Python）。
 
-**下载渠道**：[GitHub Releases](https://github.com/zly258/PDF2CAD/releases/latest)（主）｜ [百度网盘（提取码 `dnwm`）](https://pan.baidu.com/s/1iJSH0z4QNAA484NPdoNZqA?pwd=dnwm) ｜ [Gitee 镜像](https://gitee.com/zhangly1403/PDF2CAD)
+**下载渠道**：[GitHub Releases](https://github.com/zly258/PDF2CAD/releases/latest)（主）｜ [百度网盘（提取码 `dnwm`）](https://pan.baidu.com/s/1iJSH0z4QNAA484NPdoNZqA?pwd=dnwm) ｜ [Gitee 镜像](https://gitee.com/zhangly258/PDF2CAD)
 
 ## 快速开始
 

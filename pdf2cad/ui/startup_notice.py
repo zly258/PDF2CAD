@@ -1088,6 +1088,6 @@ def make_pdf2cad_notice_config():
             "native dimensions, symbol blocks and GBK/SHX font support."
         ),
         language=lang,
-        gitee_url="https://gitee.com/zhangly1403/PDF2CAD",
+        gitee_url="https://gitee.com/zhangly258/PDF2CAD",
         license_name="GPL-3.0 License",
     )

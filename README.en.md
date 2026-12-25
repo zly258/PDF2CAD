@@ -79,7 +79,7 @@ python -m pdf2cad --help  # CLI
 
 **Requirements**: Python 3.9+; Windows 10/11 (portable build needs no Python).
 
-**Downloads**: [GitHub Releases](https://github.com/zly258/PDF2CAD/releases/latest) (primary) | [Baidu Netdisk (code `dnwm`)](https://pan.baidu.com/s/1iJSH0z4QNAA484NPdoNZqA?pwd=dnwm) | [Gitee mirror](https://gitee.com/zhangly1403/PDF2CAD)
+**Downloads**: [GitHub Releases](https://github.com/zly258/PDF2CAD/releases/latest) (primary) | [Baidu Netdisk (code `dnwm`)](https://pan.baidu.com/s/1iJSH0z4QNAA484NPdoNZqA?pwd=dnwm) | [Gitee mirror](https://gitee.com/zhangly258/PDF2CAD)
 
 ## Quick Start
 

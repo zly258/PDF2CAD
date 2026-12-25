@@ -175,6 +175,10 @@ def _extract_page_chars_fast(pdf_path, page_index=0):
                 chars_out.append({
                     "text": obj.get_text(),
                     "matrix": obj.matrix,
+                    "x0": obj.x0,
+                    "y0": obj.y0,
+                    "x1": obj.x1,
+                    "y1": obj.y1,
                     "width": obj.width,
                     "height": obj.height,
                     "fontname": obj.fontname,
@@ -333,6 +337,10 @@ def extract_sorted_pdf_texts(pdf_path, bt_records, escaped_slashes=None, all_str
                 "rise": ch.get("rise"),
                 "size": ch.get("size"),
                 "explicit_pos": ch.get("explicit_pos"),
+                "x0": ch.get("x0"),
+                "y0": ch.get("y0"),
+                "x1": ch.get("x1"),
+                "y1": ch.get("y1"),
             })
 
         for sx, sy, s_ang, s_fh in escaped_slashes:
@@ -484,6 +492,10 @@ def extract_sorted_pdf_texts(pdf_path, bt_records, escaped_slashes=None, all_str
                         "rise": c.get("rise"),
                         "size": c.get("size"),
                         "explicit_pos": c.get("explicit_pos"),
+                        "x0": c.get("x0"),
+                        "y0": c.get("y0"),
+                        "x1": c.get("x1"),
+                        "y1": c.get("y1"),
                     }
                     for c in cluster
                 ],

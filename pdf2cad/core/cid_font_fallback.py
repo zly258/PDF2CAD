@@ -532,6 +532,9 @@ def _resolve_char_page_transform(ch):
     eff_d = d_m * fs
     eff_e = e_m + c_m * rise
     eff_f = f_m + d_m * rise
+    # 水平正向文本优先使用字符自带的绝对页面 x0，彻底杜绝任何矩阵/步进漂移
+    if abs(b) < 1e-6 and abs(c_m) < 1e-6 and a > 0.0 and d_m > 0.0 and ch.get("x0") is not None:
+        eff_e = float(ch["x0"])
     return eff_a, eff_b, eff_c, eff_d, eff_e, eff_f
 
 
@@ -547,19 +550,14 @@ def _is_halfwidth_ascii_char(ch):
 
 def _compute_normalized_char_transforms(chars, max_gap_em=3.0):
     """
-    逐字符独立页面矩阵定位（b5r6 核心修正：放弃链式累积步进，直接采用每字符自带的精确 PDF 页面矩阵）：
-    - 主定位路径：每个字符直接使用 _resolve_char_page_transform(ch) 给出的精确页面坐标 (eff_e, eff_f)，
-      与 PDF 内容流 Td/TD/Tm/TJ 算子及 v1.1.7 TEXT 落位 1:1 完全对齐，字符间不做任何累积步进；
-    - 离群切分保留：当相邻字符沿文本方向位移 > max_gap_em * em（默认 3×em）或法向偏离 > 1.5×char_h 时，
-      切分到独立 run_id（后续由 _split_and_prune_glyph_clusters 剔除孤立离群单字或拆分多词块）；
-    - 极端损坏 /DW=2048 兜底：仅当同一未切分 Tj 串内（explicit_pos=False）pdfminer 合成位移落入
-      (1.80, max_gap_em] em 膨胀区时，按 1.0em（CJK）/ 0.5em（西文）相对该串锚点回正，不影响任何逐字独立矩阵。
+    逐字符绝对页面坐标定位（b5r7 彻底废除串内 advance 链式累加）：
+    - 每个字符的定位原点 (ox, oy) 一律直接取该字符自身的绝对页面坐标 (eff_e, eff_f)
+      （水平正向优先取 char['x0']），字符间绝不做任何链式 advance 累加，长串末端零累积漂移；
+    - 保留 b5r5 的 > max_gap_em * em（默认 3×em）及法向 > 1.5×char_h 离群切分逻辑。
     """
     resolved = []
     prev_raw = None
-    prev_placed = None
     prev_basis = None
-    prev_ch = None
     run_id = 0
 
     for ch in chars:
@@ -578,25 +576,14 @@ def _compute_normalized_char_transforms(chars, max_gap_em=3.0):
             resolved.append(None)
             continue
 
-        # 默认：直接使用当前字符自带的精确 PDF 页面坐标（零链式累积误差）
-        ox, oy = eff_e, eff_f
-        if prev_placed is not None:
+        if prev_raw is not None:
             p_ux, p_uy, p_vx, p_vy, p_em_x, p_char_h = prev_basis
             dx_raw = eff_e - prev_raw[0]
             dy_raw = eff_f - prev_raw[1]
             raw_along = dx_raw * p_ux + dy_raw * p_uy
             raw_perp = dx_raw * p_vx + dy_raw * p_vy
-
             if abs(raw_along) > float(max_gap_em) * p_em_x or abs(raw_perp) > 1.5 * p_char_h:
-                # 离群位移检测：切分新子簇，保留该字符自身坐标供后续离群剔除或多词独立成块
                 run_id += 1
-            elif ch.get("explicit_pos") is False and (1.80 * p_em_x < raw_along <= float(max_gap_em) * p_em_x):
-                # 仅兜底同一 Tj 串内未归一化 /DW=2048 导致的 ~2em 合成膨胀
-                is_half = _is_halfwidth_ascii_char(prev_ch)
-                step_along = (0.5 if is_half else 1.0) * p_em_x
-                step_perp = raw_perp if abs(raw_perp) <= 0.25 * p_char_h else 0.0
-                ox = prev_placed[0] + step_along * p_ux + step_perp * p_vx
-                oy = prev_placed[1] + step_along * p_uy + step_perp * p_vy
 
         ux = eff_a / norm_x
         uy = eff_b / norm_x
@@ -604,11 +591,9 @@ def _compute_normalized_char_transforms(chars, max_gap_em=3.0):
         vy = ux
         em_x = min(norm_x, char_h * 1.15) if norm_x >= 0.2 * char_h else char_h
 
-        resolved.append((eff_a, eff_b, eff_c, eff_d, ox, oy, run_id))
+        resolved.append((eff_a, eff_b, eff_c, eff_d, eff_e, eff_f, run_id))
         prev_raw = (eff_e, eff_f)
-        prev_placed = (ox, oy)
         prev_basis = (ux, uy, vx, vy, em_x, char_h)
-        prev_ch = ch
 
     return resolved
 
@@ -824,6 +809,7 @@ def _extract_chars_via_glyph_source(chars, font_entries, layer, aci, use_glyf_di
                 "cid_char_idx": (int(group_tag), int(char_idx)),
                 "cid_run_id": int(run_id),
                 "cid_em_pt": float(ch_h_pt),
+                "cid_char_origin_pt": (float(eff_e), float(eff_f)),
             })
     return out_strokes
 
@@ -872,6 +858,7 @@ def _split_and_prune_glyph_clusters(strokes, group_item, max_gap_em=3.0, outlier
             "a1": max(alongs),
             "p_mid": 0.5 * (min(perps) + max(perps)),
             "em_pt": em_pt,
+            "origin_pt": c_sts[0].get("cid_char_origin_pt"),
             "strokes": c_sts,
         })
 
@@ -898,8 +885,15 @@ def _split_and_prune_glyph_clusters(strokes, group_item, max_gap_em=3.0, outlier
             cur.append(cb)
     sub_runs.append(cur)
 
+    def _tag_cluster_origin(run_cbs, merged_sts):
+        orig = run_cbs[0].get("origin_pt") if run_cbs else None
+        if orig is not None:
+            for st in merged_sts:
+                st["cid_group_origin_pt"] = orig
+        return merged_sts
+
     if len(sub_runs) == 1:
-        merged = [st for cb in sub_runs[0] for st in cb["strokes"]]
+        merged = _tag_cluster_origin(sub_runs[0], [st for cb in sub_runs[0] for st in cb["strokes"]])
         return [merged] if _is_non_degenerate_stroke_group(merged, min_span_pt=1e-3) else []
 
     max_len = max(len(r) for r in sub_runs)
@@ -909,14 +903,14 @@ def _split_and_prune_glyph_clusters(strokes, group_item, max_gap_em=3.0, outlier
         if max_len >= 2 and len(r) == 1:
             outliers_removed += 1
             continue
-        merged = [st for cb in r for st in cb["strokes"]]
+        merged = _tag_cluster_origin(r, [st for cb in r for st in cb["strokes"]])
         if _is_non_degenerate_stroke_group(merged, min_span_pt=1e-3):
             kept_clusters.append(merged)
 
     if not kept_clusters:
         # 兜底：若全部子簇均被过滤，保留最长子簇
         best = max(sub_runs, key=lambda r: (len(r), sum(len(cb["strokes"]) for cb in r)))
-        merged = [st for cb in best for st in cb["strokes"]]
+        merged = _tag_cluster_origin(best, [st for cb in best for st in cb["strokes"]])
         if _is_non_degenerate_stroke_group(merged, min_span_pt=1e-3):
             kept_clusters.append(merged)
 

@@ -933,8 +933,17 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
             if not c_lines_abs and not c_polys_abs:
                 continue
             shx_blk_idx += 1
-            base_x = min(all_xs)
-            base_y = min(all_ys)
+            cid_origin_pt = None
+            for s_info in c_strokes:
+                if s_info.get("cid_group_origin_pt") is not None:
+                    cid_origin_pt = s_info["cid_group_origin_pt"]
+                    break
+            if cid_origin_pt is not None:
+                base_x = float(cid_origin_pt[0]) * scale_from_pt
+                base_y = float(cid_origin_pt[1]) * scale_from_pt
+            else:
+                base_x = min(all_xs)
+                base_y = min(all_ys)
             blk_layer = max(layer_counts.items(), key=lambda kv: kv[1])[0]
             rel_lines = [
                 with_style((lay, aci, (p0[0] - base_x, p0[1] - base_y), (p1[0] - base_x, p1[1] - base_y)), lineweight=st_lw)

@@ -1182,7 +1182,7 @@ class TestBatch5CidFallbackAndArchScale(unittest.TestCase):
                     NameObject("/Supplement"): NumberObject(0),
                 }),
                 NameObject("/FontDescriptor"): fdesc_ref,
-                NameObject("/DW"): NumberObject(2048),
+                NameObject("/DW"): NumberObject(1000),
                 NameObject("/CIDToGIDMap"): NameObject("/Identity"),
             })
             cid_ref = w._add_object(cid_font)
@@ -1626,6 +1626,159 @@ class TestBatch5CidFallbackAndArchScale(unittest.TestCase):
                 err_em = nearest_d / em_mm
                 max_err_em = max(max_err_em, err_em)
                 self.assertLessEqual(err_em, 0.20, f"char center drift {err_em:.3f}em > 0.20em")
+
+
+
+
+    def test_cid_absolute_x0_zero_drift_20_and_50_chars(self):
+        """
+        b5r7 绝对 x0 定位零累积漂移回归测试：
+        1. 合成 20 字一行与 50 字长串（每字 x0 间隔 1em，hmtx 截断 + glyf 完好）；
+        2. 断言块原点 == 第一字符 (x0, y0)，且块内第 k 个字形中心 x 偏移 == (k-1)*em + 0.5*em（容差 ±0.05em）；
+        3. 断言 50 字长串末端无任何累积漂移，ezdxf audit 0/0。
+        """
+        import struct as _struct
+        from pypdf import PdfWriter
+        from pypdf.generic import (
+            ArrayObject,
+            DecodedStreamObject,
+            DictionaryObject,
+            NameObject,
+            NumberObject,
+            create_string_object,
+        )
+
+        fb = FontBuilder(1000, isTTF=True)
+        glyph_order = [".notdef", "g1", "g2", "g3", "g4"]
+        fb.setupGlyphOrder(glyph_order)
+        fb.setupCharacterMap({})
+
+        def _rect(x0, y0, x1, y1):
+            p = TTGlyphPen(None)
+            p.moveTo((x0, y0))
+            p.lineTo((x1, y0))
+            p.lineTo((x1, y1))
+            p.lineTo((x0, y1))
+            p.closePath()
+            return p.glyph()
+
+        # 对称字形（中心严格在 x=500/1000 = 0.5em）
+        fb.setupGlyf({
+            ".notdef": _rect(100, 100, 900, 900),
+            "g1": _rect(100, 100, 900, 900),
+            "g2": _rect(120, 100, 880, 900),
+            "g3": _rect(100, 120, 900, 880),
+            "g4": _rect(110, 110, 890, 890),
+        })
+        fb.setupHorizontalMetrics({n: (1000, 100) for n in glyph_order})
+        fb.setupHorizontalHeader(ascent=900, descent=-100)
+        fb.setupNameTable({"familyName": "JqgAbsX0", "styleName": "Regular"})
+        fb.setupOS2()
+        fb.setupPost()
+
+        buf = io.BytesIO()
+        fb.save(buf)
+        raw_ttf = bytearray(buf.getvalue())
+        for i in range(_struct.unpack(">H", raw_ttf[4:6])[0]):
+            off = 12 + i * 16
+            if bytes(raw_ttf[off : off + 4]) == b"hmtx":
+                raw_ttf[off + 12 : off + 16] = _struct.pack(">I", 2)
+                break
+        ttf_bytes = bytes(raw_ttf)
+
+        tounicode_cmap = (
+            b"/CIDInit /ProcSet findresource begin\n"
+            b"12 dict begin\nbegincmap\n"
+            b"/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def\n"
+            b"/CMapName /Adobe-Identity-UCS def\n/CMapType 2 def\n"
+            b"1 begincodespacerange\n<0000> <FFFF>\nendcodespacerange\n"
+            b"4 beginbfchar\n<0001> <5916>\n<0002> <5916>\n<0003> <5916>\n<0004> <5916>\nendbfchar\n"
+            b"endcmap\nCMapName currentdict /CMap defineresource pop\nend\nend\n"
+        )
+
+        fs = 10.0
+        hex_20 = "".join(f"000{1 + (k % 4)}" for k in range(20))
+        hex_50 = "".join(f"000{1 + (k % 4)}" for k in range(50))
+        stream_str = (
+            "q 0 0 0 RG 0.5 w\n"
+            "20 20 760 550 re S\n"
+            "20 100 m 780 100 l S\n"
+            "20 500 m 780 500 l S\n"
+            "20 300 m 780 300 l S\n"
+            "Q\n"
+            f"BT /F_CID {fs:.1f} Tf 1 0 0 1 60.0 420.0 Tm <{hex_20}> Tj ET\n"
+            f"BT /F_CID {fs:.1f} Tf 1 0 0 1 60.0 360.0 Tm <{hex_50}> Tj ET\n"
+            "BT /F_OK 10 Tf 1 0 0 1 60 120 Tm (HEADER) Tj ET\n"
+        )
+
+        with tempfile.TemporaryDirectory() as td:
+            pdf_path = os.path.join(td, "abs_x0_20_50.pdf")
+            dxf_path = os.path.join(td, "abs_x0_20_50.dxf")
+
+            w = PdfWriter()
+            page = w.add_blank_page(width=800, height=600)
+            ff = DecodedStreamObject(); ff.set_data(ttf_bytes); ff[NameObject("/Length1")] = NumberObject(len(ttf_bytes))
+            fdesc = DictionaryObject({
+                NameObject("/Type"): NameObject("/FontDescriptor"), NameObject("/FontName"): NameObject("/STNOQQ+JqgAbsX0"),
+                NameObject("/Flags"): NumberObject(4), NameObject("/FontBBox"): ArrayObject([NumberObject(0), NumberObject(-100), NumberObject(1000), NumberObject(900)]),
+                NameObject("/ItalicAngle"): NumberObject(0), NameObject("/Ascent"): NumberObject(900), NameObject("/Descent"): NumberObject(-100),
+                NameObject("/CapHeight"): NumberObject(900), NameObject("/StemV"): NumberObject(80), NameObject("/FontFile2"): w._add_object(ff),
+            })
+            cid_f = DictionaryObject({
+                NameObject("/Type"): NameObject("/Font"), NameObject("/Subtype"): NameObject("/CIDFontType2"),
+                NameObject("/BaseFont"): NameObject("/STNOQQ+JqgAbsX0"),
+                NameObject("/CIDSystemInfo"): DictionaryObject({NameObject("/Registry"): create_string_object("Adobe"), NameObject("/Ordering"): create_string_object("Identity"), NameObject("/Supplement"): NumberObject(0)}),
+                NameObject("/FontDescriptor"): w._add_object(fdesc), NameObject("/DW"): NumberObject(1000), NameObject("/CIDToGIDMap"): NameObject("/Identity"),
+            })
+            tu = DecodedStreamObject(); tu.set_data(tounicode_cmap)
+            t0 = DictionaryObject({
+                NameObject("/Type"): NameObject("/Font"), NameObject("/Subtype"): NameObject("/Type0"),
+                NameObject("/BaseFont"): NameObject("/STNOQQ+JqgAbsX0"), NameObject("/Encoding"): NameObject("/Identity-H"),
+                NameObject("/DescendantFonts"): ArrayObject([w._add_object(cid_f)]), NameObject("/ToUnicode"): w._add_object(tu),
+            })
+            helv = DictionaryObject({NameObject("/Type"): NameObject("/Font"), NameObject("/Subtype"): NameObject("/Type1"), NameObject("/BaseFont"): NameObject("/Helvetica")})
+            page[NameObject("/Resources")] = DictionaryObject({NameObject("/Font"): DictionaryObject({NameObject("/F_CID"): w._add_object(t0), NameObject("/F_OK"): w._add_object(helv)})})
+            cs = DecodedStreamObject(); cs.set_data(stream_str.encode("ascii")); page[NameObject("/Contents")] = w._add_object(cs)
+            with open(pdf_path, "wb") as fp:
+                w.write(fp)
+
+            st = convert_pdf_to_dxf(pdf_path, dxf_path, config=EngineConfig(shx_text_fidelity="balanced"))
+            self.assertEqual(st["corrupted_cid_groups_skipped"], 0)
+            self.assertEqual(st["cid_glyph_solid_hatches"], 70)
+
+            doc = ezdxf.readfile(dxf_path)
+            aud = doc.audit()
+            self.assertEqual(len(aud.errors), 0, f"audit errors: {aud.errors}")
+            self.assertEqual(len(aud.fixes), 0, f"audit fixes: {aud.fixes}")
+
+            scale_mm = 25.4 / 72.0
+            em_mm = fs * scale_mm
+            shx_inserts = [e for e in doc.modelspace().query("INSERT") if e.dxf.name.startswith("SHX_TXT_")]
+            self.assertEqual(len(shx_inserts), 2)
+
+            seen_counts = set()
+            for ins in shx_inserts:
+                blk = doc.blocks.get(ins.dxf.name)
+                hatches = [e for e in blk if e.dxftype() == "HATCH"]
+                n_h = len(hatches)
+                seen_counts.add(n_h)
+                # 块原点 == 第一字符 (x0, y0)
+                self.assertAlmostEqual(float(ins.dxf.insert.x), 60.0 * scale_mm, delta=0.01 * em_mm)
+                expected_y_pt = 420.0 if n_h == 20 else 360.0
+                self.assertAlmostEqual(float(ins.dxf.insert.y), expected_y_pt * scale_mm, delta=0.01 * em_mm)
+
+                # 按块内 x 中心排序，断言第 k 个字形中心相对第 1 字形中心偏移 == (k-1)*em ± 0.05em
+                cxs = []
+                for h in hatches:
+                    xs = [float(v[0]) for bp in h.paths for v in bp.vertices]
+                    cxs.append(0.5 * (min(xs) + max(xs)))
+                cxs.sort()
+                for k_idx, cx in enumerate(cxs):
+                    # 块内绝对中心偏移 == (k_idx + 0.5) * em_mm；相对首字中心 == k_idx * em_mm
+                    self.assertAlmostEqual(cx - cxs[0], k_idx * em_mm, delta=0.05 * em_mm)
+                    self.assertAlmostEqual(cx, (k_idx + 0.5) * em_mm, delta=0.05 * em_mm)
+
+            self.assertEqual(seen_counts, {20, 50})
 
 
 if __name__ == "__main__":

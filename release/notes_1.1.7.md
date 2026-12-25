@@ -40,8 +40,8 @@ PDF2CAD v1.1.7 带来多页 PDF 按页转换、统一启动更新检查与每周
 | `PDF2CAD-1.1.7-source.7z` | 源代码 | 完整源代码。 |
 
 ```text
-{{SHA256_WIN64}}  PDF2CAD-1.1.7-win64.7z
-{{SHA256_SOURCE}}  PDF2CAD-1.1.7-source.7z
+c8f516cd5015b6b4d6ab0b9cc580ab1685465447d7122a5c318ddf473b5b7255  PDF2CAD-1.1.7-win64.7z
+26c5b3c2811606cd99678063c6ac54ea8f6a5d8ec4bf319f99c9c1402cdc5bfc  PDF2CAD-1.1.7-source.7z
 ```
 
 
@@ -87,6 +87,6 @@ PDF2CAD v1.1.7 brings multi-page PDF per-page conversion, a unified startup upda
 | `PDF2CAD-1.1.7-source.7z` | Source code | Complete source tree. |
 
 ```text
-{{SHA256_WIN64}}  PDF2CAD-1.1.7-win64.7z
-{{SHA256_SOURCE}}  PDF2CAD-1.1.7-source.7z
+c8f516cd5015b6b4d6ab0b9cc580ab1685465447d7122a5c318ddf473b5b7255  PDF2CAD-1.1.7-win64.7z
+26c5b3c2811606cd99678063c6ac54ea8f6a5d8ec4bf319f99c9c1402cdc5bfc  PDF2CAD-1.1.7-source.7z
 ```

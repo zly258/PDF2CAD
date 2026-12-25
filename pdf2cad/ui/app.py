@@ -988,6 +988,7 @@ def create_main_window(prefill_paths=None, auto_check_update: bool = True):
                 standard_layers=self.cfg.standard_layers,
                 layer_naming=self.cfg.layer_naming,
                 shx_text_fidelity=self.cfg.shx_text_fidelity,
+                shx_block_exact=bool(getattr(self.cfg, "shx_block_exact", True)),
                 keep_shx_strokes=self.cfg.keep_shx_strokes,
                 pages=getattr(self.cfg, "pages", None),
             )

@@ -21,6 +21,7 @@ from .encoding import (
     SUPPORTED_LTYPE_NAMES,
     format_cad_text,
     get_entity_style,
+    get_text_width_factor,
     sanitize_block_name,
     sanitize_layer_name,
 )
@@ -465,8 +466,18 @@ def _write_solid(wp, lay, aci, pts, handle_gen=None, owner_handle=None):
     wp(33, "0.0")
 
 
-def _write_text(wp, lay, aci, txt, x_mm, y_mm, h_mm, angle, handle_gen=None, owner_handle=None):
-    """按 AutoCAD R2000+/R2018 规范写出 TEXT 实体：完整 AcDbEntity -> AcDbText -> AcDbText 子类与 STANDARD/0.78 宽比绑定。"""
+def _format_width_factor(width_factor):
+    wf = 0.78 if width_factor is None else float(width_factor)
+    if not math.isfinite(wf) or wf <= 0.0:
+        wf = 0.78
+    if abs(wf - 0.78) < 1e-6:
+        return "0.78"
+    s = f"{wf:.4f}".rstrip("0")
+    return s + "0" if s.endswith(".") else s
+
+
+def _write_text(wp, lay, aci, txt, x_mm, y_mm, h_mm, angle, handle_gen=None, owner_handle=None, width_factor=None):
+    """按 AutoCAD R2000+/R2018 规范写出 TEXT 实体：完整 AcDbEntity -> AcDbText -> AcDbText 子类与 STANDARD/自适应宽比绑定。"""
     formatted = format_cad_text(txt)
     if not formatted:
         return
@@ -488,7 +499,7 @@ def _write_text(wp, lay, aci, txt, x_mm, y_mm, h_mm, angle, handle_gen=None, own
     wp(40, f"{h_val:.4f}")
     wp(1, formatted)
     wp(50, f"{angle % 360.0:.2f}")
-    wp(41, "0.78")
+    wp(41, _format_width_factor(width_factor))
     wp(7, "STANDARD")
     wp(71, 0)
     wp(72, 0)
@@ -571,7 +582,10 @@ def _write_dimension(wp, bname, d, handle_gen=None, owner_handle=None, dxf_versi
         formatted_dim_txt = format_cad_text(d["text"])
         if formatted_dim_txt:
             wp(1, formatted_dim_txt)
-    wp(3, "STANDARD")
+    dimstyle_name = str(d.get("dimstyle") or ("ARCH_TICK" if d.get("is_arch_tick") else "STANDARD")).strip()
+    if dimstyle_name not in ("STANDARD", "ARCH_TICK"):
+        dimstyle_name = "STANDARD"
+    wp(3, dimstyle_name)
 
     if kind == "LINEAR":
         if is_modern:
@@ -760,10 +774,12 @@ def _write_sym_block_contents(wp, sb, use_lwpolyline, handle_gen=None, owner_han
         a_lay, a_aci, acx, acy, ar, aa0, aa1 = a_item
         lt, sc, lw = get_entity_style(a_item)
         _write_arc(wp, a_lay, a_aci, acx, acy, ar, aa0, aa1, handle_gen=handle_gen, owner_handle=owner_handle, ltype=lt, ltscale=sc, lineweight=lw)
-    for t_lay, t_aci, txt, t_pos, th, tang in sb.get('texts', []):
+    for t_item in sb.get('texts', []):
+        t_lay, t_aci, txt, t_pos, th, tang = t_item
         _write_text(
             wp, t_lay, t_aci, txt, t_pos[0], t_pos[1], th, tang,
-            handle_gen=handle_gen, owner_handle=owner_handle
+            handle_gen=handle_gen, owner_handle=owner_handle,
+            width_factor=get_text_width_factor(t_item),
         )
 
 
@@ -872,7 +888,7 @@ def _write_r12_dxf(
 
     wp(0, "TABLE")
     wp(2, "DIMSTYLE")
-    wp(70, 1)
+    wp(70, 2)
     wp(0, "DIMSTYLE")
     wp(2, "STANDARD")
     wp(70, 0)
@@ -880,6 +896,18 @@ def _write_r12_dxf(
     wp(42, "0.0")
     wp(44, f"{dim_arrow_sz * 0.5:.4f}")
     wp(140, f"{dim_txt_h:.4f}")
+    wp(147, f"{dim_txt_h * 0.25:.4f}")
+    wp(73, 0)
+    wp(74, 0)
+    wp(77, 1)
+    wp(0, "DIMSTYLE")
+    wp(2, "ARCH_TICK")
+    wp(70, 0)
+    wp(41, f"{dim_arrow_sz:.4f}")
+    wp(42, "0.0")
+    wp(44, f"{dim_arrow_sz * 0.5:.4f}")
+    wp(140, f"{dim_txt_h:.4f}")
+    wp(142, f"{dim_arrow_sz * 0.5:.4f}")
     wp(147, f"{dim_txt_h * 0.25:.4f}")
     wp(73, 0)
     wp(74, 0)
@@ -965,8 +993,9 @@ def _write_r12_dxf(
         for pts, _ in _normalize_hatch_loops(h.get("loops")):
             write_polyline_entity(wp, h_lay, h_aci, pts, True, use_lw=False)
 
-    for layer, aci, txt, x_mm, y_mm, h_mm, angle in texts_out:
-        _write_text(wp, layer, aci, txt, x_mm, y_mm, h_mm, angle)
+    for t_item in texts_out:
+        layer, aci, txt, x_mm, y_mm, h_mm, angle = t_item
+        _write_text(wp, layer, aci, txt, x_mm, y_mm, h_mm, angle, width_factor=get_text_width_factor(t_item))
 
     wp(0, "ENDSEC")
     wp(0, "EOF")
@@ -1013,6 +1042,7 @@ def _write_modern_dxf(
 
     h_style_standard = next_handle()
     h_dimstyle_standard = next_handle()
+    h_dimstyle_arch_tick = next_handle()
 
     h_ms_blkrec = next_handle()
     h_ps_blkrec = next_handle()
@@ -1180,9 +1210,9 @@ def _write_modern_dxf(
     wp(5, h_dimstyle_tbl)
     wp(330, "0")
     wp(100, "AcDbSymbolTable")
-    wp(70, 1)
+    wp(70, 2)
     wp(100, "AcDbDimStyleTable")
-    wp(71, 1)
+    wp(71, 2)
     wp(0, "DIMSTYLE")
     wp(105, h_dimstyle_standard)
     wp(330, h_dimstyle_tbl)
@@ -1194,6 +1224,24 @@ def _write_modern_dxf(
     wp(42, "0.0")
     wp(44, f"{dim_arrow_sz * 0.5:.4f}")
     wp(140, f"{dim_txt_h:.4f}")
+    wp(147, f"{dim_txt_h * 0.25:.4f}")
+    wp(73, 0)
+    wp(74, 0)
+    wp(77, 1)
+    wp(271, 0)
+    wp(340, h_style_standard)
+    wp(0, "DIMSTYLE")
+    wp(105, h_dimstyle_arch_tick)
+    wp(330, h_dimstyle_tbl)
+    wp(100, "AcDbSymbolTableRecord")
+    wp(100, "AcDbDimStyleTableRecord")
+    wp(2, "ARCH_TICK")
+    wp(70, 0)
+    wp(41, f"{dim_arrow_sz:.4f}")
+    wp(42, "0.0")
+    wp(44, f"{dim_arrow_sz * 0.5:.4f}")
+    wp(140, f"{dim_txt_h:.4f}")
+    wp(142, f"{dim_arrow_sz * 0.5:.4f}")
     wp(147, f"{dim_txt_h * 0.25:.4f}")
     wp(73, 0)
     wp(74, 0)
@@ -1359,8 +1407,13 @@ def _write_modern_dxf(
     for h in (hatches_out or ()):
         _write_hatch(wp, h, handle_gen=next_handle, owner_handle=h_ms_blkrec)
 
-    for layer, aci, txt, x_mm, y_mm, h_mm, angle in texts_out:
-        _write_text(wp, layer, aci, txt, x_mm, y_mm, h_mm, angle, handle_gen=next_handle, owner_handle=h_ms_blkrec)
+    for t_item in texts_out:
+        layer, aci, txt, x_mm, y_mm, h_mm, angle = t_item
+        _write_text(
+            wp, layer, aci, txt, x_mm, y_mm, h_mm, angle,
+            handle_gen=next_handle, owner_handle=h_ms_blkrec,
+            width_factor=get_text_width_factor(t_item),
+        )
 
     wp(0, "ENDSEC")
 

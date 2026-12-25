@@ -405,3 +405,59 @@ def extract_sorted_pdf_texts(pdf_path, bt_records, escaped_slashes=None, all_str
             except Exception:
                 pass
     return out_groups
+
+
+_NARROW_WIDTH_CHARS = frozenset("1Iil|!.,:;'\"()[]{} /\\-")
+_WIDE_WIDTH_CHARS = frozenset("WMwm@%#")
+
+
+def _is_cjk_or_fullwidth(ch):
+    code = ord(ch)
+    return (
+        0x3000 <= code <= 0x303F
+        or 0x3400 <= code <= 0x4DBF
+        or 0x4E00 <= code <= 0x9FFF
+        or 0xF900 <= code <= 0xFAFF
+        or 0xFF00 <= code <= 0xFFEF
+    )
+
+
+def compute_adaptive_width_factor(text, actual_span, h_eff, default_wf=0.78, min_wf=0.55, max_wf=1.05):
+    """
+    根据 PDF 实测文字跨度 actual_span 与 CAD 有效字高 h_eff 估算自适应 DXF 宽度因子（组码 41）。
+    - 单字或极窄符号（如 '1', 'I', '.'）直接回退 default_wf，避免窄字符被异常拉宽或压扁；
+    - 多字符文本按 CJK / 宽拉丁 / 窄符号 / 常规 ASCII 分档估算 wf=1.0 时的基准宽度，
+      并将比值钳位在 [min_wf, max_wf]（默认 [0.55, 1.05]）。
+    """
+    if not text:
+        return default_wf
+    stripped = str(text).strip()
+    if len(stripped) <= 1:
+        return default_wf
+    if len(stripped) == 2 and all(ch in _NARROW_WIDTH_CHARS for ch in stripped):
+        return default_wf
+    try:
+        span = float(actual_span)
+        h = float(h_eff)
+    except (TypeError, ValueError):
+        return default_wf
+    if not (math.isfinite(span) and math.isfinite(h)) or span <= 1e-6 or h <= 1e-6:
+        return default_wf
+
+    units = 0.0
+    for ch in stripped:
+        if _is_cjk_or_fullwidth(ch):
+            units += 1.0
+        elif ch in _NARROW_WIDTH_CHARS:
+            units += 0.45
+        elif ch in _WIDE_WIDTH_CHARS:
+            units += 0.90
+        else:
+            units += 0.75
+
+    est_w_at_1 = units * h
+    if est_w_at_1 <= 1e-6:
+        return default_wf
+    wf = span / est_w_at_1
+    wf = max(float(min_wf), min(float(max_wf), wf))
+    return round(wf, 4)

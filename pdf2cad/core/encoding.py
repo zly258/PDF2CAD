@@ -205,13 +205,14 @@ PT_TO_MM = 25.4 / 72.0
 
 
 class StyledTuple(tuple):
-    """与普通 4/5/7 元组完全兼容的图元容器，附加实体级 ltype / ltscale / lineweight 透传属性。"""
+    """与普通 4/5/7 元组完全兼容的图元容器，附加实体级 ltype / ltscale / lineweight / width_factor 透传属性。"""
 
-    def __new__(cls, items, ltype=None, ltscale=None, lineweight=None):
+    def __new__(cls, items, ltype=None, ltscale=None, lineweight=None, width_factor=None):
         obj = super().__new__(cls, items)
         obj.ltype = ltype
         obj.ltscale = ltscale
         obj.lineweight = lineweight
+        obj.width_factor = width_factor
         return obj
 
 
@@ -222,15 +223,24 @@ def get_entity_style(item):
     return None, None, None
 
 
-def with_style(items, src=None, ltype=None, ltscale=None, lineweight=None):
+def get_text_width_factor(item, default=0.78):
+    """读取 TEXT 图元附带的自适应宽度因子 width_factor（DXF 组码 41）；未设置时返回 default。"""
+    if isinstance(item, StyledTuple) and item.width_factor is not None:
+        return item.width_factor
+    return default
+
+
+def with_style(items, src=None, ltype=None, ltscale=None, lineweight=None, width_factor=None):
     """构造带实体样式属性的 StyledTuple；若显式属性为空则从 src 继承。"""
     s_lt, s_sc, s_lw = get_entity_style(src) if src is not None else (None, None, None)
+    s_wf = src.width_factor if isinstance(src, StyledTuple) else None
     eff_lt = ltype if ltype is not None else s_lt
     eff_sc = ltscale if ltscale is not None else s_sc
     eff_lw = lineweight if lineweight is not None else s_lw
-    if eff_lt is None and eff_sc is None and eff_lw is None:
+    eff_wf = width_factor if width_factor is not None else s_wf
+    if eff_lt is None and eff_sc is None and eff_lw is None and eff_wf is None:
         return tuple(items)
-    return StyledTuple(items, ltype=eff_lt, ltscale=eff_sc, lineweight=eff_lw)
+    return StyledTuple(items, ltype=eff_lt, ltscale=eff_sc, lineweight=eff_lw, width_factor=eff_wf)
 
 
 def snap_lineweight_pt_to_acad(lw_pt):

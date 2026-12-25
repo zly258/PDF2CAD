@@ -386,9 +386,12 @@ def detect_and_assemble_tables(lines_out, polylines_out, texts_out, alen_mm):
             'solids': [],
             'circles': [],
             'texts': [
-                (texts_out[ti][0], texts_out[ti][1], texts_out[ti][2],
-                 (texts_out[ti][3] - bx0, texts_out[ti][4] - by0),
-                 texts_out[ti][5], texts_out[ti][6])
+                with_style(
+                    (texts_out[ti][0], texts_out[ti][1], texts_out[ti][2],
+                     (texts_out[ti][3] - bx0, texts_out[ti][4] - by0),
+                     texts_out[ti][5], texts_out[ti][6]),
+                    src=texts_out[ti],
+                )
                 for ti in t_texts
             ],
         })
@@ -600,15 +603,20 @@ def deduplicate_and_instantiate_block_references(sym_blocks_out):
         circs2 = sb2.get('circles', [])
         if len(polys1) != len(polys2) or len(lines1) != len(lines2) or len(circs1) != len(circs2):
             return False
-        tol = max(0.8, 0.045 * max(_max_radius(sb1), _max_radius(sb2)))
-        for (_, _, pts1, cl1), (_, _, pts2, cl2) in zip(polys1, polys2):
+        is_shx_exact = (p1 == "SHX_TXT")
+        tol = 1e-3 if is_shx_exact else max(0.8, 0.045 * max(_max_radius(sb1), _max_radius(sb2)))
+        for (_, aci1, pts1, cl1), (_, aci2, pts2, cl2) in zip(polys1, polys2):
             if cl1 != cl2 or len(pts1) != len(pts2):
+                return False
+            if is_shx_exact and aci1 != aci2:
                 return False
             direct_ok = all(math.hypot(a[0] - b[0], a[1] - b[1]) <= tol for a, b in zip(pts1, pts2))
             rev_ok = all(math.hypot(a[0] - b[0], a[1] - b[1]) <= tol for a, b in zip(pts1, reversed(pts2)))
             if not (direct_ok or rev_ok):
                 return False
-        for (_, _, a0, a1), (_, _, b0, b1) in zip(lines1, lines2):
+        for (_, aci1, a0, a1), (_, aci2, b0, b1) in zip(lines1, lines2):
+            if is_shx_exact and aci1 != aci2:
+                return False
             d_ok = (math.hypot(a0[0] - b0[0], a0[1] - b0[1]) <= tol and math.hypot(a1[0] - b1[0], a1[1] - b1[1]) <= tol)
             r_ok = (math.hypot(a0[0] - b1[0], a0[1] - b1[1]) <= tol and math.hypot(a1[0] - b0[0], a1[1] - b0[1]) <= tol)
             if not (d_ok or r_ok):

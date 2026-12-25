@@ -69,6 +69,7 @@ def _cfg_to_dict(cfg: EngineConfig):
         "dxf_version": cfg.dxf_version,
         "use_lwpolyline": cfg.use_lwpolyline,
         "shx_text_fidelity": cfg.shx_text_fidelity,
+        "shx_block_exact": bool(getattr(cfg, "shx_block_exact", True)),
         "keep_shx_strokes": cfg.keep_shx_strokes,
         "pages": getattr(cfg, "pages", None),
         "output_dir": cfg.output_dir,

@@ -238,9 +238,19 @@ class TestSHXExactMode(unittest.TestCase):
             texts = list(msp.query("TEXT"))
             self.assertTrue(any("TITLE_EMBEDDED" in t.dxf.text for t in texts), f"内嵌文本丢失: {[t.dxf.text for t in texts]}")
 
-            # 2) SHX 6 点弧形折线必须保留为 文字层 上的 LWPOLYLINE（不得被拟合成 ARC），且顶点坐标精确到 0.0001mm
+            # 2) 默认 shx_block_exact=True：SHX 6 点弧形折线与 6 条直线段打包在 文字层 SHX_TXT_* 块内，展开后顶点坐标精确到 0.00015mm
             self.assertEqual(len(list(msp.query('ARC[layer=="文字"]'))), 0)
-            txt_polys = list(msp.query('LWPOLYLINE[layer=="文字"]'))
+            shx_inserts = [ins for ins in msp.query('INSERT[layer=="文字"]') if ins.dxf.name.startswith("SHX_TXT_")]
+            self.assertGreaterEqual(len(shx_inserts), 1)
+            txt_polys = []
+            txt_lines = []
+            for ins in shx_inserts:
+                for ve in ins.virtual_entities():
+                    self.assertEqual(ve.dxf.layer, "文字")
+                    if ve.dxftype() == "LWPOLYLINE":
+                        txt_polys.append(ve)
+                    elif ve.dxftype() == "LINE":
+                        txt_lines.append(ve)
             self.assertEqual(len(txt_polys), 1)
             expected_poly = [
                 (70 * scale, 154 * scale),
@@ -255,8 +265,7 @@ class TestSHXExactMode(unittest.TestCase):
             for (ax, ay), (ex, ey) in zip(actual_poly, expected_poly):
                 self.assertLessEqual(math.hypot(ax - ex, ay - ey), 1.5e-4)
 
-            # 3) SHX 6 条直线段全部落在 文字层
-            txt_lines = list(msp.query('LINE[layer=="文字"]'))
+            # 3) SHX 6 条直线段全部落在 文字层 SHX_TXT_* 块内
             self.assertEqual(len(txt_lines), 6)
 
     def test_cli_shx_mode_exact_and_flag(self):

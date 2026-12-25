@@ -809,6 +809,7 @@ def assemble_all_annotations(
     recognizer,
     page_size_pt=None,
     exact_shx_strokes_out=None,
+    exact_shx_clusters_out=None,
 ):
     cfg = getattr(recognizer, "cfg", None)
     fidelity_mode = resolve_shx_fidelity(cfg)
@@ -1396,6 +1397,8 @@ def assemble_all_annotations(
             'angle_deg': text_angle,
             'dist_pt': dist_pt,
             'arrow_len_pt': alen,
+            'is_arch_tick': is_tick_pair,
+            'dimstyle': 'ARCH_TICK' if is_tick_pair else 'STANDARD',
         })
 
     # B. 组装所有 2-Arrow 角度尺寸标注
@@ -1525,7 +1528,7 @@ def assemble_all_annotations(
 
     standalone_shx_texts = []
     if fidelity_mode == "exact":
-        if exact_shx_strokes_out is not None:
+        if exact_shx_strokes_out is not None or exact_shx_clusters_out is not None:
             collected_ids = set()
             for cx0, cy0, cx1, cy1, items in line_clusters:
                 lo_sh = bisect_left(shelf_ys, cy0 - typical_arrow_len * 1.8)
@@ -1536,12 +1539,17 @@ def assemble_all_annotations(
                 )
                 if not _is_plausible_shx_cluster(cx0, cy0, cx1, cy1, items, typical_arrow_len, near_shelf):
                     continue
+                cluster_strokes = []
                 for it in items:
                     s_id = it[0]
                     if s_id not in collected_ids:
                         collected_ids.add(s_id)
                         used_stroke_indices.add(s_id)
-                        exact_shx_strokes_out.append(it[5])
+                        if exact_shx_strokes_out is not None:
+                            exact_shx_strokes_out.append(it[5])
+                        cluster_strokes.append(it[5])
+                if exact_shx_clusters_out is not None and cluster_strokes:
+                    exact_shx_clusters_out.append(cluster_strokes)
             # 显式文字层（如 hz / 6文字层）上的孤立短笔画（标点、单笔画字符）同样纳入精确笔画直通保护
             for it in rem_strokes:
                 s_id = it[0]
@@ -1549,7 +1557,10 @@ def assemble_all_annotations(
                     if classify_standard_layer(it[5]['layer']) == "TEXT":
                         collected_ids.add(s_id)
                         used_stroke_indices.add(s_id)
-                        exact_shx_strokes_out.append(it[5])
+                        if exact_shx_strokes_out is not None:
+                            exact_shx_strokes_out.append(it[5])
+                        if exact_shx_clusters_out is not None:
+                            exact_shx_clusters_out.append([it[5]])
     elif fidelity_mode != "strokes":
         for c_idx, (cx0, cy0, cx1, cy1, items) in enumerate(line_clusters):
             cw, ch = cx1 - cx0, cy1 - cy0

@@ -103,6 +103,7 @@ class EngineConfig:
     dxf_version: str = os.environ.get("DXF_VERSION", DEFAULT_DXF_VERSION)
     use_lwpolyline: bool = os.environ.get("DXF_LWPOLYLINE", "1").lower() in ("1", "true", "yes")
     shx_text_fidelity: str = os.environ.get("SHX_TEXT_FIDELITY", DEFAULT_SHX_FIDELITY)
+    shx_block_exact: bool = os.environ.get("SHX_BLOCK_EXACT", "1").lower() in ("1", "true", "yes")
     keep_shx_strokes: bool = os.environ.get("KEEP_SHX_STROKES", "0").lower() in ("1", "true", "yes")
     pages: str = os.environ.get("PDF_PAGES") or None
     output_dir: str = None

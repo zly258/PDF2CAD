@@ -11,6 +11,7 @@
 # 您应已随本程序收到 GNU 通用公共许可证副本；若无，请见
 # <https://www.gnu.org/licenses/>。
 """矢量 PDF 解析与重绘主流程：内容流算子、Form XObject、虚线图层推断与多页平铺（参考脚本 §7）。"""
+from collections import defaultdict
 import math
 import re
 
@@ -38,7 +39,7 @@ from .encoding import (
     with_style,
 )
 from .geometry import cubic_bezier, fit_circle_or_arc, merge_split_arrow_subpaths, simplify_collinear_pts
-from .text_extract import extract_sorted_pdf_texts
+from .text_extract import compute_adaptive_width_factor, extract_sorted_pdf_texts
 from ..ocr.recognizer import UniversalTextRecognizer
 from .config import EngineConfig, parse_page_selection, resolve_shx_fidelity
 from ..version import __version__, __copyright__
@@ -656,6 +657,7 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
     recognizer = recognizer if recognizer is not None else UniversalTextRecognizer.get_shared(cfg)
 
     exact_shx_strokes_pt = []
+    exact_shx_clusters_pt = []
     (
         used_stroke_indices,
         used_solid_indices,
@@ -672,6 +674,7 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
         recognizer,
         page_size_pt=(mb_w, mb_h),
         exact_shx_strokes_out=exact_shx_strokes_pt,
+        exact_shx_clusters_out=exact_shx_clusters_pt,
     )
 
     scale_from_pt = cfg.user_scale if cfg.user_scale is not None else auto_scale
@@ -771,6 +774,8 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
                 (st_lay, st_aci, [(p[0] * sc, p[1] * sc) for p in st_pts], st_closed)
                 for st_lay, st_aci, st_pts, st_closed in d.get('text_strokes', [])
             ],
+            'is_arch_tick': bool(d.get('is_arch_tick', False)),
+            'dimstyle': d.get('dimstyle', 'ARCH_TICK' if d.get('is_arch_tick') else 'STANDARD'),
         })
 
     texts_out = list(standalone_shx_texts)
@@ -788,7 +793,14 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
         # 标题栏/表格内嵌 TTF 字高按 0.62 校准为 CAD SHX 标准字高，避免溢出单元格
         h_factor = 0.62 if is_title_or_frame_layer(pt_item['layer']) else 0.70
         h_mm = pt_item['font_h'] * scale_from_pt * h_factor
-        texts_out.append((pt_item['layer'], pt_item['aci'], txt, x_mm, y_mm, h_mm, pt_item['angle']))
+        ex_pt = pt_item.get('end_x', pt_item['x'])
+        ey_pt = pt_item.get('end_y', pt_item['y'])
+        actual_span_mm = math.hypot(ex_pt - pt_item['x'], ey_pt - pt_item['y']) * scale_from_pt
+        wf = compute_adaptive_width_factor(txt, actual_span_mm, h_mm)
+        texts_out.append(with_style(
+            (pt_item['layer'], pt_item['aci'], txt, x_mm, y_mm, h_mm, pt_item['angle']),
+            width_factor=wf,
+        ))
 
     lines_out, polylines_out, texts_out, sym_blocks_out = assemble_annotation_blocks(
         lines_out, polylines_out, solids_pt, texts_out, single_arrows_pt, used_solid_indices, scale_from_pt, typical_arrow_len_pt,
@@ -823,17 +835,70 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
 
     exact_shx_lines_out = []
     exact_shx_polylines_out = []
-    for s_info in exact_shx_strokes_pt:
-        layer = s_info['layer']
-        aci = s_info['aci']
-        st_lw = s_info.get('lineweight')
-        sp_pts = [(p[0] * scale_from_pt, p[1] * scale_from_pt) for p in s_info['pts']]
-        is_closed = bool(s_info['closed'])
-        if len(sp_pts) == 2 and not is_closed:
-            if math.hypot(sp_pts[0][0] - sp_pts[1][0], sp_pts[0][1] - sp_pts[1][1]) > 1e-6:
-                exact_shx_lines_out.append(with_style((layer, aci, sp_pts[0], sp_pts[1]), lineweight=st_lw))
-        elif len(sp_pts) >= 2:
-            exact_shx_polylines_out.append(with_style((layer, aci, sp_pts, is_closed), lineweight=st_lw))
+    if bool(getattr(cfg, "shx_block_exact", True)) and exact_shx_clusters_pt:
+        shx_blk_idx = 0
+        for c_strokes in exact_shx_clusters_pt:
+            c_lines_abs = []
+            c_polys_abs = []
+            all_xs, all_ys = [], []
+            layer_counts = defaultdict(int)
+            for s_info in c_strokes:
+                layer = s_info['layer']
+                aci = s_info['aci']
+                st_lw = s_info.get('lineweight')
+                sp_pts = [(p[0] * scale_from_pt, p[1] * scale_from_pt) for p in s_info['pts']]
+                is_closed = bool(s_info['closed'])
+                if len(sp_pts) == 2 and not is_closed:
+                    if math.hypot(sp_pts[0][0] - sp_pts[1][0], sp_pts[0][1] - sp_pts[1][1]) > 1e-6:
+                        c_lines_abs.append((layer, aci, sp_pts[0], sp_pts[1], st_lw))
+                        all_xs.extend((sp_pts[0][0], sp_pts[1][0]))
+                        all_ys.extend((sp_pts[0][1], sp_pts[1][1]))
+                        layer_counts[layer] += 1
+                elif len(sp_pts) >= 2:
+                    c_polys_abs.append((layer, aci, sp_pts, is_closed, st_lw))
+                    for px, py in sp_pts:
+                        all_xs.append(px)
+                        all_ys.append(py)
+                    layer_counts[layer] += 1
+            if not c_lines_abs and not c_polys_abs:
+                continue
+            shx_blk_idx += 1
+            base_x = min(all_xs)
+            base_y = min(all_ys)
+            blk_layer = max(layer_counts.items(), key=lambda kv: kv[1])[0]
+            rel_lines = [
+                with_style((lay, aci, (p0[0] - base_x, p0[1] - base_y), (p1[0] - base_x, p1[1] - base_y)), lineweight=st_lw)
+                for lay, aci, p0, p1, st_lw in c_lines_abs
+            ]
+            rel_polys = [
+                with_style((lay, aci, [(p[0] - base_x, p[1] - base_y) for p in pts], is_cl), lineweight=st_lw)
+                for lay, aci, pts, is_cl, st_lw in c_polys_abs
+            ]
+            sym_blocks_out.append({
+                "block_name": f"SHX_TXT_{shx_blk_idx}",
+                "layer": blk_layer,
+                "ins_pt": (base_x, base_y),
+                "lines": rel_lines,
+                "polylines": rel_polys,
+                "solids": [],
+                "circles": [],
+                "arcs": [],
+                "texts": [],
+                "is_shx_text_block": True,
+            })
+        sym_blocks_out, _ = deduplicate_and_instantiate_block_references(sym_blocks_out)
+    else:
+        for s_info in exact_shx_strokes_pt:
+            layer = s_info['layer']
+            aci = s_info['aci']
+            st_lw = s_info.get('lineweight')
+            sp_pts = [(p[0] * scale_from_pt, p[1] * scale_from_pt) for p in s_info['pts']]
+            is_closed = bool(s_info['closed'])
+            if len(sp_pts) == 2 and not is_closed:
+                if math.hypot(sp_pts[0][0] - sp_pts[1][0], sp_pts[0][1] - sp_pts[1][1]) > 1e-6:
+                    exact_shx_lines_out.append(with_style((layer, aci, sp_pts[0], sp_pts[1]), lineweight=st_lw))
+            elif len(sp_pts) >= 2:
+                exact_shx_polylines_out.append(with_style((layer, aci, sp_pts, is_closed), lineweight=st_lw))
 
     return {
         "oc_layers": list(oc_map.values()),
@@ -918,8 +983,9 @@ def convert_vector_pdf_to_dxf(pdf_path, out_dxf_path, config: EngineConfig = Non
                     "fill_rule": h.get("fill_rule", "nonzero"),
                     "lineweight": h.get("lineweight"),
                 })
-            for lay, aci, txt, tx, ty, th, tang in page_res["texts_out"]:
-                texts_out.append((lay, aci, txt, tx + dx, ty, th, tang))
+            for t_item in page_res["texts_out"]:
+                lay, aci, txt, tx, ty, th, tang = t_item
+                texts_out.append(with_style((lay, aci, txt, tx + dx, ty, th, tang), src=t_item))
 
             for d in page_res["dimensions_out"]:
                 d_copy = dict(d)
@@ -953,6 +1019,7 @@ def convert_vector_pdf_to_dxf(pdf_path, out_dxf_path, config: EngineConfig = Non
                 + [p[0] for _, _, pts, _ in polylines_out for p in pts]
                 + [p[0] for _, _, pts, _ in exact_shx_polylines_out for p in pts]
                 + [p[0] for h in hatches_out for lp in h["loops"] for p in lp]
+                + [sb["ins_pt"][0] for sb in sym_blocks_out]
             )
             if page_xs:
                 offset_x_mm = max(page_xs) + 150.0
@@ -981,7 +1048,7 @@ def _finalize_and_write_dxf(
     scale_from_pt, global_ltscale, total_absorbed,
     selected_pages, num_pages,
 ):
-    if not lines_out and not exact_shx_lines_out and not circles_out and not polylines_out and not exact_shx_polylines_out and not texts_out and not hatches_out:
+    if not lines_out and not exact_shx_lines_out and not circles_out and not polylines_out and not exact_shx_polylines_out and not texts_out and not hatches_out and not sym_blocks_out:
         raise ValueError(
             "整份 PDF 未提取到任何矢量图元或文字，可能是扫描版 PDF。"
             "本程序仅支持打印版（矢量）PDF，不支持扫描版图纸。"
@@ -1024,7 +1091,7 @@ def _finalize_and_write_dxf(
         solids_out = [(remap_to_standard_layer(lay, naming), aci, pts) for lay, aci, pts in solids_out]
         for h in hatches_out:
             h["layer"] = remap_to_standard_layer(h["layer"], naming)
-        texts_out = [(remap_to_standard_layer(lay, naming, is_text=True), aci, txt, x, y, h, ang) for lay, aci, txt, x, y, h, ang in texts_out]
+        texts_out = [with_style((remap_to_standard_layer(t_item[0], naming, is_text=True),) + tuple(t_item[1:]), src=t_item) for t_item in texts_out]
         for d in dimensions_out:
             d["layer"] = remap_to_standard_layer(d["layer"], naming, is_dimension=True)
             if d.get("text_strokes"):
@@ -1033,12 +1100,18 @@ def _finalize_and_write_dxf(
                     for _, st_aci, st_pts, st_cl in d["text_strokes"]
                 ]
         for sb in sym_blocks_out:
-            sb["layer"] = remap_to_standard_layer(sb["layer"], naming)
-            for key, is_txt in (("polylines", False), ("lines", False), ("solids", False), ("circles", False), ("arcs", False), ("texts", True)):
+            is_shx_blk = bool(sb.get("is_shx_text_block")) or str(sb.get("block_name", "")).startswith("SHX_TXT_")
+            sb["layer"] = remap_to_standard_layer(sb["layer"], naming, is_text=is_shx_blk)
+            for key in ("polylines", "lines", "solids", "circles", "arcs", "texts"):
+                is_txt_ent = (key == "texts")
+                is_txt_lay = is_txt_ent or (is_shx_blk and key in ("lines", "polylines"))
                 remapped = []
                 for item in sb.get(key, []):
-                    new_lay = remap_to_standard_layer(item[0], naming, is_text=is_txt)
-                    remapped.append(_remap_styled(item, new_lay) if not is_txt else (new_lay,) + tuple(item[1:]))
+                    new_lay = remap_to_standard_layer(item[0], naming, is_text=is_txt_lay)
+                    if is_txt_ent:
+                        remapped.append(with_style((new_lay,) + tuple(item[1:]), src=item))
+                    else:
+                        remapped.append(_remap_styled(item, new_lay))
                 sb[key] = remapped
         all_layers = sorted(set(
             [l[0] for l in lines_out]
@@ -1052,7 +1125,13 @@ def _finalize_and_write_dxf(
             + ["0"]
         ))
 
-    exact_shx_stroke_cnt = len(exact_shx_lines_out) + len(exact_shx_polylines_out)
+    shx_blocks_cnt = sum(1 for sb in sym_blocks_out if sb.get("is_shx_text_block") or str(sb.get("block_name", "")).startswith("SHX_TXT_"))
+    exact_shx_blk_strokes = sum(
+        len(sb.get("lines", [])) + len(sb.get("polylines", []))
+        for sb in sym_blocks_out
+        if sb.get("is_shx_text_block") or str(sb.get("block_name", "")).startswith("SHX_TXT_")
+    )
+    exact_shx_stroke_cnt = len(exact_shx_lines_out) + len(exact_shx_polylines_out) + exact_shx_blk_strokes
     if exact_shx_lines_out:
         lines_out.extend(exact_shx_lines_out)
     if exact_shx_polylines_out:
@@ -1088,7 +1167,9 @@ def _finalize_and_write_dxf(
         "auto_scale_mm_per_pt": round(scale_from_pt, 4),
         "standard_layers": bool(getattr(cfg, "standard_layers", True)),
         "shx_text_fidelity": resolve_shx_fidelity(cfg),
+        "shx_block_exact": bool(getattr(cfg, "shx_block_exact", True)),
         "exact_shx_strokes": exact_shx_stroke_cnt,
+        "exact_shx_blocks": shx_blocks_cnt,
         "unrecognized_texts": unrecognized_texts,
         "layers": all_layers,
         "native_dimensions_assembled": len(dimensions_out),

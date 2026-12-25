@@ -22,12 +22,20 @@ from .blocks import assemble_annotation_blocks, detect_and_assemble_hatch_region
 from .contour import chain_annotation_polylines, reconstruct_dashed_and_center_entities
 from .dxf_writer import write_standard_dxf
 from .encoding import (
+    LTYPE_PATTERN_LENGTHS,
+    PT_TO_MM,
     apply_mat,
+    classify_pdf_dash_pattern,
+    cmyk_to_rgb,
+    get_entity_style,
+    gray_to_rgb,
     is_title_or_frame_layer,
     mat_mul,
     remap_to_standard_layer,
     rgb_to_aci,
     sanitize_layer_name,
+    snap_lineweight_pt_to_acad,
+    with_style,
 )
 from .geometry import cubic_bezier, fit_circle_or_arc, merge_split_arrow_subpaths, simplify_collinear_pts
 from .text_extract import extract_sorted_pdf_texts
@@ -38,7 +46,7 @@ from ..version import __version__, __copyright__
 
 # 预编译内容流解析正则，消除数十万次动态正则查找开销
 _RE_NORM_1 = re.compile(
-    r'(?<!\S)(m|l|re|c|v|y|h|S|s|f|F|f\*|B|B\*|b|b\*|n|q|Q|cm|BT|ET|Tm|RG|rg|Do)\s+(?=[-\d\[/qQBTE])'
+    r'(?<!\S)(m|l|re|c|v|y|h|S|s|f|F|f\*|B|B\*|b|b\*|n|q|Q|cm|BT|ET|Tm|RG|rg|G|g|K|k|w|d|BDC|BMC|EMC|Do)\s+(?=[-\d\[/qQBTE])'
 )
 _RE_NORM_2 = re.compile(r'\s+(S|s|f|F|f\*|B|B\*|b|b\*)\s*$', flags=re.MULTILINE)
 _RE_OC = re.compile(r'/OC\s+(/oc\d+)\s+BDC')
@@ -48,8 +56,67 @@ _RE_TF = re.compile(r'/F\d+\s+([\d.]+)\s+Tf')
 
 _PAINT_OPS = frozenset(('S', 's', 'f', 'F', 'f*', 'b', 'b*', 'B', 'B*'))
 _FILL_OPS = frozenset(('f', 'F', 'f*', 'b', 'B', 'b*', 'B*'))
+_FILL_AND_STROKE_OPS = frozenset(('b', 'b*', 'B', 'B*'))
 _CLOSE_PAINT_OPS = frozenset(('s', 'b', 'b*', 'f', 'F', 'f*'))
-_CURVE_END_OPS = frozenset(('S', 's', 'f', 'F', 'b', 'B'))
+_CURVE_END_OPS = frozenset(('S', 's', 'f', 'F', 'f*', 'b', 'b*', 'B', 'B*'))
+
+
+def _clean_loop_pts_pt(pts):
+    if not pts:
+        return []
+    out = [pts[0]]
+    for p in pts[1:]:
+        if math.hypot(p[0] - out[-1][0], p[1] - out[-1][1]) > 1e-4:
+            out.append(p)
+    if len(out) >= 2 and math.hypot(out[0][0] - out[-1][0], out[0][1] - out[-1][1]) <= 1e-4:
+        out.pop()
+    return out
+
+
+def _signed_area_pt(pts):
+    n = len(pts)
+    if n < 3:
+        return 0.0
+    a2 = 0.0
+    for i in range(n):
+        x0, y0 = pts[i]
+        x1, y1 = pts[(i + 1) % n]
+        a2 += x0 * y1 - x1 * y0
+    return 0.5 * a2
+
+
+def _pt_in_poly_pt(pt, poly):
+    px, py = pt
+    inside = False
+    n = len(poly)
+    j = n - 1
+    for i in range(n):
+        xi, yi = poly[i]
+        xj, yj = poly[j]
+        if ((yi > py) != (yj > py)) and (px < (xj - xi) * (py - yi) / ((yj - yi) or 1e-12) + xi):
+            inside = not inside
+        j = i
+    return inside
+
+
+def _has_nested_loop_pt(loops):
+    if len(loops) < 2:
+        return False
+    for i, lp in enumerate(loops):
+        test_pt = lp[0]
+        for j, other in enumerate(loops):
+            if i != j and _pt_in_poly_pt(test_pt, other):
+                return True
+    return False
+
+
+def _infer_layer_default_ltype(layer_name):
+    lu = str(layer_name).upper()
+    if "CENTER" in lu or "中心" in lu:
+        return "CENTER"
+    if "HIDE" in lu or "DASH" in lu or "虚线" in lu:
+        return "DASHED"
+    return None
 
 
 def _collect_block_sub_layers(sym_blocks_out):
@@ -123,10 +190,13 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
 
     ctm = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
     ctm_stack = []
+    oc_layer_stack = []
     current_layer = "0"
     stroke_rgb = (1.0, 1.0, 1.0)
     fill_rgb = (1.0, 1.0, 1.0)
     dash_ltype = "CONTINUOUS"
+    dash_period_pt = 0.0
+    lineweight_pt = None
     in_bt = False
     has_bt_block = False
     last_tf_size = 12.0
@@ -134,6 +204,7 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
 
     all_strokes_pt = []
     solids_pt = []
+    hatches_pt = []
     bt_records = []
     escaped_slashes = []
 
@@ -157,8 +228,72 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
         s_norm = _RE_NORM_2.sub(r'\n\1', s_norm)
         return s_norm.splitlines()
 
+    def _emit_painted_subpaths(paint_op, raw_subpaths):
+        eff_lay = effective_layer()
+        stroke_aci = rgb_to_aci(stroke_rgb)
+        fill_aci = rgb_to_aci(fill_rgb)
+        lw_enum = snap_lineweight_pt_to_acad(lineweight_pt)
+        cur_lt = dash_ltype
+        cur_dp = dash_period_pt
+
+        def _append_stroke(sp_pts, is_closed, has_bez, aci_val):
+            all_strokes_pt.append({
+                'layer': eff_lay,
+                'aci': aci_val,
+                'pts': sp_pts,
+                'closed': is_closed,
+                'has_bezier': has_bez,
+                'ltype': cur_lt,
+                'dash_period_pt': cur_dp,
+                'lineweight': lw_enum,
+            })
+
+        if paint_op not in _FILL_OPS:
+            for sp_pts, is_closed, has_bez in raw_subpaths:
+                _append_stroke(sp_pts, is_closed, has_bez, stroke_aci)
+            return
+
+        merged = merge_split_arrow_subpaths(raw_subpaths)
+        is_fill_and_stroke = paint_op in _FILL_AND_STROKE_OPS
+        fill_rule = 'evenodd' if paint_op in ('f*', 'b*', 'B*') else 'nonzero'
+
+        # 检测是否包含外环+内孔复合填充区域（即使每环仅 4 顶点，如空心墙框）
+        cleaned_loops = [_clean_loop_pts_pt(sp_pts) for sp_pts, _, _ in merged]
+        valid_area_loops = [lp for lp in cleaned_loops if len(lp) >= 3 and abs(_signed_area_pt(lp)) > 1e-4]
+        if len(valid_area_loops) >= 2 and _has_nested_loop_pt(valid_area_loops):
+            hatches_pt.append({
+                'layer': eff_lay,
+                'aci': fill_aci,
+                'loops': valid_area_loops,
+                'fill_rule': fill_rule,
+                'lineweight': lw_enum,
+            })
+            if is_fill_and_stroke:
+                for sp_pts, _, has_bez in merged:
+                    _append_stroke(sp_pts, True, has_bez, stroke_aci)
+            return
+
+        for (sp_pts, is_closed, has_bez), u_pts in zip(merged, cleaned_loops):
+            if 3 <= len(u_pts) <= 4:
+                solids_pt.append((eff_lay, fill_aci, u_pts, len(all_strokes_pt)))
+                if is_fill_and_stroke:
+                    _append_stroke(sp_pts, True, has_bez, stroke_aci)
+            elif len(u_pts) >= 5 and abs(_signed_area_pt(u_pts)) > 1e-4:
+                hatches_pt.append({
+                    'layer': eff_lay,
+                    'aci': fill_aci,
+                    'loops': [u_pts],
+                    'fill_rule': fill_rule,
+                    'lineweight': lw_enum,
+                })
+                if is_fill_and_stroke:
+                    _append_stroke(sp_pts, True, has_bez, stroke_aci)
+            else:
+                _append_stroke(sp_pts, is_closed, has_bez, stroke_aci if is_fill_and_stroke else fill_aci)
+
     def parse_stream_lines(stream_text):
-        nonlocal ctm, current_layer, stroke_rgb, fill_rgb, dash_ltype, in_bt, has_bt_block, last_tf_size, last_tm_info
+        nonlocal ctm, current_layer, stroke_rgb, fill_rgb, dash_ltype, dash_period_pt, lineweight_pt
+        nonlocal in_bt, has_bt_block, last_tf_size, last_tm_info
         nonlocal curr_subpath, curr_has_bezier, subpaths
 
         for raw_line in normalize_pdf_stream(stream_text):
@@ -176,59 +311,52 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
                     subpaths.append((curr_subpath, op_first in _CLOSE_PAINT_OPS, curr_has_bezier))
                 curr_subpath = []
                 curr_has_bezier = False
-
-                aci = rgb_to_aci(stroke_rgb if op_first in ('S', 's') else fill_rgb)
-                eff_lay = effective_layer()
-                if op_first in _FILL_OPS:
-                    subpaths = merge_split_arrow_subpaths(subpaths)
-
-                for sp_pts, is_closed, has_bez in subpaths:
-                    if op_first in _FILL_OPS and 3 <= len(sp_pts) <= 5:
-                        u_pts = (
-                            sp_pts[:-1]
-                            if (len(sp_pts) > 3 and math.hypot(sp_pts[0][0] - sp_pts[-1][0], sp_pts[0][1] - sp_pts[-1][1]) < 1e-4)
-                            else sp_pts
-                        )
-                        if 3 <= len(u_pts) <= 4:
-                            solids_pt.append((eff_lay, aci, u_pts, len(all_strokes_pt)))
-                            continue
-                    all_strokes_pt.append({
-                        'layer': eff_lay,
-                        'aci': aci,
-                        'pts': sp_pts,
-                        'closed': is_closed,
-                        'has_bezier': has_bez,
-                    })
+                _emit_painted_subpaths(op_first, subpaths)
                 subpaths = []
+                if 'EMC' in parts:
+                    if oc_layer_stack:
+                        current_layer = oc_layer_stack.pop()
                 if '/OC' in line and 'BDC' in line:
                     m_oc = _RE_OC.search(line)
                     if m_oc:
+                        oc_layer_stack.append(current_layer)
+                        current_layer = oc_map.get(m_oc.group(1), "0")
+                continue
+
+            if op_first == 'EMC':
+                if oc_layer_stack:
+                    current_layer = oc_layer_stack.pop()
+                if '/OC' in line and 'BDC' in line:
+                    m_oc = _RE_OC.search(line)
+                    if m_oc:
+                        oc_layer_stack.append(current_layer)
                         current_layer = oc_map.get(m_oc.group(1), "0")
                 continue
 
             if '/OC' in line and 'BDC' in line:
                 m_oc = _RE_OC.search(line)
                 if m_oc:
+                    oc_layer_stack.append(current_layer)
                     current_layer = oc_map.get(m_oc.group(1), "0")
+                continue
+            elif op_last in ('BDC', 'BMC'):
+                oc_layer_stack.append(current_layer)
+                continue
 
             if op_last == 'Do' and n_parts == 2 and op_first in form_xobjects:
                 fmat, fdata = form_xobjects[op_first]
-                saved_state = (ctm, stroke_rgb, fill_rgb, dash_ltype)
+                saved_state = (ctm, stroke_rgb, fill_rgb, dash_ltype, dash_period_pt, lineweight_pt)
                 ctm = mat_mul(fmat, ctm)
                 parse_stream_lines(fdata)
-                ctm, stroke_rgb, fill_rgb, dash_ltype = saved_state
+                ctm, stroke_rgb, fill_rgb, dash_ltype, dash_period_pt, lineweight_pt = saved_state
                 continue
 
             if op_last == 'd' and line[0] == '[':
                 m_dash = _RE_DASH.match(line)
                 if m_dash:
                     nums = [float(x) for x in m_dash.group(1).split() if _RE_NUM.match(x)]
-                    if not nums or sum(nums) <= 1e-3:
-                        dash_ltype = "CONTINUOUS"
-                    elif len(nums) >= 4:
-                        dash_ltype = "CENTER"
-                    else:
-                        dash_ltype = "DASHED"
+                    ctm_sc = math.hypot(ctm[0], ctm[1]) or 1.0
+                    dash_ltype, dash_period_pt = classify_pdf_dash_pattern(nums, ctm_scale=ctm_sc)
                     continue
 
             if 'Tf' in line:
@@ -270,11 +398,11 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
                 continue
 
             if op_first == 'q':
-                ctm_stack.append((ctm, stroke_rgb, fill_rgb, dash_ltype))
+                ctm_stack.append((ctm, stroke_rgb, fill_rgb, dash_ltype, dash_period_pt, lineweight_pt))
                 continue
             if op_first == 'Q':
                 if ctm_stack:
-                    ctm, stroke_rgb, fill_rgb, dash_ltype = ctm_stack.pop()
+                    ctm, stroke_rgb, fill_rgb, dash_ltype, dash_period_pt, lineweight_pt = ctm_stack.pop()
                 continue
 
             if op_last == 'l' and n_parts == 3:
@@ -325,6 +453,37 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
                     continue
                 except ValueError:
                     pass
+            if op_last == 'G' and n_parts == 2:
+                try:
+                    stroke_rgb = gray_to_rgb(float(parts[0]))
+                    continue
+                except ValueError:
+                    pass
+            if op_last == 'g' and n_parts == 2:
+                try:
+                    fill_rgb = gray_to_rgb(float(parts[0]))
+                    continue
+                except ValueError:
+                    pass
+            if op_last == 'K' and n_parts == 5:
+                try:
+                    stroke_rgb = cmyk_to_rgb(float(parts[0]), float(parts[1]), float(parts[2]), float(parts[3]))
+                    continue
+                except ValueError:
+                    pass
+            if op_last == 'k' and n_parts == 5:
+                try:
+                    fill_rgb = cmyk_to_rgb(float(parts[0]), float(parts[1]), float(parts[2]), float(parts[3]))
+                    continue
+                except ValueError:
+                    pass
+            if op_last == 'w' and n_parts == 2:
+                try:
+                    ctm_sc = math.hypot(ctm[0], ctm[1]) or 1.0
+                    lineweight_pt = max(0.0, float(parts[0])) * ctm_sc
+                    continue
+                except ValueError:
+                    pass
 
             if line == 'n' or 'W n' in line or 'W* n' in line:
                 curr_subpath = []
@@ -360,19 +519,10 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
                     curr_has_bezier = True
                     if n_parts == 8:
                         op2 = op_last
-                        subpaths.append((curr_subpath, op2 in ('s', 'b', 'f', 'F'), curr_has_bezier))
+                        subpaths.append((curr_subpath, op2 in _CLOSE_PAINT_OPS, curr_has_bezier))
                         curr_subpath = []
                         curr_has_bezier = False
-                        aci = rgb_to_aci(stroke_rgb if op2 in ('S', 's') else fill_rgb)
-                        eff_lay = effective_layer()
-                        for sp_pts, is_closed, has_bez in subpaths:
-                            all_strokes_pt.append({
-                                'layer': eff_lay,
-                                'aci': aci,
-                                'pts': sp_pts,
-                                'closed': is_closed,
-                                'has_bezier': has_bez,
-                            })
+                        _emit_painted_subpaths(op2, subpaths)
                         subpaths = []
                     continue
                 except ValueError:
@@ -409,8 +559,8 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
     else:
         pdf_texts_pt = []
 
-    # 若当前页为纯扫描件（无矢量笔画且无内嵌文字），返回 None 由上层触发光栅回退
-    if len(all_strokes_pt) < 5 and len(pdf_texts_pt) == 0:
+    # 若当前页为纯扫描件（无矢量笔画、无填充且无内嵌文字），返回 None 由上层触发光栅回退
+    if len(all_strokes_pt) < 5 and len(pdf_texts_pt) == 0 and len(hatches_pt) == 0:
         return None
 
     recognizer = UniversalTextRecognizer(cfg)
@@ -435,6 +585,14 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
     )
 
     scale_from_pt = cfg.user_scale if cfg.user_scale is not None else auto_scale
+    global_ltscale = round(max(0.1, min(1000.0, scale_from_pt / PT_TO_MM)), 4)
+
+    def _compute_ent_ltscale(lt_name, dp_pt):
+        base_len = LTYPE_PATTERN_LENGTHS.get(lt_name or "", 0.0)
+        if base_len <= 0.0 or not dp_pt or dp_pt <= 1e-6:
+            return None
+        period_mm = dp_pt * scale_from_pt
+        return round(max(0.01, min(1000.0, period_mm / (base_len * global_ltscale))), 4)
 
     raw_lines_out, circles_out, arcs_out, polylines_out = [], [], [], []
     for s_idx, s_info in enumerate(all_strokes_pt):
@@ -442,6 +600,9 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
             continue
         layer = s_info['layer']
         aci = s_info['aci']
+        st_ltype = s_info.get('ltype')
+        st_ltscale = _compute_ent_ltscale(st_ltype, s_info.get('dash_period_pt', 0.0))
+        st_lw = s_info.get('lineweight')
         sp_pts = [(p[0] * scale_from_pt, p[1] * scale_from_pt) for p in s_info['pts']]
         is_closed = s_info['closed']
 
@@ -450,9 +611,9 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
             if fit_res is not None:
                 kind, cx, cy, r, a0, a1 = fit_res
                 if kind == 'CIRCLE':
-                    circles_out.append((layer, aci, cx, cy, r))
+                    circles_out.append(with_style((layer, aci, cx, cy, r), ltype=st_ltype, ltscale=st_ltscale, lineweight=st_lw))
                 else:
-                    arcs_out.append((layer, aci, cx, cy, r, a0, a1))
+                    arcs_out.append(with_style((layer, aci, cx, cy, r, a0, a1), ltype=st_ltype, ltscale=st_ltscale, lineweight=st_lw))
                 continue
 
         if not is_closed:
@@ -460,9 +621,9 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
 
         if len(sp_pts) == 2 and not is_closed:
             if math.hypot(sp_pts[0][0] - sp_pts[1][0], sp_pts[0][1] - sp_pts[1][1]) > 1e-4:
-                raw_lines_out.append((layer, aci, sp_pts[0], sp_pts[1]))
+                raw_lines_out.append(with_style((layer, aci, sp_pts[0], sp_pts[1]), ltype=st_ltype, ltscale=st_ltscale, lineweight=st_lw))
         elif len(sp_pts) >= 2:
-            polylines_out.append((layer, aci, sp_pts, is_closed))
+            polylines_out.append(with_style((layer, aci, sp_pts, is_closed), ltype=st_ltype, ltscale=st_ltscale, lineweight=st_lw))
 
     # 1) 先执行退化闭合共线环还原、中心线十字交点虚线圆孔重构与共线合并，使 DIM/TXT 层上的退化环先还原为 LINE
     raw_lines_out, circles_out, arcs_out, polylines_out = reconstruct_dashed_and_center_entities(
@@ -556,22 +717,38 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
     sym_blocks_out.extend(hatch_blocks)
     sym_blocks_out, _ = deduplicate_and_instantiate_block_references(sym_blocks_out)
 
+    hatches_out = [
+        {
+            "layer": h["layer"],
+            "aci": h["aci"],
+            "loops": [
+                [(p[0] * scale_from_pt, p[1] * scale_from_pt) for p in lp]
+                for lp in h["loops"]
+            ],
+            "fill_rule": h.get("fill_rule", "nonzero"),
+            "lineweight": h.get("lineweight"),
+        }
+        for h in hatches_pt
+    ]
+
     exact_shx_lines_out = []
     exact_shx_polylines_out = []
     for s_info in exact_shx_strokes_pt:
         layer = s_info['layer']
         aci = s_info['aci']
+        st_lw = s_info.get('lineweight')
         sp_pts = [(p[0] * scale_from_pt, p[1] * scale_from_pt) for p in s_info['pts']]
         is_closed = bool(s_info['closed'])
         if len(sp_pts) == 2 and not is_closed:
             if math.hypot(sp_pts[0][0] - sp_pts[1][0], sp_pts[0][1] - sp_pts[1][1]) > 1e-6:
-                exact_shx_lines_out.append((layer, aci, sp_pts[0], sp_pts[1]))
+                exact_shx_lines_out.append(with_style((layer, aci, sp_pts[0], sp_pts[1]), lineweight=st_lw))
         elif len(sp_pts) >= 2:
-            exact_shx_polylines_out.append((layer, aci, sp_pts, is_closed))
+            exact_shx_polylines_out.append(with_style((layer, aci, sp_pts, is_closed), lineweight=st_lw))
 
     return {
         "oc_layers": list(oc_map.values()),
         "scale_from_pt": scale_from_pt,
+        "ltscale": global_ltscale,
         "lines_out": lines_out,
         "exact_shx_lines_out": exact_shx_lines_out,
         "circles_out": circles_out,
@@ -579,6 +756,7 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
         "polylines_out": polylines_out,
         "exact_shx_polylines_out": exact_shx_polylines_out,
         "solids_out": solids_out,
+        "hatches_out": hatches_out,
         "texts_out": texts_out,
         "dimensions_out": dimensions_out,
         "sym_blocks_out": sym_blocks_out,
@@ -596,9 +774,10 @@ def convert_vector_pdf_to_dxf(pdf_path, out_dxf_path, config: EngineConfig = Non
     all_oc_layers = []
     lines_out, circles_out, arcs_out, polylines_out = [], [], [], []
     exact_shx_lines_out, exact_shx_polylines_out = [], []
-    solids_out, texts_out, dimensions_out, sym_blocks_out = [], [], [], []
+    solids_out, hatches_out, texts_out, dimensions_out, sym_blocks_out = [], [], [], [], []
     total_absorbed = 0
     scale_from_pt = cfg.user_scale or 1.0
+    global_ltscale = round(max(0.1, min(1000.0, scale_from_pt / PT_TO_MM)), 4)
     offset_x_mm = 0.0
 
     # 延迟按需使用轻量文本专用提取器（无 BT 块页面零开销；仅在异常回退时才按需打开 pdfplumber）
@@ -615,24 +794,39 @@ def convert_vector_pdf_to_dxf(pdf_path, out_dxf_path, config: EngineConfig = Non
                 )
 
             scale_from_pt = page_res["scale_from_pt"]
+            global_ltscale = page_res.get("ltscale", global_ltscale)
             all_oc_layers.extend(page_res["oc_layers"])
             total_absorbed += page_res["absorbed"]
 
             dx = offset_x_mm
-            for lay, aci, p0, p1 in page_res["lines_out"]:
-                lines_out.append((lay, aci, (p0[0] + dx, p0[1]), (p1[0] + dx, p1[1])))
-            for lay, aci, p0, p1 in page_res.get("exact_shx_lines_out", []):
-                exact_shx_lines_out.append((lay, aci, (p0[0] + dx, p0[1]), (p1[0] + dx, p1[1])))
-            for lay, aci, cx, cy, r in page_res["circles_out"]:
-                circles_out.append((lay, aci, cx + dx, cy, r))
-            for lay, aci, cx, cy, r, a0, a1 in page_res["arcs_out"]:
-                arcs_out.append((lay, aci, cx + dx, cy, r, a0, a1))
-            for lay, aci, pts, is_cl in page_res["polylines_out"]:
-                polylines_out.append((lay, aci, [(p[0] + dx, p[1]) for p in pts], is_cl))
-            for lay, aci, pts, is_cl in page_res.get("exact_shx_polylines_out", []):
-                exact_shx_polylines_out.append((lay, aci, [(p[0] + dx, p[1]) for p in pts], is_cl))
+            for l_item in page_res["lines_out"]:
+                lay, aci, p0, p1 = l_item
+                lines_out.append(with_style((lay, aci, (p0[0] + dx, p0[1]), (p1[0] + dx, p1[1])), src=l_item))
+            for l_item in page_res.get("exact_shx_lines_out", []):
+                lay, aci, p0, p1 = l_item
+                exact_shx_lines_out.append(with_style((lay, aci, (p0[0] + dx, p0[1]), (p1[0] + dx, p1[1])), src=l_item))
+            for c_item in page_res["circles_out"]:
+                lay, aci, cx, cy, r = c_item
+                circles_out.append(with_style((lay, aci, cx + dx, cy, r), src=c_item))
+            for a_item in page_res["arcs_out"]:
+                lay, aci, cx, cy, r, a0, a1 = a_item
+                arcs_out.append(with_style((lay, aci, cx + dx, cy, r, a0, a1), src=a_item))
+            for p_item in page_res["polylines_out"]:
+                lay, aci, pts, is_cl = p_item
+                polylines_out.append(with_style((lay, aci, [(p[0] + dx, p[1]) for p in pts], is_cl), src=p_item))
+            for p_item in page_res.get("exact_shx_polylines_out", []):
+                lay, aci, pts, is_cl = p_item
+                exact_shx_polylines_out.append(with_style((lay, aci, [(p[0] + dx, p[1]) for p in pts], is_cl), src=p_item))
             for lay, aci, pts in page_res["solids_out"]:
                 solids_out.append((lay, aci, [(p[0] + dx, p[1]) for p in pts]))
+            for h in page_res.get("hatches_out", []):
+                hatches_out.append({
+                    "layer": h["layer"],
+                    "aci": h["aci"],
+                    "loops": [[(p[0] + dx, p[1]) for p in lp] for lp in h["loops"]],
+                    "fill_rule": h.get("fill_rule", "nonzero"),
+                    "lineweight": h.get("lineweight"),
+                })
             for lay, aci, txt, tx, ty, th, tang in page_res["texts_out"]:
                 texts_out.append((lay, aci, txt, tx + dx, ty, th, tang))
 
@@ -667,6 +861,7 @@ def convert_vector_pdf_to_dxf(pdf_path, out_dxf_path, config: EngineConfig = Non
                 + [p[0] for _, _, p0, p1 in exact_shx_lines_out for p in (p0, p1)]
                 + [p[0] for _, _, pts, _ in polylines_out for p in pts]
                 + [p[0] for _, _, pts, _ in exact_shx_polylines_out for p in pts]
+                + [p[0] for h in hatches_out for lp in h["loops"] for p in lp]
             )
             if page_xs:
                 offset_x_mm = max(page_xs) + 150.0
@@ -677,7 +872,7 @@ def convert_vector_pdf_to_dxf(pdf_path, out_dxf_path, config: EngineConfig = Non
             except Exception:
                 pass
 
-    if not lines_out and not exact_shx_lines_out and not circles_out and not polylines_out and not exact_shx_polylines_out and not texts_out:
+    if not lines_out and not exact_shx_lines_out and not circles_out and not polylines_out and not exact_shx_polylines_out and not texts_out and not hatches_out:
         raise ValueError(
             "整份 PDF 未提取到任何矢量图元或文字，可能是扫描版 PDF。"
             "本程序仅支持打印版（矢量）PDF，不支持扫描版图纸。"
@@ -690,6 +885,7 @@ def convert_vector_pdf_to_dxf(pdf_path, out_dxf_path, config: EngineConfig = Non
         + [a[0] for a in arcs_out]
         + [p[0] for p in polylines_out]
         + [t[0] for t in texts_out]
+        + [h["layer"] for h in hatches_out]
         + [d["layer"] for d in dimensions_out]
         + _collect_block_sub_layers(sym_blocks_out)
         + ["0"]
@@ -700,13 +896,25 @@ def convert_vector_pdf_to_dxf(pdf_path, out_dxf_path, config: EngineConfig = Non
     unrecognized_texts = sum(1 for t in texts_out if "?" in str(t[2]))
     if getattr(cfg, "standard_layers", True):
         naming = getattr(cfg, "layer_naming", "zh")
-        lines_out = [(remap_to_standard_layer(lay, naming), aci, p0, p1) for lay, aci, p0, p1 in lines_out]
-        exact_shx_lines_out = [(remap_to_standard_layer(lay, naming, is_text=True), aci, p0, p1) for lay, aci, p0, p1 in exact_shx_lines_out]
-        circles_out = [(remap_to_standard_layer(lay, naming), aci, cx, cy, r) for lay, aci, cx, cy, r in circles_out]
-        arcs_out = [(remap_to_standard_layer(lay, naming), aci, cx, cy, r, a0, a1) for lay, aci, cx, cy, r, a0, a1 in arcs_out]
-        polylines_out = [(remap_to_standard_layer(lay, naming), aci, pts, is_cl) for lay, aci, pts, is_cl in polylines_out]
-        exact_shx_polylines_out = [(remap_to_standard_layer(lay, naming, is_text=True), aci, pts, is_cl) for lay, aci, pts, is_cl in exact_shx_polylines_out]
+
+        def _remap_styled(item, new_lay):
+            old_lay = item[0]
+            lt, sc, lw = get_entity_style(item)
+            if not lt or lt == "CONTINUOUS":
+                inferred_lt = _infer_layer_default_ltype(old_lay)
+                if inferred_lt:
+                    lt = inferred_lt
+            return with_style((new_lay,) + tuple(item[1:]), ltype=lt, ltscale=sc, lineweight=lw)
+
+        lines_out = [_remap_styled(it, remap_to_standard_layer(it[0], naming)) for it in lines_out]
+        exact_shx_lines_out = [_remap_styled(it, remap_to_standard_layer(it[0], naming, is_text=True)) for it in exact_shx_lines_out]
+        circles_out = [_remap_styled(it, remap_to_standard_layer(it[0], naming)) for it in circles_out]
+        arcs_out = [_remap_styled(it, remap_to_standard_layer(it[0], naming)) for it in arcs_out]
+        polylines_out = [_remap_styled(it, remap_to_standard_layer(it[0], naming)) for it in polylines_out]
+        exact_shx_polylines_out = [_remap_styled(it, remap_to_standard_layer(it[0], naming, is_text=True)) for it in exact_shx_polylines_out]
         solids_out = [(remap_to_standard_layer(lay, naming), aci, pts) for lay, aci, pts in solids_out]
+        for h in hatches_out:
+            h["layer"] = remap_to_standard_layer(h["layer"], naming)
         texts_out = [(remap_to_standard_layer(lay, naming, is_text=True), aci, txt, x, y, h, ang) for lay, aci, txt, x, y, h, ang in texts_out]
         for d in dimensions_out:
             d["layer"] = remap_to_standard_layer(d["layer"], naming, is_dimension=True)
@@ -721,7 +929,7 @@ def convert_vector_pdf_to_dxf(pdf_path, out_dxf_path, config: EngineConfig = Non
                 remapped = []
                 for item in sb.get(key, []):
                     new_lay = remap_to_standard_layer(item[0], naming, is_text=is_txt)
-                    remapped.append((new_lay,) + tuple(item[1:]))
+                    remapped.append(_remap_styled(item, new_lay) if not is_txt else (new_lay,) + tuple(item[1:]))
                 sb[key] = remapped
         all_layers = sorted(set(
             [l[0] for l in lines_out]
@@ -729,6 +937,7 @@ def convert_vector_pdf_to_dxf(pdf_path, out_dxf_path, config: EngineConfig = Non
             + [a[0] for a in arcs_out]
             + [p[0] for p in polylines_out]
             + [t[0] for t in texts_out]
+            + [h["layer"] for h in hatches_out]
             + [d["layer"] for d in dimensions_out]
             + _collect_block_sub_layers(sym_blocks_out)
             + ["0"]
@@ -751,7 +960,8 @@ def convert_vector_pdf_to_dxf(pdf_path, out_dxf_path, config: EngineConfig = Non
     resolved_ver = write_standard_dxf(
         out_dxf_path, all_layers, lines_out, circles_out, arcs_out, polylines_out,
         solids_out, texts_out, dimensions_out, sym_blocks_out,
-        use_lwpolyline=use_lw, dxf_version=dxf_ver
+        use_lwpolyline=use_lw, dxf_version=dxf_ver,
+        hatches_out=hatches_out, ltscale=global_ltscale
     )
 
     leaders_cnt = sum(1 for sb in sym_blocks_out if sb["block_name"].startswith(("LEADER_MARK", "CALLOUT_MARK", "WELD_MARK")))
@@ -784,6 +994,7 @@ def convert_vector_pdf_to_dxf(pdf_path, out_dxf_path, config: EngineConfig = Non
         "arcs": len(arcs_out),
         "polylines": len(polylines_out),
         "loose_solids_remaining": len(solids_out),
+        "solid_hatches": len(hatches_out),
         "standalone_editable_texts": len(texts_out),
         "total_scattered_entities_absorbed": total_absorbed,
     }

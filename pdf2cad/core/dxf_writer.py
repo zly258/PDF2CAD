@@ -15,7 +15,15 @@ import math
 import numpy as np
 
 from .config import DEFAULT_DXF_VERSION, SUPPORTED_DXF_VERSIONS
-from .encoding import format_cad_text, sanitize_block_name, sanitize_layer_name
+from .encoding import (
+    ACAD_LINEWEIGHTS,
+    STANDARD_LTYPE_DEFS,
+    SUPPORTED_LTYPE_NAMES,
+    format_cad_text,
+    get_entity_style,
+    sanitize_block_name,
+    sanitize_layer_name,
+)
 from ..version import __version__, __copyright__
 
 _DXF_VERSION_ALIASES = {
@@ -82,7 +90,7 @@ def _clean_polyline_pts(pts):
 
 def _collect_all_sanitized_layers(
     all_layers, lines_out, circles_out, arcs_out, polylines_out,
-    solids_out, texts_out, dimensions_out, sym_blocks_out
+    solids_out, texts_out, dimensions_out, sym_blocks_out, hatches_out=None
 ):
     """收集顶层实体及块内部子实体的全部图层名，统一合法化并去重，确保 LAYER 表完整无遗漏。"""
     raw_layers = ["0"]
@@ -99,6 +107,8 @@ def _collect_all_sanitized_layers(
         raw_layers.append(item[0])
     for item in texts_out:
         raw_layers.append(item[0])
+    for h in (hatches_out or ()):
+        raw_layers.append(h.get("layer", "0"))
     for d in dimensions_out:
         raw_layers.append(d.get("layer", "0"))
         for st in d.get("text_strokes", []):
@@ -144,7 +154,143 @@ def _layer_style_props(lname):
     return l_color, l_type
 
 
-def write_polyline_entity(wp, lay, aci, pts, is_closed, use_lw=False, handle_gen=None, owner_handle=None):
+def _write_entity_style(wp, lay, ltype=None, ltscale=None, lineweight=None, is_modern=True):
+    """写出实体级线型(6)、线型比例(48)与线宽(370)，保留图层默认行为且仅在非默认时写出。"""
+    eff_lt = None
+    if ltype:
+        lt_up = str(ltype).strip().upper()
+        if lt_up in SUPPORTED_LTYPE_NAMES:
+            _, lay_default_lt = _layer_style_props(lay)
+            if lt_up != "CONTINUOUS" or lay_default_lt != "CONTINUOUS":
+                eff_lt = lt_up
+                wp(6, eff_lt)
+    if ltscale is not None:
+        try:
+            sc_val = float(ltscale)
+            if math.isfinite(sc_val) and sc_val > 1e-6:
+                if eff_lt is not None or abs(sc_val - 1.0) > 1e-4:
+                    wp(48, f"{sc_val:.4f}")
+        except (TypeError, ValueError):
+            pass
+    if is_modern and lineweight is not None:
+        try:
+            lw_int = int(lineweight)
+            if lw_int in ACAD_LINEWEIGHTS:
+                wp(370, lw_int)
+        except (TypeError, ValueError):
+            pass
+
+
+def _signed_polygon_area(pts):
+    n = len(pts)
+    if n < 3:
+        return 0.0
+    area2 = 0.0
+    for i in range(n):
+        x0, y0 = pts[i]
+        x1, y1 = pts[(i + 1) % n]
+        area2 += x0 * y1 - x1 * y0
+    return 0.5 * area2
+
+
+def _point_in_polygon(pt, poly):
+    px, py = pt
+    inside = False
+    n = len(poly)
+    j = n - 1
+    for i in range(n):
+        xi, yi = poly[i]
+        xj, yj = poly[j]
+        if ((yi > py) != (yj > py)) and (px < (xj - xi) * (py - yi) / ((yj - yi) or 1e-12) + xi):
+            inside = not inside
+        j = i
+    return inside
+
+
+def _normalize_hatch_loops(loops):
+    """清理 HATCH 边界环、判定外环/内孔并统一绕向（外环逆时针 flags=3，内孔顺时针 flags=18）。"""
+    cleaned = []
+    for raw_loop in (loops or ()):
+        pts = _clean_polyline_pts(raw_loop)
+        if len(pts) >= 2 and math.hypot(pts[0][0] - pts[-1][0], pts[0][1] - pts[-1][1]) <= 1e-4:
+            pts = pts[:-1]
+        if len(pts) < 3:
+            continue
+        if abs(_signed_polygon_area(pts)) <= 1e-6:
+            continue
+        cleaned.append(pts)
+    if not cleaned:
+        return []
+
+    normalized = []
+    n_loops = len(cleaned)
+    for i, pts in enumerate(cleaned):
+        depth = 0
+        if n_loops > 1:
+            test_pt = pts[0]
+            for j, other in enumerate(cleaned):
+                if i != j and _point_in_polygon(test_pt, other):
+                    depth += 1
+        is_hole = (depth % 2 == 1)
+        area = _signed_polygon_area(pts)
+        if is_hole:
+            if area > 0.0:
+                pts = list(reversed(pts))
+            flags = 18  # Outermost/Hole (16) | Polyline (2)
+        else:
+            if area < 0.0:
+                pts = list(reversed(pts))
+            flags = 3   # External (1) | Polyline (2)
+        normalized.append((pts, flags))
+    return normalized
+
+
+def _write_hatch(wp, h, handle_gen=None, owner_handle=None):
+    """写出严格符合 AutoCAD R2000+/R2018 规范的原生 SOLID AcDbHatch 实体。"""
+    loops = _normalize_hatch_loops(h.get("loops"))
+    if not loops:
+        return
+    lay = sanitize_layer_name(h.get("layer", "0"))
+    aci = _safe_aci(h.get("aci", 7))
+    lineweight = h.get("lineweight")
+    wp(0, "HATCH")
+    if handle_gen is not None:
+        wp(5, handle_gen())
+        wp(330, owner_handle)
+        wp(100, "AcDbEntity")
+    wp(8, lay)
+    wp(62, aci)
+    _write_entity_style(wp, lay, lineweight=lineweight, is_modern=(handle_gen is not None))
+    if handle_gen is not None:
+        wp(100, "AcDbHatch")
+    wp(10, "0.0")
+    wp(20, "0.0")
+    wp(30, "0.0")
+    wp(210, "0.0")
+    wp(220, "0.0")
+    wp(230, "1.0")
+    wp(2, "SOLID")
+    wp(70, 1)
+    wp(71, 0)
+    wp(91, len(loops))
+    for pts, flags in loops:
+        wp(92, flags)
+        wp(72, 0)
+        wp(73, 1)
+        wp(93, len(pts))
+        for px, py in pts:
+            wp(10, f"{px:.4f}")
+            wp(20, f"{py:.4f}")
+        wp(97, 0)
+    wp(75, 0)
+    wp(76, 1)
+    wp(98, 0)
+
+
+def write_polyline_entity(
+    wp, lay, aci, pts, is_closed, use_lw=False, handle_gen=None, owner_handle=None,
+    ltype=None, ltscale=None, lineweight=None
+):
     """写入优化后的折线图元：过滤相邻重合微小点，2 点开放折线自动降阶为 LINE，支持严格 R12 与现代 LWPOLYLINE。"""
     clean_pts = _clean_polyline_pts(pts)
     if len(clean_pts) < 2:
@@ -153,7 +299,11 @@ def write_polyline_entity(wp, lay, aci, pts, is_closed, use_lw=False, handle_gen
     aci = _safe_aci(aci)
 
     if len(clean_pts) == 2 and not is_closed:
-        _write_line(wp, lay, aci, clean_pts[0], clean_pts[1], handle_gen=handle_gen, owner_handle=owner_handle)
+        _write_line(
+            wp, lay, aci, clean_pts[0], clean_pts[1],
+            handle_gen=handle_gen, owner_handle=owner_handle,
+            ltype=ltype, ltscale=ltscale, lineweight=lineweight,
+        )
         return
 
     if use_lw:
@@ -164,6 +314,7 @@ def write_polyline_entity(wp, lay, aci, pts, is_closed, use_lw=False, handle_gen
             wp(100, "AcDbEntity")
         wp(8, lay)
         wp(62, aci)
+        _write_entity_style(wp, lay, ltype=ltype, ltscale=ltscale, lineweight=lineweight, is_modern=(handle_gen is not None))
         if handle_gen is not None:
             wp(100, "AcDbPolyline")
         wp(90, len(clean_pts))
@@ -183,6 +334,7 @@ def write_polyline_entity(wp, lay, aci, pts, is_closed, use_lw=False, handle_gen
             poly_h = None
         wp(8, lay)
         wp(62, aci)
+        _write_entity_style(wp, lay, ltype=ltype, ltscale=ltscale, lineweight=lineweight, is_modern=(handle_gen is not None))
         if handle_gen is not None:
             wp(100, "AcDb2dPolyline")
         wp(66, 1)
@@ -212,18 +364,20 @@ def write_polyline_entity(wp, lay, aci, pts, is_closed, use_lw=False, handle_gen
         wp(8, lay)
 
 
-def _write_line(wp, lay, aci, p0, p1, handle_gen=None, owner_handle=None):
+def _write_line(wp, lay, aci, p0, p1, handle_gen=None, owner_handle=None, ltype=None, ltscale=None, lineweight=None):
     if not (_is_finite_pt(p0) and _is_finite_pt(p1)):
         return
     if math.hypot(p1[0] - p0[0], p1[1] - p0[1]) <= 1e-6:
         return
+    safe_lay = sanitize_layer_name(lay)
     wp(0, "LINE")
     if handle_gen is not None:
         wp(5, handle_gen())
         wp(330, owner_handle)
         wp(100, "AcDbEntity")
-    wp(8, sanitize_layer_name(lay))
+    wp(8, safe_lay)
     wp(62, _safe_aci(aci))
+    _write_entity_style(wp, safe_lay, ltype=ltype, ltscale=ltscale, lineweight=lineweight, is_modern=(handle_gen is not None))
     if handle_gen is not None:
         wp(100, "AcDbLine")
     wp(10, f"{p0[0]:.4f}")
@@ -234,16 +388,18 @@ def _write_line(wp, lay, aci, p0, p1, handle_gen=None, owner_handle=None):
     wp(31, "0.0")
 
 
-def _write_circle(wp, lay, aci, cx, cy, r, handle_gen=None, owner_handle=None):
+def _write_circle(wp, lay, aci, cx, cy, r, handle_gen=None, owner_handle=None, ltype=None, ltscale=None, lineweight=None):
     if not (math.isfinite(cx) and math.isfinite(cy) and math.isfinite(r) and r > 1e-6):
         return
+    safe_lay = sanitize_layer_name(lay)
     wp(0, "CIRCLE")
     if handle_gen is not None:
         wp(5, handle_gen())
         wp(330, owner_handle)
         wp(100, "AcDbEntity")
-    wp(8, sanitize_layer_name(lay))
+    wp(8, safe_lay)
     wp(62, _safe_aci(aci))
+    _write_entity_style(wp, safe_lay, ltype=ltype, ltscale=ltscale, lineweight=lineweight, is_modern=(handle_gen is not None))
     if handle_gen is not None:
         wp(100, "AcDbCircle")
     wp(10, f"{cx:.4f}")
@@ -252,17 +408,19 @@ def _write_circle(wp, lay, aci, cx, cy, r, handle_gen=None, owner_handle=None):
     wp(40, f"{r:.4f}")
 
 
-def _write_arc(wp, lay, aci, cx, cy, r, a0, a1, handle_gen=None, owner_handle=None):
+def _write_arc(wp, lay, aci, cx, cy, r, a0, a1, handle_gen=None, owner_handle=None, ltype=None, ltscale=None, lineweight=None):
     if not (math.isfinite(cx) and math.isfinite(cy) and math.isfinite(r) and r > 1e-6
             and math.isfinite(a0) and math.isfinite(a1)):
         return
+    safe_lay = sanitize_layer_name(lay)
     wp(0, "ARC")
     if handle_gen is not None:
         wp(5, handle_gen())
         wp(330, owner_handle)
         wp(100, "AcDbEntity")
-    wp(8, sanitize_layer_name(lay))
+    wp(8, safe_lay)
     wp(62, _safe_aci(aci))
+    _write_entity_style(wp, safe_lay, ltype=ltype, ltscale=ltscale, lineweight=lineweight, is_modern=(handle_gen is not None))
     if handle_gen is not None:
         wp(100, "AcDbCircle")
     wp(10, f"{cx:.4f}")
@@ -511,7 +669,7 @@ def _prepare_sym_blocks(sym_blocks_out):
     return unique_defs, inserts
 
 
-def _compute_extents(lines_out, circles_out, arcs_out, polylines_out, texts_out):
+def _compute_extents(lines_out, circles_out, arcs_out, polylines_out, texts_out, hatches_out=None):
     all_x = []
     all_y = []
     for _, _, p0, p1 in lines_out:
@@ -535,6 +693,12 @@ def _compute_extents(lines_out, circles_out, arcs_out, polylines_out, texts_out)
         if math.isfinite(tx) and math.isfinite(ty):
             all_x.append(tx)
             all_y.append(ty)
+    for h in (hatches_out or ()):
+        for loop in (h.get("loops") or ()):
+            for p in loop:
+                if _is_finite_pt(p):
+                    all_x.append(p[0])
+                    all_y.append(p[1])
     if all_x and all_y:
         return min(all_x), min(all_y), max(all_x), max(all_y)
     return 0.0, 0.0, 841.0, 594.0
@@ -574,19 +738,28 @@ def _write_dim_block_contents(wp, d, handle_gen=None, owner_handle=None, use_lwp
 
 
 def _write_sym_block_contents(wp, sb, use_lwpolyline, handle_gen=None, owner_handle=None):
-    for p_lay, p_aci, pts, is_closed in sb.get('polylines', []):
+    for p_item in sb.get('polylines', []):
+        p_lay, p_aci, pts, is_closed = p_item
+        lt, sc, lw = get_entity_style(p_item)
         write_polyline_entity(
             wp, p_lay, p_aci, pts, is_closed,
-            use_lw=use_lwpolyline, handle_gen=handle_gen, owner_handle=owner_handle
+            use_lw=use_lwpolyline, handle_gen=handle_gen, owner_handle=owner_handle,
+            ltype=lt, ltscale=sc, lineweight=lw,
         )
-    for l_lay, l_aci, lp0, lp1 in sb.get('lines', []):
-        _write_line(wp, l_lay, l_aci, lp0, lp1, handle_gen=handle_gen, owner_handle=owner_handle)
+    for l_item in sb.get('lines', []):
+        l_lay, l_aci, lp0, lp1 = l_item
+        lt, sc, lw = get_entity_style(l_item)
+        _write_line(wp, l_lay, l_aci, lp0, lp1, handle_gen=handle_gen, owner_handle=owner_handle, ltype=lt, ltscale=sc, lineweight=lw)
     for s_lay, s_aci, s_pts in sb.get('solids', []):
         _write_solid(wp, s_lay, s_aci, s_pts, handle_gen=handle_gen, owner_handle=owner_handle)
-    for c_lay, c_aci, ccx, ccy, cr in sb.get('circles', []):
-        _write_circle(wp, c_lay, c_aci, ccx, ccy, cr, handle_gen=handle_gen, owner_handle=owner_handle)
-    for a_lay, a_aci, acx, acy, ar, aa0, aa1 in sb.get('arcs', []):
-        _write_arc(wp, a_lay, a_aci, acx, acy, ar, aa0, aa1, handle_gen=handle_gen, owner_handle=owner_handle)
+    for c_item in sb.get('circles', []):
+        c_lay, c_aci, ccx, ccy, cr = c_item
+        lt, sc, lw = get_entity_style(c_item)
+        _write_circle(wp, c_lay, c_aci, ccx, ccy, cr, handle_gen=handle_gen, owner_handle=owner_handle, ltype=lt, ltscale=sc, lineweight=lw)
+    for a_item in sb.get('arcs', []):
+        a_lay, a_aci, acx, acy, ar, aa0, aa1 = a_item
+        lt, sc, lw = get_entity_style(a_item)
+        _write_arc(wp, a_lay, a_aci, acx, acy, ar, aa0, aa1, handle_gen=handle_gen, owner_handle=owner_handle, ltype=lt, ltscale=sc, lineweight=lw)
     for t_lay, t_aci, txt, t_pos, th, tang in sb.get('texts', []):
         _write_text(
             wp, t_lay, t_aci, txt, t_pos[0], t_pos[1], th, tang,
@@ -597,7 +770,7 @@ def _write_sym_block_contents(wp, sb, use_lwpolyline, handle_gen=None, owner_han
 def _write_r12_dxf(
     out_dxf_path, safe_layers, lines_out, circles_out, arcs_out, polylines_out,
     solids_out, texts_out, dim_blocks, unique_sym_defs, sym_inserts,
-    extents, dim_txt_h, dim_arrow_sz
+    extents, dim_txt_h, dim_arrow_sz, hatches_out=None, ltscale=1.0
 ):
     """写入严格符合 AutoCAD R12 (AC1009) 规范的 DXF 文件（GBK 编码，兼容旧系统）。"""
     ext_min_x, ext_min_y, ext_max_x, ext_max_y = extents
@@ -617,6 +790,8 @@ def _write_r12_dxf(
     wp(3, "ANSI_936")
     wp(9, "$MEASUREMENT")
     wp(70, 1)
+    wp(9, "$LTSCALE")
+    wp(40, f"{max(float(ltscale or 1.0), 1e-3):.4f}")
     wp(9, "$TEXTSTYLE")
     wp(7, "STANDARD")
     wp(9, "$DIMSTYLE")
@@ -654,37 +829,17 @@ def _write_r12_dxf(
 
     wp(0, "TABLE")
     wp(2, "LTYPE")
-    wp(70, 3)
-
-    wp(0, "LTYPE")
-    wp(2, "CONTINUOUS")
-    wp(70, 0)
-    wp(3, "Solid line")
-    wp(72, 65)
-    wp(73, 0)
-    wp(40, "0.0")
-
-    wp(0, "LTYPE")
-    wp(2, "CENTER")
-    wp(70, 0)
-    wp(3, "Center ____ _ ____ _ ____ _ ____")
-    wp(72, 65)
-    wp(73, 4)
-    wp(40, "50.0")
-    wp(49, "30.0")
-    wp(49, "-5.0")
-    wp(49, "10.0")
-    wp(49, "-5.0")
-
-    wp(0, "LTYPE")
-    wp(2, "DASHED")
-    wp(70, 0)
-    wp(3, "Dashed __ __ __ __ __")
-    wp(72, 65)
-    wp(73, 2)
-    wp(40, "15.0")
-    wp(49, "10.0")
-    wp(49, "-5.0")
+    wp(70, len(STANDARD_LTYPE_DEFS))
+    for lt_name, lt_desc, lt_elems, lt_len in STANDARD_LTYPE_DEFS:
+        wp(0, "LTYPE")
+        wp(2, lt_name)
+        wp(70, 0)
+        wp(3, lt_desc)
+        wp(72, 65)
+        wp(73, len(lt_elems))
+        wp(40, f"{lt_len:.4f}")
+        for el in lt_elems:
+            wp(49, f"{el:.4f}")
     wp(0, "ENDTAB")
 
     wp(0, "TABLE")
@@ -781,20 +936,34 @@ def _write_r12_dxf(
         wp(20, f"{ins_pt[1]:.4f}")
         wp(30, "0.0")
 
-    for layer, aci, p1, p2 in lines_out:
-        _write_line(wp, layer, aci, p1, p2)
+    for l_item in lines_out:
+        layer, aci, p1, p2 = l_item
+        lt, sc, lw = get_entity_style(l_item)
+        _write_line(wp, layer, aci, p1, p2, ltype=lt, ltscale=sc, lineweight=lw)
 
-    for layer, aci, cx, cy, r in circles_out:
-        _write_circle(wp, layer, aci, cx, cy, r)
+    for c_item in circles_out:
+        layer, aci, cx, cy, r = c_item
+        lt, sc, lw = get_entity_style(c_item)
+        _write_circle(wp, layer, aci, cx, cy, r, ltype=lt, ltscale=sc, lineweight=lw)
 
-    for layer, aci, cx, cy, r, a0, a1 in arcs_out:
-        _write_arc(wp, layer, aci, cx, cy, r, a0, a1)
+    for a_item in arcs_out:
+        layer, aci, cx, cy, r, a0, a1 = a_item
+        lt, sc, lw = get_entity_style(a_item)
+        _write_arc(wp, layer, aci, cx, cy, r, a0, a1, ltype=lt, ltscale=sc, lineweight=lw)
 
-    for layer, aci, pts, is_closed in polylines_out:
-        write_polyline_entity(wp, layer, aci, pts, is_closed, use_lw=False)
+    for p_item in polylines_out:
+        layer, aci, pts, is_closed = p_item
+        lt, sc, lw = get_entity_style(p_item)
+        write_polyline_entity(wp, layer, aci, pts, is_closed, use_lw=False, ltype=lt, ltscale=sc, lineweight=lw)
 
     for layer, aci, pts in solids_out:
         _write_solid(wp, layer, aci, pts)
+
+    for h in (hatches_out or ()):
+        h_lay = h.get("layer", "0")
+        h_aci = h.get("aci", 7)
+        for pts, _ in _normalize_hatch_loops(h.get("loops")):
+            write_polyline_entity(wp, h_lay, h_aci, pts, True, use_lw=False)
 
     for layer, aci, txt, x_mm, y_mm, h_mm, angle in texts_out:
         _write_text(wp, layer, aci, txt, x_mm, y_mm, h_mm, angle)
@@ -809,7 +978,8 @@ def _write_r12_dxf(
 def _write_modern_dxf(
     out_dxf_path, safe_layers, lines_out, circles_out, arcs_out, polylines_out,
     solids_out, texts_out, dim_blocks, unique_sym_defs, sym_inserts,
-    extents, dim_txt_h, dim_arrow_sz, dxf_version="AC1032", use_lwpolyline=True
+    extents, dim_txt_h, dim_arrow_sz, dxf_version="AC1032", use_lwpolyline=True,
+    hatches_out=None, ltscale=1.0
 ):
     """写入严格符合 AutoCAD 2018 (AC1032, UTF-8) 或 R2000 (AC1015, GBK) 规范的现代 DXF 文件。
 
@@ -897,19 +1067,17 @@ def _write_modern_dxf(
     wp(0, "ENDTAB")
 
     # LTYPE
+    modern_ltypes = (
+        ("ByBlock", "", (), 0.0),
+        ("ByLayer", "", (), 0.0),
+    ) + STANDARD_LTYPE_DEFS
     wp(0, "TABLE")
     wp(2, "LTYPE")
     wp(5, h_ltype_tbl)
     wp(330, "0")
     wp(100, "AcDbSymbolTable")
-    wp(70, 5)
-    for lt_name, lt_desc, lt_elems, lt_len in (
-        ("ByBlock", "", (), 0.0),
-        ("ByLayer", "", (), 0.0),
-        ("CONTINUOUS", "Solid line", (), 0.0),
-        ("CENTER", "Center ____ _ ____ _ ____ _ ____", (30.0, -5.0, 10.0, -5.0), 50.0),
-        ("DASHED", "Dashed __ __ __ __ __", (10.0, -5.0), 15.0),
-    ):
+    wp(70, len(modern_ltypes))
+    for lt_name, lt_desc, lt_elems, lt_len in modern_ltypes:
         wp(0, "LTYPE")
         wp(5, next_handle())
         wp(330, h_ltype_tbl)
@@ -1152,23 +1320,44 @@ def _write_modern_dxf(
         wp(20, f"{ins_pt[1]:.4f}")
         wp(30, "0.0")
 
-    for layer, aci, p1, p2 in lines_out:
-        _write_line(wp, layer, aci, p1, p2, handle_gen=next_handle, owner_handle=h_ms_blkrec)
+    for l_item in lines_out:
+        layer, aci, p1, p2 = l_item
+        lt, sc, lw = get_entity_style(l_item)
+        _write_line(
+            wp, layer, aci, p1, p2, handle_gen=next_handle, owner_handle=h_ms_blkrec,
+            ltype=lt, ltscale=sc, lineweight=lw,
+        )
 
-    for layer, aci, cx, cy, r in circles_out:
-        _write_circle(wp, layer, aci, cx, cy, r, handle_gen=next_handle, owner_handle=h_ms_blkrec)
+    for c_item in circles_out:
+        layer, aci, cx, cy, r = c_item
+        lt, sc, lw = get_entity_style(c_item)
+        _write_circle(
+            wp, layer, aci, cx, cy, r, handle_gen=next_handle, owner_handle=h_ms_blkrec,
+            ltype=lt, ltscale=sc, lineweight=lw,
+        )
 
-    for layer, aci, cx, cy, r, a0, a1 in arcs_out:
-        _write_arc(wp, layer, aci, cx, cy, r, a0, a1, handle_gen=next_handle, owner_handle=h_ms_blkrec)
+    for a_item in arcs_out:
+        layer, aci, cx, cy, r, a0, a1 = a_item
+        lt, sc, lw = get_entity_style(a_item)
+        _write_arc(
+            wp, layer, aci, cx, cy, r, a0, a1, handle_gen=next_handle, owner_handle=h_ms_blkrec,
+            ltype=lt, ltscale=sc, lineweight=lw,
+        )
 
-    for layer, aci, pts, is_closed in polylines_out:
+    for p_item in polylines_out:
+        layer, aci, pts, is_closed = p_item
+        lt, sc, lw = get_entity_style(p_item)
         write_polyline_entity(
             wp, layer, aci, pts, is_closed,
-            use_lw=use_lwpolyline, handle_gen=next_handle, owner_handle=h_ms_blkrec
+            use_lw=use_lwpolyline, handle_gen=next_handle, owner_handle=h_ms_blkrec,
+            ltype=lt, ltscale=sc, lineweight=lw,
         )
 
     for layer, aci, pts in solids_out:
         _write_solid(wp, layer, aci, pts, handle_gen=next_handle, owner_handle=h_ms_blkrec)
+
+    for h in (hatches_out or ()):
+        _write_hatch(wp, h, handle_gen=next_handle, owner_handle=h_ms_blkrec)
 
     for layer, aci, txt, x_mm, y_mm, h_mm, angle in texts_out:
         _write_text(wp, layer, aci, txt, x_mm, y_mm, h_mm, angle, handle_gen=next_handle, owner_handle=h_ms_blkrec)
@@ -1236,6 +1425,8 @@ def _write_modern_dxf(
         wh(70, 4)
         wh(9, "$MEASUREMENT")
         wh(70, 1)
+        wh(9, "$LTSCALE")
+        wh(40, f"{max(float(ltscale or 1.0), 1e-3):.4f}")
         wh(9, "$TEXTSTYLE")
         wh(7, "STANDARD")
         wh(9, "$DIMSTYLE")
@@ -1286,11 +1477,12 @@ def _write_r2000_dxf(
 def write_standard_dxf(
     out_dxf_path, all_layers, lines_out, circles_out, arcs_out, polylines_out,
     solids_out, texts_out, dimensions_out=None, sym_blocks_out=None,
-    use_lwpolyline=None, dxf_version=None
+    use_lwpolyline=None, dxf_version=None, hatches_out=None, ltscale=None
 ):
     """写出标准 DXF 文件。默认输出 AutoCAD 2018 (AC1032, UTF-8)；兼容旧版 use_lwpolyline 参数。"""
     dimensions_out = dimensions_out or []
     sym_blocks_out = sym_blocks_out or []
+    hatches_out = hatches_out or []
 
     resolved_ver, resolved_lw = resolve_dxf_version(
         dxf_version=dxf_version, use_lwpolyline=use_lwpolyline
@@ -1301,23 +1493,25 @@ def write_standard_dxf(
 
     safe_layers = _collect_all_sanitized_layers(
         all_layers, lines_out, circles_out, arcs_out, polylines_out,
-        solids_out, texts_out, dimensions_out, sym_blocks_out
+        solids_out, texts_out, dimensions_out, sym_blocks_out, hatches_out=hatches_out
     )
     dim_blocks = _prepare_dimension_blocks(dimensions_out)
     unique_sym_defs, sym_inserts = _prepare_sym_blocks(sym_blocks_out)
-    extents = _compute_extents(lines_out, circles_out, arcs_out, polylines_out, texts_out)
+    extents = _compute_extents(lines_out, circles_out, arcs_out, polylines_out, texts_out, hatches_out=hatches_out)
+    eff_ltscale = float(ltscale) if (ltscale is not None and math.isfinite(float(ltscale)) and float(ltscale) > 0) else 1.0
 
     if resolved_ver == "AC1009":
         _write_r12_dxf(
             out_dxf_path, safe_layers, lines_out, circles_out, arcs_out, polylines_out,
             solids_out, texts_out, dim_blocks, unique_sym_defs, sym_inserts,
-            extents, dim_txt_h, dim_arrow_sz
+            extents, dim_txt_h, dim_arrow_sz, hatches_out=hatches_out, ltscale=eff_ltscale
         )
     else:
         _write_modern_dxf(
             out_dxf_path, safe_layers, lines_out, circles_out, arcs_out, polylines_out,
             solids_out, texts_out, dim_blocks, unique_sym_defs, sym_inserts,
             extents, dim_txt_h, dim_arrow_sz,
-            dxf_version=resolved_ver, use_lwpolyline=resolved_lw
+            dxf_version=resolved_ver, use_lwpolyline=resolved_lw,
+            hatches_out=hatches_out, ltscale=eff_ltscale
         )
     return resolved_ver

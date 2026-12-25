@@ -184,6 +184,115 @@ def apply_mat(x, y, m):
     return (a * x + c * y + e, b * x + d * y + f)
 
 
+# AutoCAD 标准线宽枚举值（单位：0.01mm，用于 DXF 组码 370）
+ACAD_LINEWEIGHTS = (
+    0, 5, 9, 13, 15, 18, 20, 25, 30, 35, 40, 50,
+    53, 60, 70, 80, 90, 100, 106, 120, 140, 158, 200, 211,
+)
+
+# 标准线型定义表：(名称, 描述, dash元素元组, 总周期mm)
+STANDARD_LTYPE_DEFS = (
+    ("CONTINUOUS", "Solid line", (), 0.0),
+    ("CENTER", "Center ____ _ ____ _ ____ _ ____", (30.0, -5.0, 10.0, -5.0), 50.0),
+    ("DASHED", "Dashed __ __ __ __ __", (10.0, -5.0), 15.0),
+    ("HIDDEN", "Hidden _ _ _ _ _ _ _", (5.0, -2.5), 7.5),
+    ("DASHDOT", "Dash dot __ . __ . __ . __", (12.0, -4.0, 0.0, -4.0), 20.0),
+    ("PHANTOM", "Phantom ______  __  __  ______", (25.0, -5.0, 5.0, -5.0, 5.0, -5.0), 50.0),
+)
+LTYPE_PATTERN_LENGTHS = {name: total_len for name, _, _, total_len in STANDARD_LTYPE_DEFS}
+SUPPORTED_LTYPE_NAMES = frozenset(LTYPE_PATTERN_LENGTHS.keys())
+PT_TO_MM = 25.4 / 72.0
+
+
+class StyledTuple(tuple):
+    """与普通 4/5/7 元组完全兼容的图元容器，附加实体级 ltype / ltscale / lineweight 透传属性。"""
+
+    def __new__(cls, items, ltype=None, ltscale=None, lineweight=None):
+        obj = super().__new__(cls, items)
+        obj.ltype = ltype
+        obj.ltscale = ltscale
+        obj.lineweight = lineweight
+        return obj
+
+
+def get_entity_style(item):
+    """读取图元对象附带的 (ltype, ltscale, lineweight)；普通元组返回 (None, None, None)。"""
+    if isinstance(item, StyledTuple):
+        return item.ltype, item.ltscale, item.lineweight
+    return None, None, None
+
+
+def with_style(items, src=None, ltype=None, ltscale=None, lineweight=None):
+    """构造带实体样式属性的 StyledTuple；若显式属性为空则从 src 继承。"""
+    s_lt, s_sc, s_lw = get_entity_style(src) if src is not None else (None, None, None)
+    eff_lt = ltype if ltype is not None else s_lt
+    eff_sc = ltscale if ltscale is not None else s_sc
+    eff_lw = lineweight if lineweight is not None else s_lw
+    if eff_lt is None and eff_sc is None and eff_lw is None:
+        return tuple(items)
+    return StyledTuple(items, ltype=eff_lt, ltscale=eff_sc, lineweight=eff_lw)
+
+
+def snap_lineweight_pt_to_acad(lw_pt):
+    """将 PDF 纸面线宽（pt）换算为纸面毫米并吸附到最接近的 AutoCAD 标准线宽枚举（0..211）。"""
+    if lw_pt is None:
+        return None
+    try:
+        val = float(lw_pt)
+    except (TypeError, ValueError):
+        return None
+    if val < 0.0:
+        return None
+    hundredths_mm = val * PT_TO_MM * 100.0
+    if hundredths_mm <= 0.0:
+        return 0
+    return min(ACAD_LINEWEIGHTS, key=lambda enum_v: abs(enum_v - hundredths_mm))
+
+
+def classify_pdf_dash_pattern(nums, ctm_scale=1.0):
+    """根据 PDF `[...] phase d` 虚线数组与当前 CTM 缩放因子推断标准 DXF 线型名与纸面周期（pt）。"""
+    clean = [abs(float(x)) for x in (nums or []) if abs(float(x)) >= 0.0]
+    if not clean or sum(clean) <= 1e-3:
+        return "CONTINUOUS", 0.0
+    if len(clean) == 1:
+        clean = [clean[0], clean[0]]
+    elif len(clean) % 2 == 1:
+        clean = clean + clean
+    sc = abs(float(ctm_scale)) if ctm_scale and abs(float(ctm_scale)) > 1e-6 else 1.0
+    period_pt = sum(clean) * sc
+    if len(clean) >= 6:
+        return "PHANTOM", period_pt
+    if len(clean) >= 4:
+        d_long = max(clean[0], clean[2])
+        d_short = min(clean[0], clean[2])
+        if d_short * sc <= 1.2 or d_short <= 0.15 * max(d_long, 1e-6):
+            return "DASHDOT", period_pt
+        return "CENTER", period_pt
+    # len == 2: [dash, gap]
+    if clean[0] * sc <= 3.5:
+        return "HIDDEN", period_pt
+    return "DASHED", period_pt
+
+
+def gray_to_rgb(g):
+    """PDF 灰度算子 G/g（0..1）转换为归一化 RGB 三元组。"""
+    v = max(0.0, min(1.0, float(g)))
+    return (v, v, v)
+
+
+def cmyk_to_rgb(c, m, y, k):
+    """PDF CMYK 算子 K/k（0..1）转换为归一化 RGB 三元组。"""
+    cf = max(0.0, min(1.0, float(c)))
+    mf = max(0.0, min(1.0, float(m)))
+    yf = max(0.0, min(1.0, float(y)))
+    kf = max(0.0, min(1.0, float(k)))
+    return (
+        (1.0 - cf) * (1.0 - kf),
+        (1.0 - mf) * (1.0 - kf),
+        (1.0 - yf) * (1.0 - kf),
+    )
+
+
 def rgb_to_aci(rgb):
     if not rgb or len(rgb) < 3:
         return 7

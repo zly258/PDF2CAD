@@ -16,7 +16,7 @@ from collections import defaultdict
 
 import numpy as np
 
-from .encoding import is_pure_dim_or_text_layer
+from .encoding import get_entity_style, is_pure_dim_or_text_layer, with_style
 from .geometry import (
     SpatialGrid2D,
     fit_circle_or_arc,
@@ -33,7 +33,9 @@ def merge_collinear_lines(lines_list, angle_tol_sin=0.012, perp_tol=0.08, gap_to
     基于区间聚类将算法复杂度从 O(N^2) 降至 O(N log N)。
     """
     by_group = defaultdict(list)
-    for layer, aci, p1, p2 in lines_list:
+    for item in lines_list:
+        layer, aci, p1, p2 = item
+        ltype, ltscale, lineweight = get_entity_style(item)
         dx, dy = p2[0] - p1[0], p2[1] - p1[1]
         length = math.hypot(dx, dy)
         if length < 1e-4:
@@ -41,20 +43,20 @@ def merge_collinear_lines(lines_list, angle_tol_sin=0.012, perp_tol=0.08, gap_to
         ang = math.atan2(dy, dx) % math.pi
         if ang > math.pi * 0.995:
             ang = 0.0
-        by_group[(layer, aci)].append((ang, p1, p2))
+        by_group[(layer, aci, ltype, lineweight)].append((ang, p1, p2, ltscale))
 
     out_lines = []
-    for (layer, aci), items in by_group.items():
+    for (layer, aci, ltype, lineweight), items in by_group.items():
         if len(items) <= 1:
-            for _, p1, p2 in items:
-                out_lines.append((layer, aci, p1, p2))
+            for _, p1, p2, ltscale in items:
+                out_lines.append(with_style((layer, aci, p1, p2), ltype=ltype, ltscale=ltscale, lineweight=lineweight))
             continue
 
         # 按量化角度桶分桶，避免跨方向 O(N^2) 全量扫描
         ang_step = max(angle_tol_sin * 2.0, 0.02)
         n_ang_bins = max(1, int(math.ceil(math.pi / ang_step)))
         ang_buckets = defaultdict(list)
-        for idx_it, (ang_it, _, _) in enumerate(items):
+        for idx_it, (ang_it, _, _, _) in enumerate(items):
             b_idx = int(ang_it / ang_step) % n_ang_bins
             ang_buckets[b_idx].append(idx_it)
 
@@ -62,7 +64,7 @@ def merge_collinear_lines(lines_list, angle_tol_sin=0.012, perp_tol=0.08, gap_to
         for i in range(len(items)):
             if used[i]:
                 continue
-            ang_i, p1_i, p2_i = items[i]
+            ang_i, p1_i, p2_i, sc_i = items[i]
             used[i] = True
             ux, uy = math.cos(ang_i), math.sin(ang_i)
             nx, ny = -uy, ux
@@ -70,7 +72,7 @@ def merge_collinear_lines(lines_list, angle_tol_sin=0.012, perp_tol=0.08, gap_to
             base_n = 0.5 * ((p1_i[0] * nx + p1_i[1] * ny) + (p2_i[0] * nx + p2_i[1] * ny))
             u1 = p1_i[0] * ux + p1_i[1] * uy
             u2 = p2_i[0] * ux + p2_i[1] * uy
-            collinear_intervals = [(min(u1, u2), max(u1, u2), p1_i if u1 <= u2 else p2_i, p2_i if u1 <= u2 else p1_i)]
+            collinear_intervals = [(min(u1, u2), max(u1, u2), p1_i if u1 <= u2 else p2_i, p2_i if u1 <= u2 else p1_i, sc_i)]
 
             b_center = int(ang_i / ang_step) % n_ang_bins
             cand_bins = {(b_center - 1) % n_ang_bins, b_center, (b_center + 1) % n_ang_bins}
@@ -78,7 +80,7 @@ def merge_collinear_lines(lines_list, angle_tol_sin=0.012, perp_tol=0.08, gap_to
                 for j in ang_buckets.get(b_id, ()):
                     if j <= i or used[j]:
                         continue
-                    ang_j, q1, q2 = items[j]
+                    ang_j, q1, q2, sc_j = items[j]
                     if abs(math.sin(ang_i - ang_j)) > angle_tol_sin:
                         continue
                     n_q1 = q1[0] * nx + q1[1] * ny
@@ -88,21 +90,23 @@ def merge_collinear_lines(lines_list, angle_tol_sin=0.012, perp_tol=0.08, gap_to
                     uq1 = q1[0] * ux + q1[1] * uy
                     uq2 = q2[0] * ux + q2[1] * uy
                     collinear_intervals.append(
-                        (min(uq1, uq2), max(uq1, uq2), q1 if uq1 <= uq2 else q2, q2 if uq1 <= uq2 else q1)
+                        (min(uq1, uq2), max(uq1, uq2), q1 if uq1 <= uq2 else q2, q2 if uq1 <= uq2 else q1, sc_j)
                     )
                     used[j] = True
 
             collinear_intervals.sort(key=lambda x: x[0])
-            _, curr_max, curr_p0, curr_p1 = collinear_intervals[0]
-            for next_min, next_max, next_p0, next_p1 in collinear_intervals[1:]:
+            _, curr_max, curr_p0, curr_p1, curr_sc = collinear_intervals[0]
+            for next_min, next_max, next_p0, next_p1, next_sc in collinear_intervals[1:]:
                 if next_min <= curr_max + gap_tol:
                     if next_max > curr_max:
                         curr_max = next_max
                         curr_p1 = next_p1
+                    if curr_sc is None and next_sc is not None:
+                        curr_sc = next_sc
                 else:
-                    out_lines.append((layer, aci, curr_p0, curr_p1))
-                    curr_max, curr_p0, curr_p1 = next_max, next_p0, next_p1
-            out_lines.append((layer, aci, curr_p0, curr_p1))
+                    out_lines.append(with_style((layer, aci, curr_p0, curr_p1), ltype=ltype, ltscale=curr_sc, lineweight=lineweight))
+                    curr_max, curr_p0, curr_p1, curr_sc = next_max, next_p0, next_p1, next_sc
+            out_lines.append(with_style((layer, aci, curr_p0, curr_p1), ltype=ltype, ltscale=curr_sc, lineweight=lineweight))
 
     return out_lines
 
@@ -114,7 +118,8 @@ def regularize_orthogonal_lines(lines_list, max_dev_mm=0.035, max_slope=0.002):
     自动对齐为严格 0° / 90° 正交线段，同时滤除零长度退化碎线。
     """
     out = []
-    for lay, aci, p1, p2 in lines_list:
+    for item in lines_list:
+        lay, aci, p1, p2 = item
         dx = p2[0] - p1[0]
         dy = p2[1] - p1[1]
         length = math.hypot(dx, dy)
@@ -128,7 +133,7 @@ def regularize_orthogonal_lines(lines_list, max_dev_mm=0.035, max_slope=0.002):
         elif 0.0 < abs(dx) <= eff_dev and abs(dx) / length <= eff_slope:
             xm = round(0.5 * (p1[0] + p2[0]), 4)
             p1, p2 = (xm, p1[1]), (xm, p2[1])
-        out.append((lay, aci, p1, p2))
+        out.append(with_style((lay, aci, p1, p2), src=item))
     return out
 
 
@@ -136,14 +141,16 @@ def chain_annotation_polylines(lines_list, tol=0.05):
     """仅对标注图层（DIM / DIM-IN / 螺栓_载荷）上的引线折线段进行端点连接以还原引线。"""
     by_group = defaultdict(list)
     out_lines = []
-    for layer, aci, p1, p2 in lines_list:
+    for item in lines_list:
+        layer, aci, p1, p2 = item
         if is_pure_dim_or_text_layer(layer):
-            by_group[(layer, aci)].append([p1, p2])
+            ltype, ltscale, lineweight = get_entity_style(item)
+            by_group[(layer, aci, ltype, ltscale, lineweight)].append([p1, p2])
         else:
-            out_lines.append((layer, aci, p1, p2))
+            out_lines.append(item)
 
     out_polys = []
-    for (layer, aci), segs in by_group.items():
+    for (layer, aci, ltype, ltscale, lineweight), segs in by_group.items():
         used = [False] * len(segs)
         for i in range(len(segs)):
             if used[i]:
@@ -175,12 +182,12 @@ def chain_annotation_polylines(lines_list, tol=0.05):
                         changed = True
             chain = simplify_collinear_pts(chain, tol=tol * 0.5)
             if len(chain) == 2:
-                out_lines.append((layer, aci, chain[0], chain[1]))
+                out_lines.append(with_style((layer, aci, chain[0], chain[1]), ltype=ltype, ltscale=ltscale, lineweight=lineweight))
             elif len(chain) > 2:
                 is_closed = math.hypot(chain[0][0] - chain[-1][0], chain[0][1] - chain[-1][1]) < tol
                 if is_closed:
                     chain = chain[:-1]
-                out_polys.append((layer, aci, chain, is_closed))
+                out_polys.append(with_style((layer, aci, chain, is_closed), ltype=ltype, ltscale=ltscale, lineweight=lineweight))
     return out_lines, out_polys
 
 
@@ -265,18 +272,20 @@ def stitch_open_contour_polylines(polylines_list, tol=0.06):
     """
     by_group = defaultdict(list)
     closed_out = []
-    for lay, aci, pts, is_cl in polylines_list:
+    for item in polylines_list:
+        lay, aci, pts, is_cl = item
         if is_cl or len(pts) < 2:
-            closed_out.append((lay, aci, pts, is_cl))
+            closed_out.append(item)
         else:
-            by_group[(lay, aci)].append(list(pts))
+            ltype, ltscale, lineweight = get_entity_style(item)
+            by_group[(lay, aci, ltype, ltscale, lineweight)].append(list(pts))
 
     stitched_out = list(closed_out)
     cell_sz = max(tol * 2.0, 1e-3)
     inv_cell = 1.0 / cell_sz
     tol_sq = tol * tol
 
-    for (lay, aci), chains in by_group.items():
+    for (lay, aci, ltype, ltscale, lineweight), chains in by_group.items():
         n_chains = len(chains)
         used = [False] * n_chains
         # 端点空间哈希索引：将原 O(N^2) 全表扫描降至 O(N)，保持完全一致的缝合语义
@@ -351,31 +360,31 @@ def stitch_open_contour_polylines(polylines_list, tol=0.06):
             is_cl = len(curr) >= 4 and math.hypot(curr[0][0] - curr[-1][0], curr[0][1] - curr[-1][1]) <= tol
             if is_cl:
                 curr = curr[:-1]
-                stitched_out.append((lay, aci, curr, True))
+                stitched_out.append(with_style((lay, aci, curr, True), ltype=ltype, ltscale=ltscale, lineweight=lineweight))
             else:
                 # 检查开放折线首部或尾部是否包含首尾闭合的子环（如倒角矩形外框与相邻槽口共用顶点被串联为 1 条开放折线）
                 split_done = False
                 if len(curr) >= 6:
                     for k_sub in range(3, len(curr) - 1):
                         if math.hypot(curr[0][0] - curr[k_sub][0], curr[0][1] - curr[k_sub][1]) <= tol:
-                            stitched_out.append((lay, aci, curr[:k_sub], True))
+                            stitched_out.append(with_style((lay, aci, curr[:k_sub], True), ltype=ltype, ltscale=ltscale, lineweight=lineweight))
                             rem_tail = curr[k_sub:]
                             if len(rem_tail) >= 2:
                                 is_rem_cl = len(rem_tail) >= 4 and math.hypot(rem_tail[0][0] - rem_tail[-1][0], rem_tail[0][1] - rem_tail[-1][1]) <= tol
-                                stitched_out.append((lay, aci, rem_tail[:-1] if is_rem_cl else rem_tail, is_rem_cl))
+                                stitched_out.append(with_style((lay, aci, rem_tail[:-1] if is_rem_cl else rem_tail, is_rem_cl), ltype=ltype, ltscale=ltscale, lineweight=lineweight))
                             split_done = True
                             break
                     if not split_done:
                         for k_sub in range(1, len(curr) - 3):
                             if math.hypot(curr[-1][0] - curr[k_sub][0], curr[-1][1] - curr[k_sub][1]) <= tol:
-                                stitched_out.append((lay, aci, curr[k_sub:-1], True))
+                                stitched_out.append(with_style((lay, aci, curr[k_sub:-1], True), ltype=ltype, ltscale=ltscale, lineweight=lineweight))
                                 rem_head = curr[:k_sub + 1]
                                 if len(rem_head) >= 2:
-                                    stitched_out.append((lay, aci, rem_head, False))
+                                    stitched_out.append(with_style((lay, aci, rem_head, False), ltype=ltype, ltscale=ltscale, lineweight=lineweight))
                                 split_done = True
                                 break
                 if not split_done:
-                    stitched_out.append((lay, aci, curr, False))
+                    stitched_out.append(with_style((lay, aci, curr, False), ltype=ltype, ltscale=ltscale, lineweight=lineweight))
     return stitched_out
 
 
@@ -388,16 +397,18 @@ def deduplicate_and_merge_circles_arcs(circles_list, arcs_list, pos_tol=0.25, r_
        若合并后总角度跨度 >= 345° 则自动升级为原生 CIRCLE。
     """
     unique_circles = []
-    for lay, aci, cx, cy, r in circles_list:
+    for c_item in circles_list:
+        lay, aci, cx, cy, r = c_item
         if not any(
             lay == olay and math.hypot(cx - ocx, cy - ocy) <= pos_tol and abs(r - orad) <= max(r_tol, 0.02 * r)
             for olay, _, ocx, ocy, orad in unique_circles
         ):
-            unique_circles.append((lay, aci, cx, cy, r))
+            unique_circles.append(c_item)
 
     # 过滤掉已被同图层 CIRCLE 完全覆盖的冗余 ARC，并对剩余 ARC 按 (layer, cx, cy, r) 聚类合并角度区间
     arc_groups = []
-    for lay, aci, cx, cy, r, a0, a1 in arcs_list:
+    for a_item in arcs_list:
+        lay, aci, cx, cy, r, a0, a1 = a_item
         lu_a = str(lay).upper()
         is_cd_a = ("DASH" in lu_a) or ("CENTER" in lu_a) or ("HIDE" in lu_a) or ("虚线" in lu_a) or ("中心" in lu_a)
         p_tol_a = max(pos_tol * 2.2, 0.55) if is_cd_a else pos_tol
@@ -412,20 +423,21 @@ def deduplicate_and_merge_circles_arcs(circles_list, arcs_list, pos_tol=0.25, r_
                 matched_g = g
                 break
         if matched_g is None:
-            arc_groups.append({'lay': lay, 'aci': aci, 'cx': cx, 'cy': cy, 'r': r, 'intervals': [(a0 % 360.0, a1 % 360.0)]})
+            arc_groups.append({'lay': lay, 'aci': aci, 'cx': cx, 'cy': cy, 'r': r, 'src': a_item, 'intervals': [(a0 % 360.0, a1 % 360.0)]})
         else:
             matched_g['intervals'].append((a0 % 360.0, a1 % 360.0))
 
     merged_arcs = []
     for g in arc_groups:
         lay, aci, cx, cy, r = g['lay'], g['aci'], g['cx'], g['cy'], g['r']
+        a_src = g['src']
         ivs = g['intervals']
         if len(ivs) == 1:
             a0, a1 = ivs[0]
             if (a1 - a0) % 360.0 >= 348.0:
-                unique_circles.append((lay, aci, cx, cy, r))
+                unique_circles.append(with_style((lay, aci, cx, cy, r), src=a_src))
             else:
-                merged_arcs.append((lay, aci, cx, cy, r, a0, a1))
+                merged_arcs.append(with_style((lay, aci, cx, cy, r, a0, a1), src=a_src))
             continue
 
         # 使用 0.5° 角度栅格合并同圆上的多段圆弧区间（支持跨 0°/360° 边界）
@@ -451,7 +463,7 @@ def deduplicate_and_merge_circles_arcs(circles_list, arcs_list, pos_tol=0.25, r_
 
         total_deg = float(np.sum(covered)) * 0.5
         if total_deg >= 345.0:
-            unique_circles.append((lay, aci, cx, cy, r))
+            unique_circles.append(with_style((lay, aci, cx, cy, r), src=a_src))
         else:
             # 寻找最长连续未覆盖缺口作为起点，提取连续覆盖弧段
             runs = []
@@ -471,7 +483,7 @@ def deduplicate_and_merge_circles_arcs(circles_list, arcs_list, pos_tol=0.25, r_
                 runs.append((start_b * 0.5, ((start_scan + n_bins) % n_bins) * 0.5))
             for ra0, ra1 in runs:
                 if (ra1 - ra0) % 360.0 >= 2.0:
-                    merged_arcs.append((lay, aci, cx, cy, r, ra0 % 360.0, ra1 % 360.0))
+                    merged_arcs.append(with_style((lay, aci, cx, cy, r, ra0 % 360.0, ra1 % 360.0), src=a_src))
 
     return unique_circles, merged_arcs
 
@@ -510,7 +522,8 @@ def reconstruct_dashed_and_center_entities(lines_out, circles_out, arcs_out, pol
 
     polylines_out = stitch_open_contour_polylines(polylines_out, tol=max(0.01 * alen_mm, 0.06))
 
-    for layer, aci, pts, is_closed in polylines_out:
+    for p_item in polylines_out:
+        layer, aci, pts, is_closed = p_item
         if not is_closed and len(pts) >= 3:
             if len(pts) <= 6:
                 pts = simplify_collinear_pts(pts, tol=max(0.015 * alen_mm, 0.04))
@@ -591,7 +604,7 @@ def reconstruct_dashed_and_center_entities(lines_out, circles_out, arcs_out, pol
                 dedup_pts.pop()
             pts = dedup_pts
         if len(pts) >= 2:
-            clean_polys.append((layer, aci, pts, is_closed))
+            clean_polys.append(with_style((layer, aci, pts, is_closed), src=p_item))
 
     # 合并同心同半径（或点云共圆）的 DASHED / CENTER 圆弧段为完整 CIRCLE
     final_arcs = []
@@ -1137,7 +1150,7 @@ def reconstruct_dashed_and_center_entities(lines_out, circles_out, arcs_out, pol
             if not is_cl and 2 <= len(pts) <= 5 and "HATCH" not in str(p_lay).upper() and "DASH" not in str(p_lay).upper():
                 if all(check_closed_covered(pts[k_e], pts[k_e + 1], p_idx, cov_tol_mm)[0] for k_e in range(len(pts) - 1)):
                     continue
-            dedup_clean_polys.append((p_lay, p_aci, pts, is_cl))
+            dedup_clean_polys.append(clean_polys[p_idx])
         clean_polys = dedup_clean_polys
 
     circles_out, final_arcs = deduplicate_and_merge_circles_arcs(
@@ -1147,7 +1160,8 @@ def reconstruct_dashed_and_center_entities(lines_out, circles_out, arcs_out, pol
     # 过滤掉已拟合成整圆 CIRCLE 或圆弧 ARC 后仍残留在同图层上的冗余短弦 LINE（如滚轮支架 R33.41 虚线圆上的 27 条残留斜弦与设备埋件中心圆弧上的残留短弦）
     if (circles_out or final_arcs) and merged_cd_lines:
         filtered_cd_lines = []
-        for l_lay, l_aci, lp0, lp1 in merged_cd_lines:
+        for cd_item in merged_cd_lines:
+            l_lay, l_aci, lp0, lp1 = cd_item
             llen_q = math.hypot(lp1[0] - lp0[0], lp1[1] - lp0[1])
             lmid_q = (0.5 * (lp0[0] + lp1[0]), 0.5 * (lp0[1] + lp1[1]))
             on_curve = False
@@ -1177,7 +1191,7 @@ def reconstruct_dashed_and_center_entities(lines_out, circles_out, arcs_out, pol
                                 on_curve = True
                                 break
             if not on_curve:
-                filtered_cd_lines.append((l_lay, l_aci, lp0, lp1))
+                filtered_cd_lines.append(cd_item)
         merged_cd_lines = filtered_cd_lines
 
     return regularize_orthogonal_lines(merged_solid_lines + merged_cd_lines), circles_out, final_arcs, clean_polys

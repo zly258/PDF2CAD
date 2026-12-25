@@ -10,7 +10,7 @@ except ImportError:
     ezdxf = None
 
 from pdf2cad.core.dxf_writer import resolve_dxf_version, write_standard_dxf
-from pdf2cad.core.encoding import format_cad_text, sanitize_block_name, sanitize_layer_name
+from pdf2cad.core.encoding import format_cad_text, sanitize_block_name, sanitize_layer_name, with_style
 
 
 def _sample_scene(include_all_dim_kinds=False):
@@ -371,6 +371,159 @@ class TestDXFValidity(unittest.TestCase):
         self.assertEqual(format_cad_text("制制图图"), "制图")
         self.assertEqual(format_cad_text("DDAATTEE"), "DATE")
 
+
+    def test_hatch_and_style_dxf_validity_ac1032_and_ac1015(self):
+        """严格校验 AcDbHatch 组码顺序/环闭合与方向、扩展 LTYPE 表、$LTSCALE 及实体 6/48/370 属性。"""
+        all_layers = ["0", "轮廓", "标注", "填充"]
+        lines_out = [
+            with_style(("轮廓", 1, (0.0, 0.0), (100.0, 0.0)), ltype="DASHED", ltscale=1.5, lineweight=35),
+            with_style(("轮廓", 3, (0.0, 20.0), (100.0, 20.0)), ltype="CENTER", ltscale=2.0, lineweight=18),
+            with_style(("轮廓", 5, (0.0, 40.0), (100.0, 40.0)), ltype="HIDDEN", ltscale=1.0, lineweight=25),
+            with_style(("轮廓", 4, (0.0, 60.0), (100.0, 60.0)), ltype="DASHDOT", ltscale=1.25, lineweight=50),
+            with_style(("轮廓", 6, (0.0, 80.0), (100.0, 80.0)), ltype="PHANTOM", ltscale=0.8, lineweight=70),
+        ]
+        circles_out = [
+            with_style(("轮廓", 7, 50.0, 50.0, 12.0), ltype="DASHED", ltscale=1.2, lineweight=30),
+        ]
+        arcs_out = [
+            with_style(("轮廓", 2, 50.0, 50.0, 20.0, 0.0, 90.0), ltype="CENTER", ltscale=1.0, lineweight=18),
+        ]
+        polylines_out = [
+            with_style(("轮廓", 7, [(0.0, 0.0), (30.0, 0.0), (30.0, 15.0), (0.0, 15.0)], True), ltype="HIDDEN", ltscale=1.1, lineweight=25),
+        ]
+        # 故意传入顺时针外环与逆时针内孔，验证写入器自动归一化为外环 CCW (92=3) + 内孔 CW (92=18)
+        hatches_out = [
+            {
+                "layer": "填充",
+                "aci": 8,
+                "loops": [
+                    [(0.0, 0.0), (0.0, 40.0), (40.0, 40.0), (40.0, 0.0)],
+                    [(10.0, 10.0), (30.0, 10.0), (30.0, 30.0), (10.0, 30.0)],
+                ],
+                "lineweight": 25,
+            },
+            {
+                "layer": "轮廓",
+                "aci": 7,
+                "loops": [
+                    [(60.0, 0.0), (80.0, 0.0), (90.0, 10.0), (80.0, 20.0), (60.0, 20.0), (50.0, 10.0)],
+                ],
+            },
+        ]
+
+        for dxf_ver, enc in (("AC1032", "utf-8"), ("AC1015", "gbk")):
+            with tempfile.TemporaryDirectory() as td:
+                out = os.path.join(td, f"hatch_style_{dxf_ver}.dxf")
+                ver = write_standard_dxf(
+                    out, all_layers, lines_out, circles_out, arcs_out, polylines_out,
+                    [], [], [], [],
+                    dxf_version=dxf_ver, hatches_out=hatches_out, ltscale=2.5,
+                )
+                self.assertEqual(ver, dxf_ver)
+                pairs = _parse_dxf_pairs(out, encoding=enc)
+
+                # HEADER $LTSCALE 与扩展 LTYPE 表
+                ltscale_idx = pairs.index((9, "$LTSCALE"))
+                self.assertAlmostEqual(float(pairs[ltscale_idx + 1][1]), 2.5, places=3)
+                for lt_name in ("CONTINUOUS", "CENTER", "DASHED", "HIDDEN", "DASHDOT", "PHANTOM"):
+                    self.assertIn((2, lt_name), pairs, f"{dxf_ver} 缺少 LTYPE 定义: {lt_name}")
+
+                # 实体组码 6 / 48 / 370
+                self.assertIn((6, "DASHED"), pairs)
+                self.assertIn((6, "PHANTOM"), pairs)
+                self.assertIn((370, "35"), pairs)
+                self.assertIn((370, "70"), pairs)
+                self.assertTrue(any(code == 48 and abs(float(val) - 1.5) < 1e-3 for code, val in pairs))
+
+                # 严格校验 HATCH 组码顺序与闭合环字段
+                hatch_starts = [i for i, p in enumerate(pairs) if p == (0, "HATCH")]
+                self.assertEqual(len(hatch_starts), 2)
+                for h_idx, h_start in enumerate(hatch_starts):
+                    # 截取到下一个 0 组码
+                    h_end = h_start + 1
+                    while h_end < len(pairs) and pairs[h_end][0] != 0:
+                        h_end += 1
+                    chunk = pairs[h_start:h_end]
+                    codes = [c for c, _ in chunk]
+                    # 必须按顺序出现：0 -> 5 -> 330 -> 100(AcDbEntity) -> 100(AcDbHatch) -> 2(SOLID) -> 70(1) -> 71(0) -> 91 -> 92 -> 72 -> 73 -> 93 -> 97 -> 75 -> 76 -> 98
+                    pos_ent = chunk.index((100, "AcDbEntity"))
+                    pos_hatch = chunk.index((100, "AcDbHatch"))
+                    pos_solid = chunk.index((2, "SOLID"))
+                    pos_70 = chunk.index((70, "1"))
+                    pos_71 = chunk.index((71, "0"))
+                    pos_91 = codes.index(91)
+                    pos_75 = codes.index(75)
+                    pos_76 = codes.index(76)
+                    pos_98 = codes.index(98)
+                    self.assertLess(pos_ent, pos_hatch)
+                    self.assertLess(pos_hatch, pos_solid)
+                    self.assertLess(pos_solid, pos_70)
+                    self.assertLess(pos_70, pos_71)
+                    self.assertLess(pos_71, pos_91)
+                    self.assertLess(pos_91, pos_75)
+                    self.assertLess(pos_75, pos_76)
+                    self.assertLess(pos_76, pos_98)
+                    n_loops = int(chunk[pos_91][1])
+                    expected_loops = 2 if h_idx == 0 else 1
+                    self.assertEqual(n_loops, expected_loops)
+                    loop_flags = [int(v) for c, v in chunk if c == 92]
+                    if h_idx == 0:
+                        self.assertEqual(loop_flags, [3, 18])
+                    else:
+                        self.assertEqual(loop_flags, [3])
+                    closed_flags = [int(v) for c, v in chunk if c == 73]
+                    self.assertEqual(closed_flags, [1] * expected_loops)
+
+                if ezdxf is not None:
+                    doc = ezdxf.readfile(out)
+                    auditor = doc.audit()
+                    self.assertEqual(len(auditor.errors), 0, f"{dxf_ver} HATCH audit errors: {auditor.errors}")
+                    self.assertEqual(len(auditor.fixes), 0, f"{dxf_ver} HATCH audit fixes: {auditor.fixes}")
+                    self.assertAlmostEqual(doc.header["$LTSCALE"], 2.5, places=3)
+                    hatches = list(doc.modelspace().query("HATCH"))
+                    self.assertEqual(len(hatches), 2)
+                    self.assertEqual(hatches[0].dxf.pattern_name, "SOLID")
+                    self.assertEqual(hatches[0].dxf.solid_fill, 1)
+                    self.assertEqual(len(hatches[0].paths), 2)
+                    self.assertEqual(hatches[0].paths[0].path_type_flags, 3)
+                    self.assertEqual(hatches[0].paths[1].path_type_flags, 18)
+                    self.assertEqual(len(hatches[1].paths), 1)
+                    self.assertEqual(len(hatches[1].paths[0].vertices), 6)
+                    msp_lines = list(doc.modelspace().query("LINE"))
+                    self.assertEqual(msp_lines[0].dxf.linetype, "DASHED")
+                    self.assertAlmostEqual(msp_lines[0].dxf.ltscale, 1.5, places=3)
+                    self.assertEqual(msp_lines[0].dxf.lineweight, 35)
+
+    def test_hatch_and_style_r12_fallback_audit(self):
+        """R12 (AC1009) 不支持 HATCH 与组码 370，应干净降级为闭合 POLYLINE 且 audit 0/0。"""
+        all_layers = ["0", "轮廓", "填充"]
+        lines_out = [
+            with_style(("轮廓", 1, (0.0, 0.0), (100.0, 0.0)), ltype="DASHED", ltscale=1.5, lineweight=35),
+        ]
+        hatches_out = [
+            {
+                "layer": "填充",
+                "aci": 8,
+                "loops": [[(0.0, 0.0), (40.0, 0.0), (40.0, 40.0), (0.0, 40.0), (20.0, 50.0)]],
+            }
+        ]
+        with tempfile.TemporaryDirectory() as td:
+            out = os.path.join(td, "hatch_r12.dxf")
+            ver = write_standard_dxf(
+                out, all_layers, lines_out, [], [], [], [], [], [], [],
+                dxf_version="AC1009", hatches_out=hatches_out, ltscale=2.0,
+            )
+            self.assertEqual(ver, "AC1009")
+            pairs = _parse_dxf_pairs(out, encoding="gbk")
+            self.assertNotIn((0, "HATCH"), pairs)
+            self.assertFalse(any(c == 370 for c, _ in pairs))
+            self.assertIn((0, "POLYLINE"), pairs)
+            self.assertIn((6, "DASHED"), pairs)
+            if ezdxf is not None:
+                doc = ezdxf.readfile(out)
+                auditor = doc.audit()
+                self.assertEqual(len(auditor.errors), 0, f"R12 fallback audit errors: {auditor.errors}")
+                self.assertEqual(len(auditor.fixes), 0, f"R12 fallback audit fixes: {auditor.fixes}")
 
 if __name__ == "__main__":
     unittest.main()

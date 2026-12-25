@@ -19,6 +19,7 @@ from collections import defaultdict
 import numpy as np
 
 from .encoding import (
+    with_style,
     is_annotation_layer,
     is_pure_dim_or_text_layer,
     is_title_or_frame_layer,
@@ -412,7 +413,7 @@ def detect_and_assemble_hatch_regions(lines_out, polylines_out, solids_out, alen
             bx1, by1 = max(p0[0], p1[0]), max(p0[1], p1[1])
             hatch_items.append(('LINE', lay, aci, (p0, p1), (bx0, by0, bx1, by1)))
         else:
-            kept_lines.append((lay, aci, p0, p1))
+            kept_lines.append(l_item)
 
     # 收集所有残余实体填充 SOLID（如混凝土砂浆块、铅堵实体填充块、剖切粗线端块）及其重合外框
     solid_boxes = []
@@ -1665,9 +1666,9 @@ def assemble_annotation_blocks(
             if is_dup_tb:
                 used_poly_ids.add(p_idx)
             else:
-                polylines_out[p_idx] = ('TC_ATTRIB', p_aci, pts, is_cl)
+                polylines_out[p_idx] = with_style(('TC_ATTRIB', p_aci, pts, is_cl), src=polylines_out[p_idx])
         elif len(pts) >= 4:
-            polylines_out[p_idx] = ('DRAW_XI-IN' if '-IN' in p_lay else 'DRAW-XI', p_aci, pts, is_cl)
+            polylines_out[p_idx] = with_style(('DRAW_XI-IN' if '-IN' in p_lay else 'DRAW-XI', p_aci, pts, is_cl), src=polylines_out[p_idx])
 
     if circles_out is not None and used_circle_ids:
         circles_out[:] = [c for i, c in enumerate(circles_out) if i not in used_circle_ids]

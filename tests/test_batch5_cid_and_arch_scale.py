@@ -720,5 +720,314 @@ class TestBatch5CidFallbackAndArchScale(unittest.TestCase):
         self.assertTrue(all(s["closed"] and len(s["pts"]) >= 4 for s in strokes))
 
 
+
+
+    def test_cid_glyf_scale_ctm_rotation_underlines_and_raster_iou(self):
+        """
+        端到端回归测试（b5r3 核心门禁）：
+        1. hmtx 截断 + glyf 完好 TTF 下，正常 Tf、CTM 缩放（0.1 CTM * 120 Tf）与 90° 旋转三类文本，
+           均精确满足 页面mm = (glyph_unit / upem) * font_height_pt * scale_mm_per_pt；
+        2. N=4 汉字行对应 SHX_TXT_* 块满足 bbox_w ∈ [0.9, 1.1] * N * char_h_mm、bbox_h ∈ char_h_mm ± 15%；
+        3. 文本正下方存在水平下划线（height==0）时，零退化单线 SHX_TXT_* 块，下划线不被劫持；
+        4. 还原轮廓与理想参考字形栅格化对比 IoU > 0.6（实际 > 0.9），且 ezdxf audit 0/0。
+        """
+        import math
+        import struct as _struct
+        import numpy as np
+        from PIL import Image, ImageDraw
+        from pypdf import PdfWriter
+        from pypdf.generic import (
+            ArrayObject,
+            DecodedStreamObject,
+            DictionaryObject,
+            NameObject,
+            NumberObject,
+            create_string_object,
+        )
+
+        # 构造 upem=1000 的真字形（字形跨度 x∈[50,950], y∈[50,950]，占比 0.90，含二次贝塞尔与外框轮廓）
+        fb = FontBuilder(1000, isTTF=True)
+        glyph_order = [".notdef", "g1", "g2", "g3", "g4"]
+        fb.setupGlyphOrder(glyph_order)
+        fb.setupCharacterMap({})
+
+        def _make_rect_glyph(x0, y0, x1, y1):
+            p = TTGlyphPen(None)
+            p.moveTo((x0, y0))
+            p.lineTo((x1, y0))
+            p.lineTo((x1, y1))
+            p.lineTo((x0, y1))
+            p.closePath()
+            return p.glyph()
+
+        def _make_arched_glyph():
+            p = TTGlyphPen(None)
+            p.moveTo((50, 50))
+            p.lineTo((950, 50))
+            p.qCurveTo((950, 500), (950, 950))
+            p.lineTo((50, 950))
+            p.qCurveTo((50, 500), (50, 50))
+            p.closePath()
+            return p.glyph()
+
+        g_map = {
+            ".notdef": _make_rect_glyph(50, 50, 950, 950),
+            "g1": _make_rect_glyph(50, 50, 950, 950),
+            "g2": _make_rect_glyph(60, 50, 940, 950),
+            "g3": _make_rect_glyph(50, 60, 950, 940),
+            "g4": _make_arched_glyph(),
+        }
+        fb.setupGlyf(g_map)
+        fb.setupHorizontalMetrics({n: (1000, 50) for n in glyph_order})
+        fb.setupHorizontalHeader(ascent=950, descent=-50)
+        fb.setupNameTable({"familyName": "JqgScaleTest", "styleName": "Regular"})
+        fb.setupOS2()
+        fb.setupPost()
+
+        buf = io.BytesIO()
+        fb.save(buf)
+        raw_ttf = bytearray(buf.getvalue())
+        num_tables = _struct.unpack(">H", raw_ttf[4:6])[0]
+        for i in range(num_tables):
+            off = 12 + i * 16
+            if bytes(raw_ttf[off : off + 4]) == b"hmtx":
+                raw_ttf[off + 12 : off + 16] = _struct.pack(">I", 2)
+                break
+        ttf_bytes = bytes(raw_ttf)
+
+        # 塌缩 ToUnicode CMap：CID 1..4 全部映射到同一个汉字 '外' (U+5916)
+        tounicode_cmap = (
+            b"/CIDInit /ProcSet findresource begin\n"
+            b"12 dict begin\n"
+            b"begincmap\n"
+            b"/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def\n"
+            b"/CMapName /Adobe-Identity-UCS def\n"
+            b"/CMapType 2 def\n"
+            b"1 begincodespacerange\n<0000> <FFFF>\nendcodespacerange\n"
+            b"4 beginbfchar\n"
+            b"<0001> <5916>\n"
+            b"<0002> <5916>\n"
+            b"<0003> <5916>\n"
+            b"<0004> <5916>\n"
+            b"endbfchar\n"
+            b"endcmap\n"
+            b"CMapName currentdict /CMap defineresource pop\n"
+            b"end\nend\n"
+        )
+
+        # 内容流包含：
+        # A) 正常 12pt 水平 4 汉字（x=100..148, y=200）+ 正下方水平下划线（height=0）
+        # B) CTM 缩放（0.1 CTM * 120 Tf -> 等效 12pt）水平 4 汉字（x=100..148, y=300）+ 正下方水平下划线
+        # C) 90° 旋转 12pt 竖排 4 汉字（x=400, y=200..248）+ 旁侧竖线
+        # D) 正常英文标注 + 建筑图框（>= 5 条笔画避免被判为扫描页）
+        stream_str = (
+            "q 0 0 0 RG 0.5 w\n"
+            "20 20 760 550 re S\n"
+            "20 100 m 780 100 l S\n"
+            "20 500 m 780 500 l S\n"
+            "100 198.5 m 148 198.5 l S\n"
+            "100 298.5 m 148 298.5 l S\n"
+            "401.5 200 m 401.5 248 l S\n"
+            "Q\n"
+            "BT /F_CID 12 Tf 1 0 0 1 100 200 Tm <0001000200030004> Tj ET\n"
+            "q 0.1 0 0 0.1 0 0 cm BT /F_CID 120 Tf 1 0 0 1 1000 3000 Tm <0001000200030004> Tj ET Q\n"
+            "BT /F_CID 12 Tf 0 1 -1 0 400 200 Tm <0001000200030004> Tj ET\n"
+            "BT /F_OK 10 Tf 1 0 0 1 100 120 Tm (GRID REF) Tj ET\n"
+        )
+
+        with tempfile.TemporaryDirectory() as td:
+            pdf_path = os.path.join(td, "jqg_scale_b5r3.pdf")
+            dxf_path = os.path.join(td, "jqg_scale_b5r3.dxf")
+
+            w = PdfWriter()
+            page = w.add_blank_page(width=800, height=600)
+
+            ff_stream = DecodedStreamObject()
+            ff_stream.set_data(ttf_bytes)
+            ff_stream[NameObject("/Length1")] = NumberObject(len(ttf_bytes))
+            ff_ref = w._add_object(ff_stream)
+
+            fdesc = DictionaryObject({
+                NameObject("/Type"): NameObject("/FontDescriptor"),
+                NameObject("/FontName"): NameObject("/STNOQQ+JqgScaleTest"),
+                NameObject("/Flags"): NumberObject(4),
+                NameObject("/FontBBox"): ArrayObject([NumberObject(0), NumberObject(-50), NumberObject(1000), NumberObject(950)]),
+                NameObject("/ItalicAngle"): NumberObject(0),
+                NameObject("/Ascent"): NumberObject(950),
+                NameObject("/Descent"): NumberObject(-50),
+                NameObject("/CapHeight"): NumberObject(950),
+                NameObject("/StemV"): NumberObject(80),
+                NameObject("/FontFile2"): ff_ref,
+            })
+            fdesc_ref = w._add_object(fdesc)
+
+            cid_font = DictionaryObject({
+                NameObject("/Type"): NameObject("/Font"),
+                NameObject("/Subtype"): NameObject("/CIDFontType2"),
+                NameObject("/BaseFont"): NameObject("/STNOQQ+JqgScaleTest"),
+                NameObject("/CIDSystemInfo"): DictionaryObject({
+                    NameObject("/Registry"): create_string_object("Adobe"),
+                    NameObject("/Ordering"): create_string_object("Identity"),
+                    NameObject("/Supplement"): NumberObject(0),
+                }),
+                NameObject("/FontDescriptor"): fdesc_ref,
+                NameObject("/DW"): NumberObject(1000),
+                NameObject("/CIDToGIDMap"): NameObject("/Identity"),
+            })
+            cid_ref = w._add_object(cid_font)
+
+            tu_stream = DecodedStreamObject()
+            tu_stream.set_data(tounicode_cmap)
+            tu_ref = w._add_object(tu_stream)
+
+            type0 = DictionaryObject({
+                NameObject("/Type"): NameObject("/Font"),
+                NameObject("/Subtype"): NameObject("/Type0"),
+                NameObject("/BaseFont"): NameObject("/STNOQQ+JqgScaleTest"),
+                NameObject("/Encoding"): NameObject("/Identity-H"),
+                NameObject("/DescendantFonts"): ArrayObject([cid_ref]),
+                NameObject("/ToUnicode"): tu_ref,
+            })
+            type0_ref = w._add_object(type0)
+
+            helv = DictionaryObject({
+                NameObject("/Type"): NameObject("/Font"),
+                NameObject("/Subtype"): NameObject("/Type1"),
+                NameObject("/BaseFont"): NameObject("/Helvetica"),
+            })
+            helv_ref = w._add_object(helv)
+
+            page[NameObject("/Resources")] = DictionaryObject({
+                NameObject("/Font"): DictionaryObject({
+                    NameObject("/F_CID"): type0_ref,
+                    NameObject("/F_OK"): helv_ref,
+                }),
+            })
+            c_stream = DecodedStreamObject()
+            c_stream.set_data(stream_str.encode("ascii"))
+            page[NameObject("/Contents")] = w._add_object(c_stream)
+            with open(pdf_path, "wb") as fp:
+                w.write(fp)
+
+            st = convert_pdf_to_dxf(pdf_path, dxf_path, config=EngineConfig(shx_text_fidelity="exact"))
+            self.assertEqual(st["corrupted_cid_groups_fallback"], 3)
+            self.assertEqual(st["corrupted_cid_groups_skipped"], 0)
+
+            doc = ezdxf.readfile(dxf_path)
+            aud = doc.audit()
+            self.assertEqual(len(aud.errors), 0, f"audit errors: {aud.errors}")
+            self.assertEqual(len(aud.fixes), 0, f"audit fixes: {aud.fixes}")
+
+            msp = doc.modelspace()
+            scale_mm = 25.4 / 72.0
+            char_h_mm = 12.0 * scale_mm  # 4.2333 mm
+            n_chars = 4
+
+            shx_inserts = [e for e in msp.query("INSERT") if e.dxf.name.startswith("SHX_TXT_")]
+            self.assertEqual(len(shx_inserts), 3)
+
+            blk_boxes = []
+            for ins in shx_inserts:
+                blk = doc.blocks.get(ins.dxf.name)
+                ents = list(blk)
+                self.assertGreaterEqual(len(ents), 4, f"{ins.dxf.name} has too few entities")
+                ix, iy = float(ins.dxf.insert.x), float(ins.dxf.insert.y)
+                xs, ys = [], []
+                polys_world = []
+                for ent in ents:
+                    if ent.dxftype() == "LWPOLYLINE":
+                        pts = [(ix + float(p[0]), iy + float(p[1])) for p in ent.get_points("xy")]
+                        polys_world.append(pts)
+                        for px, py in pts:
+                            xs.append(px)
+                            ys.append(py)
+                    elif ent.dxftype() == "LINE":
+                        for pt in (ent.dxf.start, ent.dxf.end):
+                            xs.append(ix + float(pt.x))
+                            ys.append(iy + float(pt.y))
+                bw = max(xs) - min(xs)
+                bh = max(ys) - min(ys)
+                # 零 height==0 / width==0 退化块断言
+                self.assertGreater(bw, 0.5 * char_h_mm, f"{ins.dxf.name} degenerate width={bw}")
+                self.assertGreater(bh, 0.5 * char_h_mm, f"{ins.dxf.name} degenerate height={bh}")
+                blk_boxes.append((min(xs), min(ys), max(xs), max(ys), bw, bh, polys_world))
+
+            # 分别校验正常水平块（y≈200*scale）、CTM 缩放水平块（y≈300*scale）、90° 旋转竖排块（x≈400*scale）
+            horiz = [b for b in blk_boxes if b[4] > b[5]]
+            vert = [b for b in blk_boxes if b[5] > b[4]]
+            self.assertEqual(len(horiz), 2, f"expected 2 horizontal SHX blocks, got {blk_boxes}")
+            self.assertEqual(len(vert), 1, f"expected 1 rotated 90° SHX block, got {blk_boxes}")
+
+            for (x0, y0, x1, y1, bw, bh, _) in horiz:
+                self.assertGreaterEqual(bw, n_chars * char_h_mm * 0.90)
+                self.assertLessEqual(bw, n_chars * char_h_mm * 1.10)
+                self.assertAlmostEqual(bh, char_h_mm, delta=char_h_mm * 0.15)
+
+            (vx0, vy0, vx1, vy1, vbw, vbh, _) = vert[0]
+            self.assertGreaterEqual(vbh, n_chars * char_h_mm * 0.90)
+            self.assertLessEqual(vbh, n_chars * char_h_mm * 1.10)
+            self.assertAlmostEqual(vbw, char_h_mm, delta=char_h_mm * 0.15)
+
+            # 栅格化 IoU 校验：对比第 1 个水平块（y≈200pt）的还原轮廓与理想参考字形（必须 IoU > 0.6）
+            horiz.sort(key=lambda b: b[1])
+            h0_polys = horiz[0][6]
+            ref_boxes_mm = [
+                (
+                    (100.0 + idx * 12.0 + gx0 / 1000.0 * 12.0) * scale_mm,
+                    (200.0 + gy0 / 1000.0 * 12.0) * scale_mm,
+                    (100.0 + idx * 12.0 + gx1 / 1000.0 * 12.0) * scale_mm,
+                    (200.0 + gy1 / 1000.0 * 12.0) * scale_mm,
+                )
+                for idx, (gx0, gy0, gx1, gy1) in enumerate([
+                    (50, 50, 950, 950),
+                    (60, 50, 940, 950),
+                    (50, 60, 950, 940),
+                    (50, 50, 950, 950),
+                ])
+            ]
+            origin_x = 98.0 * scale_mm
+            origin_y = 198.0 * scale_mm
+            ppm = 20.0  # 20 px/mm
+            img_w = int(math.ceil(54.0 * scale_mm * ppm))
+            img_h = int(math.ceil(16.0 * scale_mm * ppm))
+
+            im_ref = Image.new("L", (img_w, img_h), 0)
+            dr_ref = ImageDraw.Draw(im_ref)
+            for rx0, ry0, rx1, ry1 in ref_boxes_mm:
+                dr_ref.rectangle(
+                    [(rx0 - origin_x) * ppm, (ry0 - origin_y) * ppm, (rx1 - origin_x) * ppm, (ry1 - origin_y) * ppm],
+                    fill=255,
+                )
+
+            im_rec = Image.new("L", (img_w, img_h), 0)
+            dr_rec = ImageDraw.Draw(im_rec)
+            for poly in h0_polys:
+                px_pts = [((px - origin_x) * ppm, (py - origin_y) * ppm) for px, py in poly]
+                if len(px_pts) >= 3:
+                    dr_rec.polygon(px_pts, fill=255)
+
+            arr_ref = np.asarray(im_ref) > 0
+            arr_rec = np.asarray(im_rec) > 0
+            inter = int(np.logical_and(arr_ref, arr_rec).sum())
+            union = int(np.logical_or(arr_ref, arr_rec).sum())
+            iou = inter / float(max(union, 1))
+            self.assertGreater(iou, 0.6, f"recovered glyph bitmap IoU too low: {iou:.4f}")
+
+            # 退化单线防护单元测试：当字体不可解析且区域内仅有 1 条水平下划线（height=0）时，必须拒绝而不消费该线
+            broken_entry = {"font_bytes": b"BROKEN", "cid2gid": "Identity", "ttfont": None}
+            underline_strokes = [{"pts": [(100.0, 198.5), (148.0, 198.5)], "closed": False, "layer": "0", "aci": 7}]
+            consumed = set()
+            grp_flat = {
+                "x": 100.0, "y": 200.0, "end_x": 148.0, "end_y": 200.0,
+                "font_h": 12.0, "angle": 0.0, "layer": "0", "aci": 7,
+                "chars": [{"text": "外", "fontname": "STNOQQ+JqgScaleTest", "cid": 1, "matrix": (1.0, 0.0, 0.0, 1.0, 100.0, 200.0), "fontsize": 12.0, "scaling": 1.0, "rise": 0.0}],
+            }
+            res_flat = extract_cid_group_vector_strokes(
+                grp_flat, {"STNOQQ+": broken_entry}, all_strokes_pt=underline_strokes, consumed_stroke_indices=consumed
+            )
+            self.assertEqual(res_flat, [])
+            self.assertEqual(len(consumed), 0)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -117,6 +117,9 @@ def _extract_page_chars_fast(pdf_path, page_index=0):
                     item = objs[-1]
                     if isinstance(item, LTChar):
                         item._pdf_cid = cid
+                        item._pdf_fontsize = float(fontsize)
+                        item._pdf_scaling = float(scaling)
+                        item._pdf_rise = float(rise)
                 return adv
 
         rsrcmgr = PDFResourceManager()
@@ -136,6 +139,10 @@ def _extract_page_chars_fast(pdf_path, page_index=0):
                     "height": obj.height,
                     "fontname": obj.fontname,
                     "cid": getattr(obj, "_pdf_cid", None),
+                    "fontsize": getattr(obj, "_pdf_fontsize", None),
+                    "scaling": getattr(obj, "_pdf_scaling", None),
+                    "rise": getattr(obj, "_pdf_rise", None),
+                    "size": getattr(obj, "size", None),
                     "non_stroking_color": ncolor,
                 })
             elif isinstance(obj, LTContainer):
@@ -280,6 +287,10 @@ def extract_sorted_pdf_texts(pdf_path, bt_records, escaped_slashes=None, all_str
                 "fontname": str(ch.get("fontname", "") or ""),
                 "cid": ch.get("cid"),
                 "matrix": ch.get("matrix"),
+                "fontsize": ch.get("fontsize"),
+                "scaling": ch.get("scaling"),
+                "rise": ch.get("rise"),
+                "size": ch.get("size"),
             })
 
         for sx, sy, s_ang, s_fh in escaped_slashes:
@@ -426,6 +437,10 @@ def extract_sorted_pdf_texts(pdf_path, bt_records, escaped_slashes=None, all_str
                         "fontname": c.get("fontname", ""),
                         "cid": c.get("cid"),
                         "matrix": c.get("matrix"),
+                        "fontsize": c.get("fontsize"),
+                        "scaling": c.get("scaling"),
+                        "rise": c.get("rise"),
+                        "size": c.get("size"),
                     }
                     for c in cluster
                 ],

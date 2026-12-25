@@ -426,8 +426,30 @@ def _recording_to_contours(recording_value, quad_steps=6):
     return contours
 
 
+def _is_non_degenerate_stroke_group(strokes, min_span_pt=0.25):
+    """校验提取出的矢量笔画组是否具有有效的二维包围盒（拒绝单条水平/竖直退化线）。"""
+    if not strokes:
+        return False
+    xs = []
+    ys = []
+    for s_info in strokes:
+        pts = s_info.get("pts")
+        if not pts:
+            continue
+        for p in pts:
+            xs.append(float(p[0]))
+            ys.append(float(p[1]))
+    if len(xs) < 3:
+        return False
+    span_x = max(xs) - min(xs)
+    span_y = max(ys) - min(ys)
+    if span_x <= min_span_pt or span_y <= min_span_pt:
+        return False
+    return True
+
+
 def _extract_content_stream_strokes_for_group(group_item, all_strokes_pt, consumed_stroke_indices=None):
-    """从 PDF 内容流矢量路径中抓取落在该 CID 文本组包围盒内的字形级矢量笔画（排除贯穿文字的长轮廓/图框线）。"""
+    """从 PDF 内容流矢量路径中抓取落在该 CID 文本组包围盒内的字形级矢量笔画（排除下划线/图框线等退化单线）。"""
     if not all_strokes_pt:
         return []
     font_h = max(float(group_item.get("font_h", 8.0) or 8.0), 2.0)
@@ -448,6 +470,7 @@ def _extract_content_stream_strokes_for_group(group_item, all_strokes_pt, consum
     pad = max(1.5, 0.35 * font_h)
     max_glyph_span = max(font_h * 2.2, 12.0)
     matched = []
+    matched_indices = []
     for s_idx, s_info in enumerate(all_strokes_pt):
         if consumed_stroke_indices is not None and s_idx in consumed_stroke_indices:
             continue
@@ -462,9 +485,54 @@ def _extract_content_stream_strokes_for_group(group_item, all_strokes_pt, consum
             continue
         if sx0 >= gx0 - pad and sx1 <= gx1 + pad and sy0 >= gy0 - pad and sy1 <= gy1 + pad:
             matched.append(s_info)
-            if consumed_stroke_indices is not None:
-                consumed_stroke_indices.add(s_idx)
+            matched_indices.append(s_idx)
+
+    # 严格反退化校验：内容流笔画必须包含 >= 2 条路径且整体包围盒宽/高均达到有效字形尺度，
+    # 彻底避免单条水平下划线/表格短边（height==0）劫持文本并生成退化 SHX_TXT_k 块。
+    min_dim = max(0.15 * font_h, 0.5)
+    if len(matched) < 2 or not _is_non_degenerate_stroke_group(matched, min_span_pt=min_dim):
+        return []
+
+    if consumed_stroke_indices is not None:
+        consumed_stroke_indices.update(matched_indices)
     return matched
+
+
+def _resolve_char_page_transform(ch):
+    """
+    计算从归一化字形坐标 (gx/upem, gy/upem) 到 PDF 页面点坐标 (pt) 的精确仿射矩阵 (eff_a, eff_b, eff_c, eff_d, eff_e, eff_f)。
+
+    PDF 规范中 pdfminer 的 LTChar.matrix = Tm * CTM，不含 Tf 字号（fontsize）、水平缩放（scaling = Tz/100）与基线抬升（rise = Ts）：
+      x_text = (gx / upem) * fontsize * scaling
+      y_text = (gy / upem) * fontsize + rise
+      x_pt   = a * x_text + c * y_text + e
+      y_pt   = b * x_text + d * y_text + f
+    若上游为直接构造的合成矩阵（不含 fontsize 且不含 size），则认为 matrix 已包含字号缩放（向后兼容）。
+    """
+    mat = ch.get("matrix")
+    a, b, c_m, d_m, e_m, f_m = [float(v) for v in mat]
+    fs_raw = ch.get("fontsize")
+    if fs_raw is not None:
+        fs = float(fs_raw)
+        hscale = float(ch["scaling"]) if ch.get("scaling") is not None else 1.0
+        rise = float(ch["rise"]) if ch.get("rise") is not None else 0.0
+    elif ch.get("size") is not None:
+        mat_h = math.hypot(c_m, d_m)
+        fs = float(ch["size"]) / mat_h if mat_h > 1e-9 else float(ch["size"])
+        hscale = float(ch["scaling"]) if ch.get("scaling") is not None else 1.0
+        rise = float(ch["rise"]) if ch.get("rise") is not None else 0.0
+    else:
+        fs = 1.0
+        hscale = 1.0
+        rise = 0.0
+
+    eff_a = a * fs * hscale
+    eff_b = b * fs * hscale
+    eff_c = c_m * fs
+    eff_d = d_m * fs
+    eff_e = e_m + c_m * rise
+    eff_f = f_m + d_m * rise
+    return eff_a, eff_b, eff_c, eff_d, eff_e, eff_f
 
 
 def _extract_chars_via_glyph_source(chars, font_entries, layer, aci, use_glyf_direct=False):
@@ -528,8 +596,10 @@ def _extract_chars_via_glyph_source(chars, font_entries, layer, aci, use_glyf_di
         except Exception:
             continue
 
-        a, b, c_m, d_m, e_m, f_m = [float(v) for v in mat]
-        ch_h_pt = max(math.hypot(a, b), math.hypot(c_m, d_m))
+        eff_a, eff_b, eff_c, eff_d, eff_e, eff_f = _resolve_char_page_transform(ch)
+        ch_h_pt = max(math.hypot(eff_a, eff_b), math.hypot(eff_c, eff_d))
+        if ch_h_pt <= 1e-4:
+            continue
         q_steps = 4 if ch_h_pt <= 6.0 else (6 if ch_h_pt <= 14.0 else 8)
         contours = _recording_to_contours(pen.value, quad_steps=q_steps)
         if not contours:
@@ -538,11 +608,17 @@ def _extract_chars_via_glyph_source(chars, font_entries, layer, aci, use_glyf_di
         for c_pts in contours:
             pts_pt = [
                 (
-                    a * (gx / upem) + c_m * (gy / upem) + e_m,
-                    b * (gx / upem) + d_m * (gy / upem) + f_m,
+                    eff_a * (gx / upem) + eff_c * (gy / upem) + eff_e,
+                    eff_b * (gx / upem) + eff_d * (gy / upem) + eff_f,
                 )
                 for gx, gy in c_pts
             ]
+            if len(pts_pt) < 3:
+                continue
+            xs_c = [p[0] for p in pts_pt]
+            ys_c = [p[1] for p in pts_pt]
+            if (max(xs_c) - min(xs_c)) <= 1e-4 and (max(ys_c) - min(ys_c)) <= 1e-4:
+                continue
             out_strokes.append({
                 "pts": pts_pt,
                 "closed": True,
@@ -560,37 +636,36 @@ def extract_cid_group_vector_strokes(group_item, font_entries, all_strokes_pt=No
     """
     将 ToUnicode 损坏/塌缩的子集化 CID 字体文本组转换为 1:1 矢量笔画列表（供打包为 SHX_TXT_k 块）。
     降级链优先级（由高到低）：
-    1. PDF 内容流中与该文本组重合的现成字形级矢量笔画；
-    2. fontTools 完整原子加载（glyph_set）提取 1:1 字形轮廓；
-    3. 绕过损坏/截断的 hmtx 与 cmap 表，直接从内嵌 glyf 表提取 1:1 真实字形轮廓（含复合字形递归）；
-    4. 上述均不可用时返回空列表（干净跳过该组，绝不输出乱码 TEXT 或假方框）。
+    1. fontTools 完整原子加载（glyph_set）提取 1:1 精确字形轮廓；
+    2. 绕过损坏/截断的 hmtx 与 cmap 表，直接从内嵌 glyf 表提取 1:1 真实字形轮廓（含复合字形递归）；
+    3. 当内嵌字体缺失或彻底不可解析时，尝试抓取 PDF 内容流中该区域的非退化字形级矢量笔画（>=2 条且具备有效 2D 包围盒）；
+    4. 上述均不可用或退化时返回空列表（干净跳过该组，绝不输出乱码 TEXT 或退化单线块）。
     """
-    # 1) 优先抓取 PDF 内容流中该区域的现成字形级矢量笔画
+    chars = group_item.get("chars") or []
+    layer = group_item.get("layer", "0")
+    aci = group_item.get("aci", 7)
+
+    if chars and font_entries:
+        # 1) fontTools 完整加载（hmtx 完好时）
+        full_strokes = _extract_chars_via_glyph_source(
+            chars, font_entries, layer, aci, use_glyf_direct=False
+        )
+        if _is_non_degenerate_stroke_group(full_strokes, min_span_pt=1e-3):
+            return full_strokes
+
+        # 2) glyf 直取路径（绕过损坏/截断的 hmtx 与缺失 cmap，从内嵌 glyf 表 1:1 找回汉字轮廓）
+        glyf_strokes = _extract_chars_via_glyph_source(
+            chars, font_entries, layer, aci, use_glyf_direct=True
+        )
+        if _is_non_degenerate_stroke_group(glyf_strokes, min_span_pt=1e-3):
+            return glyf_strokes
+
+    # 3) 内容流非退化字形级矢量笔画兜底（仅当内嵌字形表不可用时启用，绝不让下划线劫持正常字形）
     cs_strokes = _extract_content_stream_strokes_for_group(
         group_item, all_strokes_pt, consumed_stroke_indices=consumed_stroke_indices
     )
     if cs_strokes:
         return cs_strokes
-
-    chars = group_item.get("chars") or []
-    layer = group_item.get("layer", "0")
-    aci = group_item.get("aci", 7)
-    if not chars or not font_entries:
-        return []
-
-    # 2) fontTools 完整加载（hmtx 完好时）
-    full_strokes = _extract_chars_via_glyph_source(
-        chars, font_entries, layer, aci, use_glyf_direct=False
-    )
-    if full_strokes:
-        return full_strokes
-
-    # 3) glyf 直取路径（绕过损坏/截断的 hmtx 与缺失 cmap，从内嵌 glyf 表 1:1 找回汉字轮廓）
-    glyf_strokes = _extract_chars_via_glyph_source(
-        chars, font_entries, layer, aci, use_glyf_direct=True
-    )
-    if glyf_strokes:
-        return glyf_strokes
 
     # 4) 最后手段：干净跳过，宁缺毋滥
     return []

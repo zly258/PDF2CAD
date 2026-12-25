@@ -214,11 +214,18 @@ def _collect_page_font_dicts(page_obj):
                                 pass
                 if font_bytes:
                     entry = {"font_bytes": font_bytes, "cid2gid": cid2gid, "ttfont": None}
-                    font_entries[base_font] = entry
-                    # 同时注册去除子集前缀或 latin1/gbk 编码变体，避免 pdfminer 与 pypdf 字体名编码差异
-                    if "+" in base_font:
-                        prefix, rest = base_font.split("+", 1)
-                        font_entries.setdefault(prefix + "+", entry)
+                    cand_names = [base_font]
+                    desc_bf = _normalize_font_key(desc_font.get("/BaseFont", "")) if isinstance(desc_font, dict) else ""
+                    if desc_bf:
+                        cand_names.append(desc_bf)
+                    fd_name = _normalize_font_key(fdesc.get("/FontName", "")) if isinstance(fdesc, dict) else ""
+                    if fd_name:
+                        cand_names.append(fd_name)
+                    for nm in cand_names:
+                        font_entries.setdefault(nm, entry)
+                        if "+" in nm:
+                            prefix = nm.split("+", 1)[0]
+                            font_entries.setdefault(prefix + "+", entry)
 
         xobjs = _deref(res.get("/XObject"))
         if isinstance(xobjs, dict):
@@ -271,6 +278,70 @@ def _get_loaded_ttfont(entry):
         return None
 
 
+class _GlyfGlyphProxy:
+    """将 glyf 表单个字形包装为兼容 DecomposingRecordingPen 的单参 draw(pen) 接口。"""
+    __slots__ = ("_glyph", "_glyf")
+
+    def __init__(self, glyph, glyf):
+        self._glyph = glyph
+        self._glyf = glyf
+
+    def draw(self, pen):
+        self._glyph.draw(pen, self._glyf)
+
+
+class _GlyfTableGlyphSet:
+    """只读 glyf 表适配层：完全绕过损坏/截断的 hmtx 与 cmap 表，支持简单与复合字形递归展开。"""
+    __slots__ = ("_glyf",)
+
+    def __init__(self, glyf):
+        self._glyf = glyf
+
+    def __contains__(self, name):
+        return name in self._glyf
+
+    def __getitem__(self, name):
+        return _GlyfGlyphProxy(self._glyf[name], self._glyf)
+
+
+def _get_loaded_glyf_direct(entry):
+    """绕过损坏的 hmtx/cmap 表，直接原子加载嵌入 TTF 的 head + glyphOrder + glyf 表。"""
+    if entry is None:
+        return None
+    if entry.get("glyf_failed"):
+        return None
+    if (
+        entry.get("glyf_glyph_set") is not None
+        and entry.get("glyf_order") is not None
+        and entry.get("glyf_upem") is not None
+    ):
+        return entry["glyf_glyph_set"]
+    try:
+        from fontTools.ttLib import TTFont
+        tt = TTFont(io.BytesIO(entry["font_bytes"]), lazy=True)
+        if "glyf" not in tt or "head" not in tt:
+            raise ValueError("missing glyf or head table")
+        upem = float(tt["head"].unitsPerEm or 1000.0)
+        glyph_order = tt.getGlyphOrder()
+        glyf_table = tt["glyf"]
+        if not glyph_order or glyf_table is None:
+            raise ValueError("empty glyf table or glyph_order")
+        glyf_gs = _GlyfTableGlyphSet(glyf_table)
+        # 原子写入缓存
+        entry["glyf_upem"] = upem
+        entry["glyf_order"] = glyph_order
+        entry["glyf_glyph_set"] = glyf_gs
+        entry["glyf_ttfont"] = tt
+        return glyf_gs
+    except Exception:
+        entry["glyf_failed"] = True
+        entry.pop("glyf_glyph_set", None)
+        entry.pop("glyf_order", None)
+        entry.pop("glyf_upem", None)
+        entry.pop("glyf_ttfont", None)
+        return None
+
+
 def _sample_quad_bezier(p0, p1, p2, steps=4):
     pts = []
     for k in range(1, steps + 1):
@@ -282,8 +353,9 @@ def _sample_quad_bezier(p0, p1, p2, steps=4):
     return pts
 
 
-def _recording_to_contours(recording_value):
+def _recording_to_contours(recording_value, quad_steps=6):
     """将 fontTools DecomposingRecordingPen.value 离散化为闭合折线点列（字形单位坐标系）。"""
+    q_steps = max(2, int(quad_steps or 6))
     contours = []
     curr = []
     last_pt = None
@@ -314,7 +386,7 @@ def _recording_to_contours(recording_value):
                         c_pt = off[idx_o]
                         nxt = off[(idx_o + 1) % len(off)]
                         on_pt = (0.5 * (c_pt[0] + nxt[0]), 0.5 * (c_pt[1] + nxt[1]))
-                        curr.extend(_sample_quad_bezier(last_pt, c_pt, on_pt, steps=4))
+                        curr.extend(_sample_quad_bezier(last_pt, c_pt, on_pt, steps=q_steps))
                         last_pt = on_pt
                 continue
             if last_pt is None:
@@ -331,7 +403,7 @@ def _recording_to_contours(recording_value):
                     else:
                         nxt = pts_arg[idx_q + 1]
                         on_pt = (0.5 * (c_pt[0] + nxt[0]), 0.5 * (c_pt[1] + nxt[1]))
-                    curr.extend(_sample_quad_bezier(last_pt, c_pt, on_pt, steps=4))
+                    curr.extend(_sample_quad_bezier(last_pt, c_pt, on_pt, steps=q_steps))
                     last_pt = on_pt
         elif op == "curveTo":
             if last_pt is not None and len(args) == 3:
@@ -395,91 +467,130 @@ def _extract_content_stream_strokes_for_group(group_item, all_strokes_pt, consum
     return matched
 
 
+def _extract_chars_via_glyph_source(chars, font_entries, layer, aci, use_glyf_direct=False):
+    """按指定字形源（完整 glyph_set 或绕过 hmtx 的 glyf 直取）将字符列还原为 1:1 闭合矢量轮廓。"""
+    try:
+        from fontTools.pens.recordingPen import DecomposingRecordingPen
+    except ImportError:
+        return []
+
+    out_strokes = []
+    for ch in chars:
+        fn = _normalize_font_key(ch.get("fontname", ""))
+        entry = font_entries.get(fn)
+        if entry is None and "+" in fn:
+            entry = font_entries.get(fn.split("+", 1)[0] + "+")
+        if entry is None:
+            continue
+
+        cid = ch.get("cid")
+        mat = ch.get("matrix")
+        if cid is None or not mat or len(mat) != 6:
+            continue
+
+        if use_glyf_direct:
+            glyph_set = _get_loaded_glyf_direct(entry)
+            if glyph_set is None:
+                continue
+            glyph_order = entry["glyf_order"]
+            upem = entry["glyf_upem"]
+        else:
+            tt = _get_loaded_ttfont(entry)
+            if (
+                tt is None
+                or entry.get("glyph_set") is None
+                or entry.get("glyph_order") is None
+            ):
+                continue
+            glyph_set = entry["glyph_set"]
+            glyph_order = entry["glyph_order"]
+            upem = entry["upem"]
+
+        cid_i = int(cid)
+        c2g = entry.get("cid2gid", "Identity")
+        if isinstance(c2g, (bytes, bytearray)):
+            off = 2 * cid_i
+            if off + 2 <= len(c2g):
+                gid = struct.unpack(">H", c2g[off : off + 2])[0]
+            else:
+                continue
+        else:
+            gid = cid_i
+
+        if gid < 0 or gid >= len(glyph_order):
+            continue
+        gname = glyph_order[gid]
+        if gname not in glyph_set:
+            continue
+        try:
+            pen = DecomposingRecordingPen(glyph_set)
+            glyph_set[gname].draw(pen)
+        except Exception:
+            continue
+
+        a, b, c_m, d_m, e_m, f_m = [float(v) for v in mat]
+        ch_h_pt = max(math.hypot(a, b), math.hypot(c_m, d_m))
+        q_steps = 4 if ch_h_pt <= 6.0 else (6 if ch_h_pt <= 14.0 else 8)
+        contours = _recording_to_contours(pen.value, quad_steps=q_steps)
+        if not contours:
+            continue
+
+        for c_pts in contours:
+            pts_pt = [
+                (
+                    a * (gx / upem) + c_m * (gy / upem) + e_m,
+                    b * (gx / upem) + d_m * (gy / upem) + f_m,
+                )
+                for gx, gy in c_pts
+            ]
+            out_strokes.append({
+                "pts": pts_pt,
+                "closed": True,
+                "layer": layer,
+                "aci": aci,
+                "has_bezier": False,
+                "ltype": None,
+                "dash_period_pt": 0.0,
+                "lineweight": None,
+            })
+    return out_strokes
+
+
 def extract_cid_group_vector_strokes(group_item, font_entries, all_strokes_pt=None, consumed_stroke_indices=None):
     """
-    将 ToUnicode 损坏/塌缩的子集化 CID 字体文本组转换为 1:1 矢量笔画列表（供打包为 SHX_TXT_k 块）：
-    1. 若 PDF 嵌入字体流可被 fontTools 完整原子加载，按各字符原始 (cid, matrix) 提取 1:1 精确字形轮廓；
-    2. 若嵌入字体 hmtx/表损坏导致 fontTools 加载失败，改为从 PDF 内容流抓取重合的字形级矢量笔画 1:1 打包为 SHX_TXT_k 块；
-    3. 若两者均无可用矢量笔画（如纯 Type0 位图或损坏裁剪字体且无内容流路径），返回空列表（跳过该组、绝不输出乱码 TEXT 或假方框）。
+    将 ToUnicode 损坏/塌缩的子集化 CID 字体文本组转换为 1:1 矢量笔画列表（供打包为 SHX_TXT_k 块）。
+    降级链优先级（由高到低）：
+    1. PDF 内容流中与该文本组重合的现成字形级矢量笔画；
+    2. fontTools 完整原子加载（glyph_set）提取 1:1 字形轮廓；
+    3. 绕过损坏/截断的 hmtx 与 cmap 表，直接从内嵌 glyf 表提取 1:1 真实字形轮廓（含复合字形递归）；
+    4. 上述均不可用时返回空列表（干净跳过该组，绝不输出乱码 TEXT 或假方框）。
     """
+    # 1) 优先抓取 PDF 内容流中该区域的现成字形级矢量笔画
+    cs_strokes = _extract_content_stream_strokes_for_group(
+        group_item, all_strokes_pt, consumed_stroke_indices=consumed_stroke_indices
+    )
+    if cs_strokes:
+        return cs_strokes
+
     chars = group_item.get("chars") or []
     layer = group_item.get("layer", "0")
     aci = group_item.get("aci", 7)
-    out_strokes = []
+    if not chars or not font_entries:
+        return []
 
-    if chars and font_entries:
-        try:
-            from fontTools.pens.recordingPen import DecomposingRecordingPen
-        except ImportError:
-            DecomposingRecordingPen = None
-
-        for ch in (chars if DecomposingRecordingPen is not None else ()):
-            fn = _normalize_font_key(ch.get("fontname", ""))
-            entry = font_entries.get(fn)
-            if entry is None and "+" in fn:
-                entry = font_entries.get(fn.split("+", 1)[0] + "+")
-            tt = _get_loaded_ttfont(entry)
-            cid = ch.get("cid")
-            mat = ch.get("matrix")
-            if (
-                tt is None
-                or entry is None
-                or entry.get("glyph_set") is None
-                or entry.get("glyph_order") is None
-                or cid is None
-                or not mat
-                or len(mat) != 6
-            ):
-                continue
-            cid_i = int(cid)
-            c2g = entry.get("cid2gid", "Identity")
-            if isinstance(c2g, (bytes, bytearray)):
-                off = 2 * cid_i
-                if off + 2 <= len(c2g):
-                    gid = struct.unpack(">H", c2g[off : off + 2])[0]
-                else:
-                    continue
-            else:
-                gid = cid_i
-            glyph_order = entry["glyph_order"]
-            if gid < 0 or gid >= len(glyph_order):
-                continue
-            gname = glyph_order[gid]
-            glyph_set = entry["glyph_set"]
-            try:
-                pen = DecomposingRecordingPen(glyph_set)
-                glyph_set[gname].draw(pen)
-            except Exception:
-                continue
-            contours = _recording_to_contours(pen.value)
-            if not contours:
-                continue
-            upem = entry["upem"]
-            a, b, c_m, d_m, e_m, f_m = [float(v) for v in mat]
-            for c_pts in contours:
-                pts_pt = [
-                    (
-                        a * (gx / upem) + c_m * (gy / upem) + e_m,
-                        b * (gx / upem) + d_m * (gy / upem) + f_m,
-                    )
-                    for gx, gy in c_pts
-                ]
-                out_strokes.append({
-                    "pts": pts_pt,
-                    "closed": True,
-                    "layer": layer,
-                    "aci": aci,
-                    "has_bezier": False,
-                    "ltype": None,
-                    "dash_period_pt": 0.0,
-                    "lineweight": None,
-                })
-
-    if out_strokes:
-        return out_strokes
-
-    # 回退：fontTools 无法加载（如子集字体 hmtx 截断损坏）时，从 PDF 内容流抓取重合矢量笔画 1:1 打包为 SHX_TXT_k 块；
-    # 若内容流也无矢量笔画，则返回空列表（跳过该文字组，宁缺毋滥，绝不输出乱码 TEXT 或占位方框）。
-    return _extract_content_stream_strokes_for_group(
-        group_item, all_strokes_pt, consumed_stroke_indices=consumed_stroke_indices
+    # 2) fontTools 完整加载（hmtx 完好时）
+    full_strokes = _extract_chars_via_glyph_source(
+        chars, font_entries, layer, aci, use_glyf_direct=False
     )
+    if full_strokes:
+        return full_strokes
+
+    # 3) glyf 直取路径（绕过损坏/截断的 hmtx 与缺失 cmap，从内嵌 glyf 表 1:1 找回汉字轮廓）
+    glyf_strokes = _extract_chars_via_glyph_source(
+        chars, font_entries, layer, aci, use_glyf_direct=True
+    )
+    if glyf_strokes:
+        return glyf_strokes
+
+    # 4) 最后手段：干净跳过，宁缺毋滥
+    return []

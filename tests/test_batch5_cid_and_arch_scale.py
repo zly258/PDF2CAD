@@ -13,6 +13,7 @@ from fontTools.pens.ttGlyphPen import TTGlyphPen
 
 from pdf2cad.core.annotations import _resolve_arch_true_scale, _resolve_safe_auto_scale
 from pdf2cad.core.cid_font_fallback import (
+    _get_loaded_glyf_direct,
     _get_loaded_ttfont,
     detect_untrusted_cid_fonts,
     extract_cid_group_vector_strokes,
@@ -53,7 +54,14 @@ def _build_minimal_subset_ttf_bytes():
         "g1": _rect_glyph(100, 100, 850, 800),
         "g2": _tri_glyph((100, 100), (850, 100), (475, 850)),
         "g3": _rect_glyph(150, 50, 800, 900),
-        "g4": _tri_glyph((100, 800), (850, 800), (475, 100)),
+        "g4": (lambda: (
+            (pen := TTGlyphPen(None)),
+            pen.moveTo((100, 100)),
+            pen.qCurveTo((475, 900), (850, 100)),
+            pen.lineTo((100, 100)),
+            pen.closePath(),
+            pen.glyph(),
+        )[-1])(),
     }
     fb.setupGlyf(glyf)
     fb.setupHorizontalMetrics({name: (1000, 50) for name in glyph_order})
@@ -536,19 +544,21 @@ class TestBatch5CidFallbackAndArchScale(unittest.TestCase):
             self.assertAlmostEqual(res2["dimlfac"], 50.0, delta=0.5)
 
 
-    def test_truncated_hmtx_ttfont_atomic_cache_and_no_crash(self):
-        """复现真实 JQG 子集字体 hmtx 表截断损坏场景：绝不产生半初始化缓存、不抛 KeyError、不输出乱码 TEXT。"""
+    def test_truncated_hmtx_ttfont_glyf_direct_recovery_and_fallback_chain(self):
+        """复现真实 JQG 子集字体 hmtx 截断但 glyf 完好场景：原子缓存不抛 KeyError，glyf 直取 1:1 找回轮廓并打包 SHX_TXT_k 块。"""
         bad_ttf = _build_truncated_hmtx_ttf_bytes()
         entry = {"font_bytes": bad_ttf, "cid2gid": "Identity", "ttfont": None}
 
-        # 1) 首次与二次加载均返回 None，且不留下 ttfont 非空但缺少 glyph_set 的半初始化状态
+        # 1) 完整加载路径（getGlyphSet 触碰 hmtx）原子失败，绝不留下半初始化状态
         self.assertIsNone(_get_loaded_ttfont(entry))
         self.assertTrue(entry.get("load_failed"))
         self.assertIsNone(entry.get("ttfont"))
         self.assertNotIn("glyph_set", entry)
         self.assertIsNone(_get_loaded_ttfont(entry))
 
-        # 2) extract_cid_group_vector_strokes 绝不抛 KeyError；无内容流笔画时返回空列表（跳过不画假框）
+        # 2) glyf 直取路径绕过损坏 hmtx，成功加载 _GlyfTableGlyphSet 并提取真实闭合轮廓（含 qCurveTo 二次贝塞尔采样）
+        glyf_gs = _get_loaded_glyf_direct(entry)
+        self.assertIsNotNone(glyf_gs)
         grp = {
             "x": 100.0,
             "y": 220.0,
@@ -560,42 +570,61 @@ class TestBatch5CidFallbackAndArchScale(unittest.TestCase):
             "aci": 7,
             "chars": [
                 {"text": "外", "fontname": "STNOQQ+SimSun-WinCharSetFFFF-H", "cid": 1, "matrix": (12, 0, 0, 12, 100, 220)},
-                {"text": "外", "fontname": "STNOQQ+SimSun-WinCharSetFFFF-H", "cid": 2, "matrix": (12, 0, 0, 12, 112, 220)},
+                {"text": "外", "fontname": "STNOQQ+SimSun-WinCharSetFFFF-H", "cid": 4, "matrix": (12, 0, 0, 12, 112, 220)},
             ],
         }
         strokes = extract_cid_group_vector_strokes(grp, {"STNOQQ+": entry}, all_strokes_pt=[])
-        self.assertEqual(strokes, [])
+        self.assertEqual(len(strokes), 2)
+        # g4 含 qCurveTo 二次贝塞尔，采样后轮廓点数应明显大于 4
+        total_pts = sum(len(s["pts"]) for s in strokes)
+        self.assertGreater(total_pts, 8)
+        self.assertTrue(all(s["closed"] for s in strokes))
 
-        # 3) 端到端转换：无内容流笔画时干净跳过，不崩溃、无乱码 TEXT、健康 TEXT 保留、ezdxf audit 0/0
+        # 3) 端到端转换：hmtx 截断但 glyf 完好 -> 零崩溃、零跳过、全部找回为 SHX_TXT_* 矢量块、零乱码 TEXT、audit 0/0
         with tempfile.TemporaryDirectory() as td:
-            pdf_bad = os.path.join(td, "bad_hmtx.pdf")
-            dxf_bad = os.path.join(td, "bad_hmtx.dxf")
+            pdf_bad = os.path.join(td, "bad_hmtx_glyf_ok.pdf")
+            dxf_bad = os.path.join(td, "bad_hmtx_glyf_ok.dxf")
             _write_truncated_hmtx_cid_pdf(pdf_bad, include_content_strokes=False)
 
             st = convert_pdf_to_dxf(pdf_bad, dxf_bad, config=EngineConfig(shx_text_fidelity="balanced"))
             self.assertEqual(st["corrupted_cid_groups_fallback"], 2)
-            self.assertEqual(st["corrupted_cid_groups_skipped"], 2)
+            self.assertEqual(st["corrupted_cid_groups_skipped"], 0)
+            self.assertGreaterEqual(st["exact_shx_blocks"], 2)
+
             doc = ezdxf.readfile(dxf_bad)
             aud = doc.audit()
-            self.assertEqual(len(aud.errors), 0)
-            self.assertEqual(len(aud.fixes), 0)
-            txts = [e.dxf.text for e in doc.modelspace().query("TEXT")]
+            self.assertEqual(len(aud.errors), 0, f"audit errors: {aud.errors}")
+            self.assertEqual(len(aud.fixes), 0, f"audit fixes: {aud.fixes}")
+            msp = doc.modelspace()
+            txts = [e.dxf.text for e in msp.query("TEXT")]
             self.assertFalse(any("外" in t for t in txts))
             self.assertTrue(any("PLAN 1:50" in t for t in txts))
 
-            # 4) 端到端转换：带内容流字形笔画时，直接 1:1 抓取内容流笔画打包为 SHX_TXT_* 块
+            shx_inserts = [e for e in msp.query("INSERT") if e.dxf.name.startswith("SHX_TXT_")]
+            self.assertGreaterEqual(len(shx_inserts), 2)
+            blk_ents = sum(len(list(doc.blocks.get(ins.dxf.name))) for ins in shx_inserts)
+            self.assertGreaterEqual(blk_ents, 6)
+
+            # 4) 降级链优先级：内容流现成笔画优先于 glyf 直取；且彻底损坏无 glyf 流时干净跳过
+            broken_entry = {"font_bytes": b"NOT_A_TTF_STREAM", "cid2gid": "Identity", "ttfont": None}
+            self.assertIsNone(_get_loaded_glyf_direct(broken_entry))
+            self.assertTrue(broken_entry.get("glyf_failed"))
+            self.assertEqual(
+                extract_cid_group_vector_strokes(grp, {"STNOQQ+": broken_entry}, all_strokes_pt=[]),
+                [],
+            )
+
             pdf_cs = os.path.join(td, "bad_hmtx_cs.pdf")
             dxf_cs = os.path.join(td, "bad_hmtx_cs.dxf")
             _write_truncated_hmtx_cid_pdf(pdf_cs, include_content_strokes=True)
             st_cs = convert_pdf_to_dxf(pdf_cs, dxf_cs, config=EngineConfig(shx_text_fidelity="auto"))
             self.assertEqual(st_cs["corrupted_cid_groups_fallback"], 2)
-            self.assertEqual(st_cs["corrupted_cid_groups_skipped"], 1)
-            self.assertGreaterEqual(st_cs["exact_shx_blocks"], 1)
+            self.assertEqual(st_cs["corrupted_cid_groups_skipped"], 0)
+            self.assertGreaterEqual(st_cs["exact_shx_blocks"], 2)
             doc_cs = ezdxf.readfile(dxf_cs)
             aud_cs = doc_cs.audit()
             self.assertEqual(len(aud_cs.errors), 0)
             self.assertEqual(len(aud_cs.fixes), 0)
-            self.assertTrue(any(e.dxf.name.startswith("SHX_TXT_") for e in doc_cs.modelspace().query("INSERT")))
 
     def test_arch_true_scale_bimodal_noisy_and_sparse_1to50(self):
         """验证多视口/含异常值图纸（dim_scale=None）及稀疏 2 标注 1:50 图纸均能准确还原 1:1 真实毫米，且不误伤 1:1 机械图。"""
@@ -633,6 +662,62 @@ class TestBatch5CidFallbackAndArchScale(unittest.TestCase):
                 txt_val = float(dim.dxf.text)
                 meas_val = float(dim.get_measurement())
                 self.assertAlmostEqual(meas_val, txt_val, delta=max(1.0, 0.01 * txt_val))
+
+
+    def test_truncated_hmtx_composite_glyph_decomposition(self):
+        """验证 hmtx 截断字体中包含复合字形（Composite Glyph）时，glyf 直取路径可正确递归展开全部子组件轮廓。"""
+        import struct as _struct
+
+        fb = FontBuilder(1000, isTTF=True)
+        glyph_order = [".notdef", "base_rect", "comp_char"]
+        fb.setupGlyphOrder(glyph_order)
+        fb.setupCharacterMap({})
+
+        pen_base = TTGlyphPen(None)
+        pen_base.moveTo((100, 100))
+        pen_base.lineTo((400, 100))
+        pen_base.lineTo((400, 800))
+        pen_base.lineTo((100, 800))
+        pen_base.closePath()
+        base_g = pen_base.glyph()
+
+        pen_comp = TTGlyphPen({"base_rect": base_g})
+        pen_comp.addComponent("base_rect", (1, 0, 0, 1, 0, 0))
+        pen_comp.addComponent("base_rect", (1, 0, 0, 1, 450, 0))
+        comp_g = pen_comp.glyph()
+
+        fb.setupGlyf({".notdef": base_g, "base_rect": base_g, "comp_char": comp_g})
+        fb.setupHorizontalMetrics({n: (1000, 50) for n in glyph_order})
+        fb.setupHorizontalHeader(ascent=850, descent=-150)
+        fb.setupNameTable({"familyName": "CompCJK", "styleName": "Regular"})
+        fb.setupOS2()
+        fb.setupPost()
+
+        buf = io.BytesIO()
+        fb.save(buf)
+        raw = bytearray(buf.getvalue())
+        num_tables = _struct.unpack(">H", raw[4:6])[0]
+        for i in range(num_tables):
+            off = 12 + i * 16
+            if bytes(raw[off : off + 4]) == b"hmtx":
+                raw[off + 12 : off + 16] = _struct.pack(">I", 2)
+                break
+
+        entry = {"font_bytes": bytes(raw), "cid2gid": "Identity", "ttfont": None}
+        self.assertIsNone(_get_loaded_ttfont(entry))
+        self.assertIsNotNone(_get_loaded_glyf_direct(entry))
+
+        grp = {
+            "x": 50.0, "y": 50.0, "end_x": 70.0, "end_y": 50.0,
+            "font_h": 16.0, "angle": 0.0, "layer": "0", "aci": 7,
+            "chars": [
+                {"text": "外", "fontname": "ABCDEF+CompCJK", "cid": 2, "matrix": (16, 0, 0, 16, 50, 50)},
+            ],
+        }
+        strokes = extract_cid_group_vector_strokes(grp, {"ABCDEF+": entry}, all_strokes_pt=[])
+        # 复合字形包含 2 个子组件矩形，展开后应得到 2 条独立闭合轮廓
+        self.assertEqual(len(strokes), 2)
+        self.assertTrue(all(s["closed"] and len(s["pts"]) >= 4 for s in strokes))
 
 
 if __name__ == "__main__":

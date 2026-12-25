@@ -13,7 +13,9 @@ from fontTools.pens.ttGlyphPen import TTGlyphPen
 
 from pdf2cad.core.annotations import _resolve_arch_true_scale, _resolve_safe_auto_scale
 from pdf2cad.core.cid_font_fallback import (
+    _get_loaded_ttfont,
     detect_untrusted_cid_fonts,
+    extract_cid_group_vector_strokes,
     is_garbled_cid_text,
     is_subset_fontname,
     recover_cid_unicode_from_glyphs,
@@ -196,6 +198,130 @@ def _write_arch_1to50_pdf(path):
     _add_arch_horiz_dim(420.0, 960.0, 750)
     _add_arch_horiz_dim(620.0, 960.0, 2400)
     _add_arch_horiz_dim(960.0, 960.0, 1200)
+
+    content = ("\n".join(cmds) + "\n").encode("ascii")
+    objs = [
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 1684 1191] "
+        b"/Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>",
+        f"<< /Length {len(content)} >>\nstream\n".encode("ascii") + content + b"endstream",
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    ]
+    with open(path, "wb") as f:
+        f.write(_build_pdf_with_objects(objs))
+
+
+def _build_truncated_hmtx_ttf_bytes():
+    """构造真实 hmtx 表被截断的子集 TTF（复现 JQG 建筑图纸 TTLibError: not enough 'hmtx' table data）。"""
+    import struct as _struct
+
+    raw = bytearray(_build_minimal_subset_ttf_bytes())
+    num_tables = _struct.unpack(">H", raw[4:6])[0]
+    for i in range(num_tables):
+        rec_off = 12 + i * 16
+        tag = bytes(raw[rec_off : rec_off + 4])
+        if tag == b"hmtx":
+            # 将 hmtx 表长度改写为 2 字节（远小于 5*4=20 字节），构造与真实损坏子集字体一致的截断表
+            raw[rec_off + 12 : rec_off + 16] = _struct.pack(">I", 2)
+            break
+    return bytes(raw)
+
+
+def _write_truncated_hmtx_cid_pdf(path, include_content_strokes=False):
+    """生成嵌入 hmtx 截断损坏的子集 Type0/CID 字体（带 -WinCharSetFFFF-H 后缀）的矢量 PDF。"""
+    ttf_bytes = _build_truncated_hmtx_ttf_bytes()
+    ttf_comp = zlib.compress(ttf_bytes)
+
+    tounicode = (
+        "/CIDInit /ProcSet findresource begin\n"
+        "12 dict begin\n"
+        "begincmap\n"
+        "/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def\n"
+        "/CMapName /Adobe-Identity-UCS def\n"
+        "/CMapType 2 def\n"
+        "1 begincodespacerange\n"
+        "<0000> <FFFF>\n"
+        "endcodespacerange\n"
+        "4 beginbfchar\n"
+        "<0001> <5916>\n"
+        "<0002> <5916>\n"
+        "<0003> <5916>\n"
+        "<0004> <5916>\n"
+        "endbfchar\n"
+        "endcmap\n"
+        "CMapName currentdict /CMap defineresource pop\n"
+        "end\n"
+        "end\n"
+    ).encode("ascii")
+
+    extra_strokes = ""
+    if include_content_strokes:
+        # 在第一组损坏 CID 文本 (100..148, 220..232) 区域内放 2 条字形级内容流矢量笔画
+        extra_strokes = (
+            "q 0.4 w 0 0 0 RG 102 222 m 108 222 l 108 230 l 102 230 l h S Q\n"
+            "q 0.4 w 0 0 0 RG 114 222 m 120 230 l S Q\n"
+        )
+
+    content = (
+        "q 0.5 w 0 0 0 RG 50 50 500 300 re S Q\n"
+        + extra_strokes
+        + "q 0 0 0 rg\n"
+        "BT /F1 12 Tf 1 0 0 1 100 220 Tm <0001000200030004> Tj ET\n"
+        "BT /F1 12 Tf 1 0 0 1 100 180 Tm <00010002> Tj ET\n"
+        "BT /F2 12 Tf 1 0 0 1 100 120 Tm (PLAN 1:50) Tj ET\n"
+        "Q\n"
+    ).encode("ascii")
+
+    objs = [
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 400] "
+        b"/Resources << /Font << /F1 5 0 R /F2 10 0 R >> >> /Contents 4 0 R >>",
+        f"<< /Length {len(content)} >>\nstream\n".encode("ascii") + content + b"endstream",
+        b"<< /Type /Font /Subtype /Type0 /BaseFont /STNOQQ+SimSun-WinCharSetFFFF-H /Encoding /Identity-H "
+        b"/DescendantFonts [6 0 R] /ToUnicode 9 0 R >>",
+        b"<< /Type /Font /Subtype /CIDFontType2 /BaseFont /STNOQQ+SimSun-WinCharSetFFFF-H "
+        b"/CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> "
+        b"/FontDescriptor 7 0 R /DW 1000 /CIDToGIDMap /Identity >>",
+        b"<< /Type /FontDescriptor /FontName /STNOQQ+SimSun /Flags 4 "
+        b"/FontBBox [0 -150 1000 850] /ItalicAngle 0 /Ascent 850 /Descent -150 /CapHeight 700 /StemV 80 "
+        b"/FontFile2 8 0 R >>",
+        f"<< /Length {len(ttf_comp)} /Length1 {len(ttf_bytes)} /Filter /FlateDecode >>\nstream\n".encode("ascii")
+        + ttf_comp
+        + b"\nendstream",
+        f"<< /Length {len(tounicode)} >>\nstream\n".encode("ascii") + tounicode + b"endstream",
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    ]
+    with open(path, "wb") as f:
+        f.write(_build_pdf_with_objects(objs))
+
+
+def _write_sparse_arch_1to50_pdf(path):
+    """生成仅有 2 组 1:50 建筑标注（1800 与 750）的稀疏建筑 PDF，验证少标注/多视口场景仍准确还原 1:1 真实毫米。"""
+    mm_per_pt_50 = 50.0 * 25.4 / 72.0
+    cmds = [
+        "q 0.5 w 0 0 0 RG 120 200 1200 700 re S Q",
+        "q 0.5 w 0 0 0 RG 120 550 m 1320 550 l S Q",
+    ]
+    for x0_pt, y_pt, value_mm in ((200.0, 960.0, 1800), (500.0, 960.0, 750)):
+        dist_pt = value_mm / mm_per_pt_50
+        x1_pt = x0_pt + dist_pt
+        tick_half = 3.0
+        cmds.append(f"q 0.3 w 0 0.6 0 RG {x0_pt:.4f} {y_pt - 28:.4f} m {x0_pt:.4f} {y_pt + 10:.4f} l S Q")
+        cmds.append(f"q 0.3 w 0 0.6 0 RG {x1_pt:.4f} {y_pt - 28:.4f} m {x1_pt:.4f} {y_pt + 10:.4f} l S Q")
+        cmds.append(f"q 0.3 w 0 0.6 0 RG {x0_pt - 4:.4f} {y_pt:.4f} m {x1_pt + 4:.4f} {y_pt:.4f} l S Q")
+        cmds.append(
+            f"q 0.8 w 0 0.6 0 RG {x0_pt - tick_half:.4f} {y_pt - tick_half:.4f} m "
+            f"{x0_pt + tick_half:.4f} {y_pt + tick_half:.4f} l S Q"
+        )
+        cmds.append(
+            f"q 0.8 w 0 0.6 0 RG {x1_pt - tick_half:.4f} {y_pt - tick_half:.4f} m "
+            f"{x1_pt + tick_half:.4f} {y_pt + tick_half:.4f} l S Q"
+        )
+        mx = 0.5 * (x0_pt + x1_pt) - 10.0
+        my = y_pt + 4.5
+        cmds.append(f"q 0 0.6 0 rg BT /F1 8 Tf 1 0 0 1 {mx:.4f} {my:.4f} Tm ({int(value_mm)}) Tj ET Q")
 
     content = ("\n".join(cmds) + "\n").encode("ascii")
     objs = [
@@ -408,6 +534,105 @@ class TestBatch5CidFallbackAndArchScale(unittest.TestCase):
             res2 = json.loads(buf2.getvalue())
             self.assertFalse(res2["arch_true_scale"])
             self.assertAlmostEqual(res2["dimlfac"], 50.0, delta=0.5)
+
+
+    def test_truncated_hmtx_ttfont_atomic_cache_and_no_crash(self):
+        """复现真实 JQG 子集字体 hmtx 表截断损坏场景：绝不产生半初始化缓存、不抛 KeyError、不输出乱码 TEXT。"""
+        bad_ttf = _build_truncated_hmtx_ttf_bytes()
+        entry = {"font_bytes": bad_ttf, "cid2gid": "Identity", "ttfont": None}
+
+        # 1) 首次与二次加载均返回 None，且不留下 ttfont 非空但缺少 glyph_set 的半初始化状态
+        self.assertIsNone(_get_loaded_ttfont(entry))
+        self.assertTrue(entry.get("load_failed"))
+        self.assertIsNone(entry.get("ttfont"))
+        self.assertNotIn("glyph_set", entry)
+        self.assertIsNone(_get_loaded_ttfont(entry))
+
+        # 2) extract_cid_group_vector_strokes 绝不抛 KeyError；无内容流笔画时返回空列表（跳过不画假框）
+        grp = {
+            "x": 100.0,
+            "y": 220.0,
+            "end_x": 148.0,
+            "end_y": 220.0,
+            "font_h": 12.0,
+            "angle": 0.0,
+            "layer": "0",
+            "aci": 7,
+            "chars": [
+                {"text": "外", "fontname": "STNOQQ+SimSun-WinCharSetFFFF-H", "cid": 1, "matrix": (12, 0, 0, 12, 100, 220)},
+                {"text": "外", "fontname": "STNOQQ+SimSun-WinCharSetFFFF-H", "cid": 2, "matrix": (12, 0, 0, 12, 112, 220)},
+            ],
+        }
+        strokes = extract_cid_group_vector_strokes(grp, {"STNOQQ+": entry}, all_strokes_pt=[])
+        self.assertEqual(strokes, [])
+
+        # 3) 端到端转换：无内容流笔画时干净跳过，不崩溃、无乱码 TEXT、健康 TEXT 保留、ezdxf audit 0/0
+        with tempfile.TemporaryDirectory() as td:
+            pdf_bad = os.path.join(td, "bad_hmtx.pdf")
+            dxf_bad = os.path.join(td, "bad_hmtx.dxf")
+            _write_truncated_hmtx_cid_pdf(pdf_bad, include_content_strokes=False)
+
+            st = convert_pdf_to_dxf(pdf_bad, dxf_bad, config=EngineConfig(shx_text_fidelity="balanced"))
+            self.assertEqual(st["corrupted_cid_groups_fallback"], 2)
+            self.assertEqual(st["corrupted_cid_groups_skipped"], 2)
+            doc = ezdxf.readfile(dxf_bad)
+            aud = doc.audit()
+            self.assertEqual(len(aud.errors), 0)
+            self.assertEqual(len(aud.fixes), 0)
+            txts = [e.dxf.text for e in doc.modelspace().query("TEXT")]
+            self.assertFalse(any("外" in t for t in txts))
+            self.assertTrue(any("PLAN 1:50" in t for t in txts))
+
+            # 4) 端到端转换：带内容流字形笔画时，直接 1:1 抓取内容流笔画打包为 SHX_TXT_* 块
+            pdf_cs = os.path.join(td, "bad_hmtx_cs.pdf")
+            dxf_cs = os.path.join(td, "bad_hmtx_cs.dxf")
+            _write_truncated_hmtx_cid_pdf(pdf_cs, include_content_strokes=True)
+            st_cs = convert_pdf_to_dxf(pdf_cs, dxf_cs, config=EngineConfig(shx_text_fidelity="auto"))
+            self.assertEqual(st_cs["corrupted_cid_groups_fallback"], 2)
+            self.assertEqual(st_cs["corrupted_cid_groups_skipped"], 1)
+            self.assertGreaterEqual(st_cs["exact_shx_blocks"], 1)
+            doc_cs = ezdxf.readfile(dxf_cs)
+            aud_cs = doc_cs.audit()
+            self.assertEqual(len(aud_cs.errors), 0)
+            self.assertEqual(len(aud_cs.fixes), 0)
+            self.assertTrue(any(e.dxf.name.startswith("SHX_TXT_") for e in doc_cs.modelspace().query("INSERT")))
+
+    def test_arch_true_scale_bimodal_noisy_and_sparse_1to50(self):
+        """验证多视口/含异常值图纸（dim_scale=None）及稀疏 2 标注 1:50 图纸均能准确还原 1:1 真实毫米，且不误伤 1:1 机械图。"""
+        paper_sc = 25.4 / 72.0
+
+        # 1) 多视口/含噪声：4 个 1:50 + 3 个 1:20 + 2 个杂散异常值 -> _resolve_safe_auto_scale 返回 dim_scale=None
+        bimodal_ratios = [50.0 * paper_sc] * 4 + [20.0 * paper_sc] * 3 + [12.0, 12.1]
+        auto_b, dim_b = _resolve_safe_auto_scale(bimodal_ratios, page_size_pt=(1684.0, 1191.0))
+        self.assertIsNone(dim_b)
+        sc_b, n_b = _resolve_arch_true_scale(bimodal_ratios, auto_b, dim_b, enabled=True)
+        self.assertEqual(n_b, 50)
+        self.assertAlmostEqual(sc_b, 50.0 * paper_sc, places=4)
+
+        # 2) 1:1 机械图带少量异常标注 -> 保持 1:1 不被误放大
+        mech_1to1 = [paper_sc] * 6 + [50.0 * paper_sc] * 2
+        auto_m1, dim_m1 = _resolve_safe_auto_scale(mech_1to1, page_size_pt=(842.0, 595.0))
+        sc_m1, n_m1 = _resolve_arch_true_scale(mech_1to1, auto_m1, dim_m1, enabled=True)
+        self.assertIsNone(n_m1)
+        self.assertAlmostEqual(sc_m1, paper_sc, places=4)
+
+        # 3) 端到端稀疏 2 标注 1:50 建筑 PDF（仅 1800 与 750）-> get_measurement() ≈ text
+        with tempfile.TemporaryDirectory() as td:
+            pdf_sp = os.path.join(td, "sparse_1to50.pdf")
+            dxf_sp = os.path.join(td, "sparse_1to50.dxf")
+            _write_sparse_arch_1to50_pdf(pdf_sp)
+            st_sp = convert_pdf_to_dxf(pdf_sp, dxf_sp, config=EngineConfig(shx_text_fidelity="exact"))
+            self.assertEqual(st_sp["arch_plot_scale_n"], 50)
+            doc_sp = ezdxf.readfile(dxf_sp)
+            aud_sp = doc_sp.audit()
+            self.assertEqual(len(aud_sp.errors), 0)
+            self.assertEqual(len(aud_sp.fixes), 0)
+            dims = list(doc_sp.modelspace().query("DIMENSION"))
+            self.assertEqual(len(dims), 2)
+            for dim in dims:
+                txt_val = float(dim.dxf.text)
+                meas_val = float(dim.get_measurement())
+                self.assertAlmostEqual(meas_val, txt_val, delta=max(1.0, 0.01 * txt_val))
 
 
 if __name__ == "__main__":

@@ -236,22 +236,38 @@ def _collect_page_font_dicts(page_obj):
 
 
 def _get_loaded_ttfont(entry):
+    """原子加载嵌入 TTF：仅当 head/glyph_order/glyph_set 全部解析成功后才写入缓存，绝不留下半初始化状态。"""
     if entry is None:
         return None
-    if entry.get("ttfont") is not None:
-        return entry["ttfont"]
     if entry.get("load_failed"):
         return None
+    if (
+        entry.get("ttfont") is not None
+        and entry.get("glyph_set") is not None
+        and entry.get("glyph_order") is not None
+        and entry.get("upem") is not None
+    ):
+        return entry["ttfont"]
     try:
         from fontTools.ttLib import TTFont
         tt = TTFont(io.BytesIO(entry["font_bytes"]), lazy=True)
+        upem = float(tt["head"].unitsPerEm or 1000.0)
+        glyph_order = tt.getGlyphOrder()
+        glyph_set = tt.getGlyphSet()
+        if not glyph_order or glyph_set is None:
+            raise ValueError("empty glyph_order or glyph_set")
+        # 全部解析成功后再原子写入 entry，避免 hmtx 截断等异常留下 ttfont 非空但缺少 glyph_set
+        entry["upem"] = upem
+        entry["glyph_order"] = glyph_order
+        entry["glyph_set"] = glyph_set
         entry["ttfont"] = tt
-        entry["upem"] = float(tt["head"].unitsPerEm or 1000.0)
-        entry["glyph_order"] = tt.getGlyphOrder()
-        entry["glyph_set"] = tt.getGlyphSet()
         return tt
     except Exception:
         entry["load_failed"] = True
+        entry["ttfont"] = None
+        entry.pop("glyph_set", None)
+        entry.pop("glyph_order", None)
+        entry.pop("upem", None)
         return None
 
 
@@ -338,11 +354,53 @@ def _recording_to_contours(recording_value):
     return contours
 
 
-def extract_cid_group_vector_strokes(group_item, font_entries, all_strokes_pt=None):
+def _extract_content_stream_strokes_for_group(group_item, all_strokes_pt, consumed_stroke_indices=None):
+    """从 PDF 内容流矢量路径中抓取落在该 CID 文本组包围盒内的字形级矢量笔画（排除贯穿文字的长轮廓/图框线）。"""
+    if not all_strokes_pt:
+        return []
+    font_h = max(float(group_item.get("font_h", 8.0) or 8.0), 2.0)
+    xs = [float(group_item.get("x", 0.0)), float(group_item.get("end_x", group_item.get("x", 0.0)))]
+    ys = [float(group_item.get("y", 0.0)), float(group_item.get("end_y", group_item.get("y", 0.0)))]
+    ang = abs(float(group_item.get("angle", 0.0) or 0.0)) % 180.0
+    if 45.0 < ang < 135.0:
+        gx0 = min(xs) - font_h * 1.15
+        gx1 = max(xs) + font_h * 0.35
+        gy0 = min(ys) - font_h * 0.25
+        gy1 = max(ys) + font_h * 0.25
+    else:
+        gx0 = min(xs) - font_h * 0.25
+        gx1 = max(xs) + font_h * 0.25
+        gy0 = min(ys) - font_h * 0.30
+        gy1 = max(ys) + font_h * 1.15
+
+    pad = max(1.5, 0.35 * font_h)
+    max_glyph_span = max(font_h * 2.2, 12.0)
+    matched = []
+    for s_idx, s_info in enumerate(all_strokes_pt):
+        if consumed_stroke_indices is not None and s_idx in consumed_stroke_indices:
+            continue
+        pts = s_info.get("pts")
+        if not pts or len(pts) < 2:
+            continue
+        sx0 = min(p[0] for p in pts)
+        sx1 = max(p[0] for p in pts)
+        sy0 = min(p[1] for p in pts)
+        sy1 = max(p[1] for p in pts)
+        if (sx1 - sx0) > max_glyph_span or (sy1 - sy0) > max_glyph_span:
+            continue
+        if sx0 >= gx0 - pad and sx1 <= gx1 + pad and sy0 >= gy0 - pad and sy1 <= gy1 + pad:
+            matched.append(s_info)
+            if consumed_stroke_indices is not None:
+                consumed_stroke_indices.add(s_idx)
+    return matched
+
+
+def extract_cid_group_vector_strokes(group_item, font_entries, all_strokes_pt=None, consumed_stroke_indices=None):
     """
     将 ToUnicode 损坏/塌缩的子集化 CID 字体文本组转换为 1:1 矢量笔画列表（供打包为 SHX_TXT_k 块）：
-    1. 优先从 PDF 嵌入字体流（FontFile2/FontFile3）按各字符原始 (cid, matrix) 提取精确字形轮廓；
-    2. 若嵌入字体流不可用，检查该文本区域是否已有重合的矢量路径，否则生成保守几何占位轮廓，确保绝不输出乱码 TEXT。
+    1. 若 PDF 嵌入字体流可被 fontTools 完整原子加载，按各字符原始 (cid, matrix) 提取 1:1 精确字形轮廓；
+    2. 若嵌入字体 hmtx/表损坏导致 fontTools 加载失败，改为从 PDF 内容流抓取重合的字形级矢量笔画 1:1 打包为 SHX_TXT_k 块；
+    3. 若两者均无可用矢量笔画（如纯 Type0 位图或损坏裁剪字体且无内容流路径），返回空列表（跳过该组、绝不输出乱码 TEXT 或假方框）。
     """
     chars = group_item.get("chars") or []
     layer = group_item.get("layer", "0")
@@ -363,7 +421,15 @@ def extract_cid_group_vector_strokes(group_item, font_entries, all_strokes_pt=No
             tt = _get_loaded_ttfont(entry)
             cid = ch.get("cid")
             mat = ch.get("matrix")
-            if tt is None or cid is None or not mat or len(mat) != 6:
+            if (
+                tt is None
+                or entry is None
+                or entry.get("glyph_set") is None
+                or entry.get("glyph_order") is None
+                or cid is None
+                or not mat
+                or len(mat) != 6
+            ):
                 continue
             cid_i = int(cid)
             c2g = entry.get("cid2gid", "Identity")
@@ -412,24 +478,8 @@ def extract_cid_group_vector_strokes(group_item, font_entries, all_strokes_pt=No
     if out_strokes:
         return out_strokes
 
-    # 回退：若该 PDF 未内嵌 FontFile2/FontFile3（如合成测试或外部引用），为每个字符生成保守矢量笔画占位，杜绝乱码 TEXT
-    if chars:
-        for ch in chars:
-            mat = ch.get("matrix")
-            if not mat or len(mat) != 6:
-                continue
-            a, b, c_m, d_m, e_m, f_m = [float(v) for v in mat]
-            # 单位方框内缩 [0.1, 0.9] x [0.05, 0.85]
-            box = [(0.1, 0.05), (0.9, 0.05), (0.9, 0.85), (0.1, 0.85)]
-            pts_pt = [(a * gx + c_m * gy + e_m, b * gx + d_m * gy + f_m) for gx, gy in box]
-            out_strokes.append({
-                "pts": pts_pt,
-                "closed": True,
-                "layer": layer,
-                "aci": aci,
-                "has_bezier": False,
-                "ltype": None,
-                "dash_period_pt": 0.0,
-                "lineweight": None,
-            })
-    return out_strokes
+    # 回退：fontTools 无法加载（如子集字体 hmtx 截断损坏）时，从 PDF 内容流抓取重合矢量笔画 1:1 打包为 SHX_TXT_k 块；
+    # 若内容流也无矢量笔画，则返回空列表（跳过该文字组，宁缺毋滥，绝不输出乱码 TEXT 或占位方框）。
+    return _extract_content_stream_strokes_for_group(
+        group_item, all_strokes_pt, consumed_stroke_indices=consumed_stroke_indices
+    )

@@ -660,10 +660,13 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
     if len(all_strokes_pt) < 5 and len(pdf_texts_pt) == 0 and len(hatches_pt) == 0:
         return None
 
-    # 子集化 CID 字体 ToUnicode 塌缩/损坏自动分流：不输出乱码 TEXT，从嵌入字形提取 1:1 矢量轮廓打包为 SHX_TXT_k 块
+    # 子集化 CID 字体 ToUnicode 塌缩/损坏自动分流：不输出乱码 TEXT，优先提取 1:1 字形或内容流矢量轮廓打包为 SHX_TXT_k 块；
+    # 若字形表损坏且内容流无矢量笔画，则干净跳过（宁缺毋滥，不写乱码 TEXT）。
     cid_fallback_clusters_pt = []
     cid_fallback_strokes_pt = []
+    cid_consumed_stroke_indices = set()
     corrupted_cid_groups_fallback = 0
+    corrupted_cid_groups_skipped = 0
     if bool(getattr(cfg, "cid_font_fallback", True)) and pdf_texts_pt:
         untrusted_groups = [g for g in pdf_texts_pt if g.get("cid_untrusted")]
         if untrusted_groups:
@@ -671,10 +674,17 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
             clean_texts = []
             for g in pdf_texts_pt:
                 if g.get("cid_untrusted"):
-                    g_strokes = extract_cid_group_vector_strokes(g, font_entries, all_strokes_pt=all_strokes_pt)
+                    g_strokes = extract_cid_group_vector_strokes(
+                        g,
+                        font_entries,
+                        all_strokes_pt=all_strokes_pt,
+                        consumed_stroke_indices=cid_consumed_stroke_indices,
+                    )
                     if g_strokes:
                         cid_fallback_clusters_pt.append(g_strokes)
                         cid_fallback_strokes_pt.extend(g_strokes)
+                    else:
+                        corrupted_cid_groups_skipped += 1
                     corrupted_cid_groups_fallback += 1
                 else:
                     clean_texts.append(g)
@@ -704,6 +714,8 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
         exact_shx_clusters_out=exact_shx_clusters_pt,
         scale_info_out=scale_info,
     )
+    if cid_consumed_stroke_indices:
+        used_stroke_indices.update(cid_consumed_stroke_indices)
     if cid_fallback_clusters_pt:
         exact_shx_clusters_pt.extend(cid_fallback_clusters_pt)
     if cid_fallback_strokes_pt:
@@ -959,6 +971,7 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
         "dimlfac": dimlfac,
         "arch_plot_scale_n": arch_plot_scale_n,
         "corrupted_cid_groups_fallback": corrupted_cid_groups_fallback,
+        "corrupted_cid_groups_skipped": corrupted_cid_groups_skipped,
         "lines_out": lines_out,
         "exact_shx_lines_out": exact_shx_lines_out,
         "circles_out": circles_out,
@@ -993,6 +1006,7 @@ def convert_vector_pdf_to_dxf(pdf_path, out_dxf_path, config: EngineConfig = Non
     total_overkill_removed_polys = 0
     total_overkill_removed_solids = 0
     total_corrupted_cid_fallback = 0
+    total_corrupted_cid_skipped = 0
     scale_from_pt = cfg.user_scale or 1.0
     global_ltscale = round(max(0.1, min(1000.0, scale_from_pt / PT_TO_MM)), 4)
     global_dimlfac = 1.0
@@ -1019,6 +1033,7 @@ def convert_vector_pdf_to_dxf(pdf_path, out_dxf_path, config: EngineConfig = Non
             if page_res.get("arch_plot_scale_n") is not None:
                 arch_plot_scale_n = page_res.get("arch_plot_scale_n")
             total_corrupted_cid_fallback += int(page_res.get("corrupted_cid_groups_fallback", 0))
+            total_corrupted_cid_skipped += int(page_res.get("corrupted_cid_groups_skipped", 0))
             all_oc_layers.extend(page_res["oc_layers"])
             total_absorbed += page_res["absorbed"]
             total_contour_rebuilt += int(page_res.get("contour_polylines_rebuilt", 0))
@@ -1117,6 +1132,7 @@ def convert_vector_pdf_to_dxf(pdf_path, out_dxf_path, config: EngineConfig = Non
         dimlfac=global_dimlfac,
         arch_plot_scale_n=arch_plot_scale_n,
         corrupted_cid_groups_fallback=total_corrupted_cid_fallback,
+        corrupted_cid_groups_skipped=total_corrupted_cid_skipped,
     )
 
 
@@ -1134,6 +1150,7 @@ def _finalize_and_write_dxf(
     dimlfac=1.0,
     arch_plot_scale_n=None,
     corrupted_cid_groups_fallback=0,
+    corrupted_cid_groups_skipped=0,
 ):
     if not lines_out and not exact_shx_lines_out and not circles_out and not polylines_out and not exact_shx_polylines_out and not texts_out and not hatches_out and not sym_blocks_out:
         raise ValueError(
@@ -1259,6 +1276,7 @@ def _finalize_and_write_dxf(
         "overkill_dedup": bool(getattr(cfg, "overkill_dedup", True)),
         "cid_font_fallback": bool(getattr(cfg, "cid_font_fallback", True)),
         "corrupted_cid_groups_fallback": corrupted_cid_groups_fallback,
+        "corrupted_cid_groups_skipped": corrupted_cid_groups_skipped,
         "arch_true_scale": bool(getattr(cfg, "arch_true_scale", True)),
         "arch_plot_scale_n": arch_plot_scale_n,
         "dimlfac": round(float(dimlfac or 1.0), 4),
@@ -1346,6 +1364,7 @@ def convert_vector_pdf_pages_to_dxfs(pdf_path, page_output_pairs, config: Engine
             dimlfac=float(page_res.get("dimlfac", 1.0)),
             arch_plot_scale_n=page_res.get("arch_plot_scale_n"),
             corrupted_cid_groups_fallback=int(page_res.get("corrupted_cid_groups_fallback", 0)),
+            corrupted_cid_groups_skipped=int(page_res.get("corrupted_cid_groups_skipped", 0)),
         )
         results.append({"input": pdf_path, "output": out_dxf_path, "stats": stats})
     return results

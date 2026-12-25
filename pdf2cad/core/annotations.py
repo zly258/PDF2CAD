@@ -810,38 +810,52 @@ _STANDARD_ARCH_PLOT_SCALES = (
 def _resolve_arch_true_scale(scale_ratios, auto_scale, dim_scale, enabled=True):
     """识别 1:N 标准建筑/工程出图比例（如 1:50 / 1:100），还原 1:1 真实毫米坐标。
 
-    当 _resolve_safe_auto_scale 因图幅/字高门禁回退至纸面比例 25.4/72，且标注实测比值
-    与某标准整数出图比例 N 在 ±2.5% 内高度一致（至少 3 个紧致内点）时，采用
-    N * (25.4 / 72.0) mm/pt，使 DXF 中 DIMENSION.get_measurement() 与标注文字一致。
+    不依赖 _resolve_safe_auto_scale 的全局中位数（多视口/含异常值建筑图纸可能使 dim_scale=None），
+    直接对全部有效 (标注数值 / 纸面pt距离) 比值在标准整数比例集合上做众数投票：
+    - 若已有非纸面机械比例（如 1:2 / 1:5）或 1:1 票数占优，保持原比例不动；
+    - 否则选取 ±3.5% 容差内得票最多的标准整数比例 N，满足一致性门禁时采用
+      N * (25.4 / 72.0) mm/pt，使 DXF 中 DIMENSION.get_measurement() 与标注文字一致。
     返回 (final_auto_scale, matched_plot_scale_n_or_None)。
     """
     paper_scale = 25.4 / 72.0
-    if not enabled or dim_scale is None:
+    if not enabled:
         return auto_scale, None
+    # 若 _resolve_safe_auto_scale 已采用非纸面真实比例（如 1:2 / 1:5 机械图），保持原值
     if abs(auto_scale - paper_scale) > 1e-4:
         return auto_scale, None
 
     valid = [float(r) for r in (scale_ratios or ()) if r is not None and math.isfinite(r) and r > 1e-4]
-    if len(valid) < 3:
+    if len(valid) < 2:
         return auto_scale, None
 
-    med0 = float(np.median(valid))
-    inliers = [r for r in valid if 0.90 * med0 <= r <= 1.10 * med0]
-    if len(inliers) < 3:
+    # 统计 1:1 纸面比例票数，防止 1:1 机械图被少量异常标注误放大
+    paper_votes = sum(1 for r in valid if abs(r - paper_scale) / paper_scale <= 0.05)
+
+    best_n = None
+    best_votes = 0
+    best_err = float("inf")
+    for n in _STANDARD_ARCH_PLOT_SCALES:
+        target = n * paper_scale
+        hits = [r for r in valid if abs(r - target) / target <= 0.035]
+        cnt = len(hits)
+        if cnt == 0:
+            continue
+        med_err = abs(float(np.median(hits)) - target) / target
+        if cnt > best_votes or (cnt == best_votes and med_err < best_err):
+            best_n = int(n)
+            best_votes = cnt
+            best_err = med_err
+
+    if best_n is None or best_votes <= paper_votes:
         return auto_scale, None
 
-    med = float(np.median(inliers))
-    est_n = med / paper_scale
-    best_n = min(_STANDARD_ARCH_PLOT_SCALES, key=lambda n: abs(est_n - n))
-    if abs(est_n - best_n) / float(best_n) > 0.025:
-        return auto_scale, None
+    # 门禁：>=3 个独立标注命中同一标准比例且占比 >=25%，或稀疏图纸中 >=2 个在 ±2.5% 内一致且占比 >=50%
+    if best_votes >= 3 and best_votes >= 0.25 * len(valid):
+        return best_n * paper_scale, best_n
+    if best_votes == 2 and len(valid) <= 4 and best_err <= 0.025:
+        return best_n * paper_scale, best_n
 
-    target_scale = best_n * paper_scale
-    tight = [r for r in inliers if abs(r - target_scale) / target_scale <= 0.03]
-    if len(tight) < 3 or len(tight) < 0.60 * len(inliers):
-        return auto_scale, None
-
-    return target_scale, int(best_n)
+    return auto_scale, None
 
 
 def assemble_all_annotations(
@@ -1509,14 +1523,20 @@ def assemble_all_annotations(
 
     auto_scale, dim_scale = _resolve_safe_auto_scale(scale_ratios, pdf_texts_pt=pdf_texts_pt, page_size_pt=page_size_pt)
     arch_true_enabled = bool(getattr(cfg, "arch_true_scale", True))
-    auto_scale, arch_plot_n = _resolve_arch_true_scale(
-        scale_ratios, auto_scale, dim_scale, enabled=arch_true_enabled
+    est_true_scale, est_plot_n = _resolve_arch_true_scale(
+        scale_ratios, auto_scale, dim_scale, enabled=True
     )
+    if arch_true_enabled and est_plot_n is not None:
+        auto_scale = est_true_scale
+        arch_plot_n = est_plot_n
+    else:
+        arch_plot_n = None
     if isinstance(scale_info_out, dict):
         scale_info_out["auto_scale"] = auto_scale
-        scale_info_out["dim_scale"] = dim_scale
+        scale_info_out["dim_scale"] = dim_scale if dim_scale is not None else (est_true_scale if est_plot_n is not None else None)
         scale_info_out["arch_plot_scale_n"] = arch_plot_n
-    check_scale = dim_scale if dim_scale is not None else auto_scale
+        scale_info_out["arch_plot_scale_n_est"] = est_plot_n
+    check_scale = auto_scale if arch_plot_n is not None else (dim_scale if dim_scale is not None else auto_scale)
 
     native_dimensions = []
     for d in assembled_dims_pt:

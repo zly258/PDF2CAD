@@ -19,6 +19,7 @@ import re
 import pdfplumber
 import numpy as np
 
+from .cid_font_fallback import _normalize_font_key, detect_untrusted_cid_fonts
 from .encoding import (
     GDT_SYMBOL_MAP,
     auto_fix_pdf_mojibake,
@@ -107,8 +108,19 @@ def _extract_page_chars_fast(pdf_path, page_index=0):
         if not pages:
             return chars_out
         target = pages[min(page_index, len(pages) - 1)]
+        class _CidTrackingAggregator(PDFPageAggregator):
+            def render_char(self, matrix, font, fontsize, scaling, rise, cid, ncs, graphicstate):
+                objs = getattr(self.cur_item, "_objs", None)
+                n_before = len(objs) if objs is not None else 0
+                adv = super().render_char(matrix, font, fontsize, scaling, rise, cid, ncs, graphicstate)
+                if objs is not None and len(objs) > n_before:
+                    item = objs[-1]
+                    if isinstance(item, LTChar):
+                        item._pdf_cid = cid
+                return adv
+
         rsrcmgr = PDFResourceManager()
-        device = PDFPageAggregator(rsrcmgr, laparams=None)
+        device = _CidTrackingAggregator(rsrcmgr, laparams=None)
         interpreter = _FastTextInterpreter(rsrcmgr, device)
         interpreter.process_page(target)
         layout = device.get_result()
@@ -123,6 +135,7 @@ def _extract_page_chars_fast(pdf_path, page_index=0):
                     "width": obj.width,
                     "height": obj.height,
                     "fontname": obj.fontname,
+                    "cid": getattr(obj, "_pdf_cid", None),
                     "non_stroking_color": ncolor,
                 })
             elif isinstance(obj, LTContainer):
@@ -264,6 +277,9 @@ def extract_sorted_pdf_texts(pdf_path, bt_records, escaped_slashes=None, all_str
                 "along": along,
                 "perp": perp,
                 "color": color,
+                "fontname": str(ch.get("fontname", "") or ""),
+                "cid": ch.get("cid"),
+                "matrix": ch.get("matrix"),
             })
 
         for sx, sy, s_ang, s_fh in escaped_slashes:
@@ -384,6 +400,12 @@ def extract_sorted_pdf_texts(pdf_path, bt_records, escaped_slashes=None, all_str
             layer = best_bt[2]
             if layer == "0" and aci == 3:
                 layer = "DIM"
+            fn_counts = defaultdict(int)
+            for c in cluster:
+                fn_c = c.get("fontname") or ""
+                if fn_c:
+                    fn_counts[fn_c] += 1
+            dom_font = max(fn_counts.items(), key=lambda kv: kv[1])[0] if fn_counts else ""
             out_groups.append({
                 "text": raw_str,
                 "x": sx,
@@ -397,7 +419,23 @@ def extract_sorted_pdf_texts(pdf_path, bt_records, escaped_slashes=None, all_str
                 "aci": aci,
                 "layer": layer,
                 "stream_pos": best_bt[3],
+                "fontname": dom_font,
+                "chars": [
+                    {
+                        "text": c["txt"],
+                        "fontname": c.get("fontname", ""),
+                        "cid": c.get("cid"),
+                        "matrix": c.get("matrix"),
+                    }
+                    for c in cluster
+                ],
             })
+
+        # 识别 ToUnicode 塌缩/损坏的子集化 CID 字体并标记不可信文本组
+        untrusted_fonts = detect_untrusted_cid_fonts(raw_chars, out_groups)
+        for g in out_groups:
+            fn_norm = _normalize_font_key(g.get("fontname", ""))
+            g["cid_untrusted"] = bool(g.get("is_garbled_cid") or (fn_norm and fn_norm in untrusted_fonts))
     finally:
         if close_doc and doc is not None:
             try:

@@ -786,7 +786,7 @@ def _write_sym_block_contents(wp, sb, use_lwpolyline, handle_gen=None, owner_han
 def _write_r12_dxf(
     out_dxf_path, safe_layers, lines_out, circles_out, arcs_out, polylines_out,
     solids_out, texts_out, dim_blocks, unique_sym_defs, sym_inserts,
-    extents, dim_txt_h, dim_arrow_sz, hatches_out=None, ltscale=1.0
+    extents, dim_txt_h, dim_arrow_sz, hatches_out=None, ltscale=1.0, dimlfac=1.0
 ):
     """写入严格符合 AutoCAD R12 (AC1009) 规范的 DXF 文件（GBK 编码，兼容旧系统）。"""
     ext_min_x, ext_min_y, ext_max_x, ext_max_y = extents
@@ -838,6 +838,9 @@ def _write_r12_dxf(
     wp(70, 1)
     wp(9, "$DIMDEC")
     wp(70, 0)
+    if abs(float(dimlfac or 1.0) - 1.0) > 1e-4:
+        wp(9, "$DIMLFAC")
+        wp(40, f"{float(dimlfac):.4f}")
     wp(0, "ENDSEC")
 
     wp(0, "SECTION")
@@ -896,6 +899,8 @@ def _write_r12_dxf(
     wp(42, "0.0")
     wp(44, f"{dim_arrow_sz * 0.5:.4f}")
     wp(140, f"{dim_txt_h:.4f}")
+    if abs(float(dimlfac or 1.0) - 1.0) > 1e-4:
+        wp(144, f"{float(dimlfac):.4f}")
     wp(147, f"{dim_txt_h * 0.25:.4f}")
     wp(73, 0)
     wp(74, 0)
@@ -908,6 +913,8 @@ def _write_r12_dxf(
     wp(44, f"{dim_arrow_sz * 0.5:.4f}")
     wp(140, f"{dim_txt_h:.4f}")
     wp(142, f"{dim_arrow_sz * 0.5:.4f}")
+    if abs(float(dimlfac or 1.0) - 1.0) > 1e-4:
+        wp(144, f"{float(dimlfac):.4f}")
     wp(147, f"{dim_txt_h * 0.25:.4f}")
     wp(73, 0)
     wp(74, 0)
@@ -1008,7 +1015,7 @@ def _write_modern_dxf(
     out_dxf_path, safe_layers, lines_out, circles_out, arcs_out, polylines_out,
     solids_out, texts_out, dim_blocks, unique_sym_defs, sym_inserts,
     extents, dim_txt_h, dim_arrow_sz, dxf_version="AC1032", use_lwpolyline=True,
-    hatches_out=None, ltscale=1.0
+    hatches_out=None, ltscale=1.0, dimlfac=1.0
 ):
     """写入严格符合 AutoCAD 2018 (AC1032, UTF-8) 或 R2000 (AC1015, GBK) 规范的现代 DXF 文件。
 
@@ -1224,6 +1231,8 @@ def _write_modern_dxf(
     wp(42, "0.0")
     wp(44, f"{dim_arrow_sz * 0.5:.4f}")
     wp(140, f"{dim_txt_h:.4f}")
+    if abs(float(dimlfac or 1.0) - 1.0) > 1e-4:
+        wp(144, f"{float(dimlfac):.4f}")
     wp(147, f"{dim_txt_h * 0.25:.4f}")
     wp(73, 0)
     wp(74, 0)
@@ -1242,6 +1251,8 @@ def _write_modern_dxf(
     wp(44, f"{dim_arrow_sz * 0.5:.4f}")
     wp(140, f"{dim_txt_h:.4f}")
     wp(142, f"{dim_arrow_sz * 0.5:.4f}")
+    if abs(float(dimlfac or 1.0) - 1.0) > 1e-4:
+        wp(144, f"{float(dimlfac):.4f}")
     wp(147, f"{dim_txt_h * 0.25:.4f}")
     wp(73, 0)
     wp(74, 0)
@@ -1510,6 +1521,9 @@ def _write_modern_dxf(
         wh(70, 1)
         wh(9, "$DIMDEC")
         wh(70, 0)
+        if abs(float(dimlfac or 1.0) - 1.0) > 1e-4:
+            wh(9, "$DIMLFAC")
+            wh(40, f"{float(dimlfac):.4f}")
         wh(0, "ENDSEC")
         f.writelines(body_lines)
 
@@ -1530,7 +1544,7 @@ def _write_r2000_dxf(
 def write_standard_dxf(
     out_dxf_path, all_layers, lines_out, circles_out, arcs_out, polylines_out,
     solids_out, texts_out, dimensions_out=None, sym_blocks_out=None,
-    use_lwpolyline=None, dxf_version=None, hatches_out=None, ltscale=None
+    use_lwpolyline=None, dxf_version=None, hatches_out=None, ltscale=None, dimlfac=None
 ):
     """写出标准 DXF 文件。默认输出 AutoCAD 2018 (AC1032, UTF-8)；兼容旧版 use_lwpolyline 参数。"""
     dimensions_out = dimensions_out or []
@@ -1552,12 +1566,13 @@ def write_standard_dxf(
     unique_sym_defs, sym_inserts = _prepare_sym_blocks(sym_blocks_out)
     extents = _compute_extents(lines_out, circles_out, arcs_out, polylines_out, texts_out, hatches_out=hatches_out)
     eff_ltscale = float(ltscale) if (ltscale is not None and math.isfinite(float(ltscale)) and float(ltscale) > 0) else 1.0
+    eff_dimlfac = float(dimlfac) if (dimlfac is not None and math.isfinite(float(dimlfac)) and float(dimlfac) > 0) else 1.0
 
     if resolved_ver == "AC1009":
         _write_r12_dxf(
             out_dxf_path, safe_layers, lines_out, circles_out, arcs_out, polylines_out,
             solids_out, texts_out, dim_blocks, unique_sym_defs, sym_inserts,
-            extents, dim_txt_h, dim_arrow_sz, hatches_out=hatches_out, ltscale=eff_ltscale
+            extents, dim_txt_h, dim_arrow_sz, hatches_out=hatches_out, ltscale=eff_ltscale, dimlfac=eff_dimlfac
         )
     else:
         _write_modern_dxf(
@@ -1565,6 +1580,6 @@ def write_standard_dxf(
             solids_out, texts_out, dim_blocks, unique_sym_defs, sym_inserts,
             extents, dim_txt_h, dim_arrow_sz,
             dxf_version=resolved_ver, use_lwpolyline=resolved_lw,
-            hatches_out=hatches_out, ltscale=eff_ltscale
+            hatches_out=hatches_out, ltscale=eff_ltscale, dimlfac=eff_dimlfac
         )
     return resolved_ver

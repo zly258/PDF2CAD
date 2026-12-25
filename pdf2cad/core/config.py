@@ -17,7 +17,7 @@ from dataclasses import dataclass
 
 SUPPORTED_DXF_VERSIONS = ("AC1032", "AC1015", "AC1009")
 DEFAULT_DXF_VERSION = "AC1032"
-SUPPORTED_SHX_FIDELITY = ("exact", "balanced", "strokes", "ocr")
+SUPPORTED_SHX_FIDELITY = ("exact", "balanced", "auto", "strokes", "ocr")
 DEFAULT_SHX_FIDELITY = "balanced"
 
 
@@ -65,7 +65,7 @@ def get_pdf_page_count(pdf_path):
 
 
 def resolve_shx_fidelity(cfg) -> str:
-    """解析最终生效的 SHX 文字保真策略（exact / balanced / strokes / ocr）。"""
+    """解析最终生效的 SHX 文字保真策略（exact / balanced / auto / strokes / ocr）。"""
     if cfg is None:
         return DEFAULT_SHX_FIDELITY
     raw = str(getattr(cfg, "shx_text_fidelity", DEFAULT_SHX_FIDELITY) or DEFAULT_SHX_FIDELITY).strip().lower()
@@ -106,6 +106,8 @@ class EngineConfig:
     shx_block_exact: bool = os.environ.get("SHX_BLOCK_EXACT", "1").lower() in ("1", "true", "yes")
     contour_polyline_rebuild: bool = os.environ.get("CONTOUR_POLYLINE_REBUILD", "1").lower() in ("1", "true", "yes")
     overkill_dedup: bool = os.environ.get("OVERKILL_DEDUP", "1").lower() in ("1", "true", "yes")
+    cid_font_fallback: bool = os.environ.get("CID_FONT_FALLBACK", "1").lower() in ("1", "true", "yes")
+    arch_true_scale: bool = os.environ.get("ARCH_TRUE_SCALE", "1").lower() in ("1", "true", "yes")
     keep_shx_strokes: bool = os.environ.get("KEEP_SHX_STROKES", "0").lower() in ("1", "true", "yes")
     pages: str = os.environ.get("PDF_PAGES") or None
     output_dir: str = None

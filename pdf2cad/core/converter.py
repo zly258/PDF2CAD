@@ -72,6 +72,8 @@ def _cfg_to_dict(cfg: EngineConfig):
         "shx_block_exact": bool(getattr(cfg, "shx_block_exact", True)),
         "contour_polyline_rebuild": bool(getattr(cfg, "contour_polyline_rebuild", True)),
         "overkill_dedup": bool(getattr(cfg, "overkill_dedup", True)),
+        "cid_font_fallback": bool(getattr(cfg, "cid_font_fallback", True)),
+        "arch_true_scale": bool(getattr(cfg, "arch_true_scale", True)),
         "keep_shx_strokes": cfg.keep_shx_strokes,
         "pages": getattr(cfg, "pages", None),
         "output_dir": cfg.output_dir,

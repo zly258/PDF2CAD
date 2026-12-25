@@ -802,6 +802,48 @@ def _resolve_safe_auto_scale(scale_ratios, pdf_texts_pt=None, page_size_pt=None)
     return dim_scale, dim_scale
 
 
+_STANDARD_ARCH_PLOT_SCALES = (
+    10, 15, 20, 25, 30, 40, 50, 60, 75, 80, 100, 120, 150, 200, 250, 300, 500
+)
+
+
+def _resolve_arch_true_scale(scale_ratios, auto_scale, dim_scale, enabled=True):
+    """识别 1:N 标准建筑/工程出图比例（如 1:50 / 1:100），还原 1:1 真实毫米坐标。
+
+    当 _resolve_safe_auto_scale 因图幅/字高门禁回退至纸面比例 25.4/72，且标注实测比值
+    与某标准整数出图比例 N 在 ±2.5% 内高度一致（至少 3 个紧致内点）时，采用
+    N * (25.4 / 72.0) mm/pt，使 DXF 中 DIMENSION.get_measurement() 与标注文字一致。
+    返回 (final_auto_scale, matched_plot_scale_n_or_None)。
+    """
+    paper_scale = 25.4 / 72.0
+    if not enabled or dim_scale is None:
+        return auto_scale, None
+    if abs(auto_scale - paper_scale) > 1e-4:
+        return auto_scale, None
+
+    valid = [float(r) for r in (scale_ratios or ()) if r is not None and math.isfinite(r) and r > 1e-4]
+    if len(valid) < 3:
+        return auto_scale, None
+
+    med0 = float(np.median(valid))
+    inliers = [r for r in valid if 0.90 * med0 <= r <= 1.10 * med0]
+    if len(inliers) < 3:
+        return auto_scale, None
+
+    med = float(np.median(inliers))
+    est_n = med / paper_scale
+    best_n = min(_STANDARD_ARCH_PLOT_SCALES, key=lambda n: abs(est_n - n))
+    if abs(est_n - best_n) / float(best_n) > 0.025:
+        return auto_scale, None
+
+    target_scale = best_n * paper_scale
+    tight = [r for r in inliers if abs(r - target_scale) / target_scale <= 0.03]
+    if len(tight) < 3 or len(tight) < 0.60 * len(inliers):
+        return auto_scale, None
+
+    return target_scale, int(best_n)
+
+
 def assemble_all_annotations(
     solids_pt,
     all_strokes_pt,
@@ -810,6 +852,7 @@ def assemble_all_annotations(
     page_size_pt=None,
     exact_shx_strokes_out=None,
     exact_shx_clusters_out=None,
+    scale_info_out=None,
 ):
     cfg = getattr(recognizer, "cfg", None)
     fidelity_mode = resolve_shx_fidelity(cfg)
@@ -1465,6 +1508,14 @@ def assemble_all_annotations(
         })
 
     auto_scale, dim_scale = _resolve_safe_auto_scale(scale_ratios, pdf_texts_pt=pdf_texts_pt, page_size_pt=page_size_pt)
+    arch_true_enabled = bool(getattr(cfg, "arch_true_scale", True))
+    auto_scale, arch_plot_n = _resolve_arch_true_scale(
+        scale_ratios, auto_scale, dim_scale, enabled=arch_true_enabled
+    )
+    if isinstance(scale_info_out, dict):
+        scale_info_out["auto_scale"] = auto_scale
+        scale_info_out["dim_scale"] = dim_scale
+        scale_info_out["arch_plot_scale_n"] = arch_plot_n
     check_scale = dim_scale if dim_scale is not None else auto_scale
 
     native_dimensions = []
@@ -1522,7 +1573,7 @@ def assemble_all_annotations(
 
     paragraph_cluster_ids = (
         _find_multiline_paragraph_clusters(line_clusters, typical_arrow_len)
-        if fidelity_mode == "balanced"
+        if fidelity_mode in ("balanced", "auto")
         else set()
     )
 
@@ -1574,7 +1625,7 @@ def assemble_all_annotations(
                 continue
 
             # 方案 B（保真回退）：多行设计施工说明段落块整体保留原始 SHX 矢量笔画，杜绝行内大片空白与标点漂移
-            if fidelity_mode == "balanced" and c_idx in paragraph_cluster_ids:
+            if fidelity_mode in ("balanced", "auto") and c_idx in paragraph_cluster_ids:
                 continue
 
             is_vert = ch > cw * 1.8
@@ -1582,7 +1633,7 @@ def assemble_all_annotations(
             strokes_pt = [it[5]['pts'] for it in sorted(items, key=lambda x: x[2] if is_vert else x[1])]
 
             # 对独立超长中文 SHX 句子在 balanced 模式下先做零开销拓扑预检，避免把长段中文强行交给 OCR
-            if fidelity_mode == "balanced" and not is_vert and cw >= ch * 10.0 and len(items) >= 50:
+            if fidelity_mode in ("balanced", "auto") and not is_vert and cw >= ch * 10.0 and len(items) >= 50:
                 rot_pre = recognizer.rotate_strokes_upright(strokes_pt, angle_deg=ang)
                 _, unk_pre, cbs_pre = recognizer.segment_and_decode_upright_strokes(rot_pre)
                 if len(cbs_pre) >= 12 and unk_pre >= 8:
@@ -1640,7 +1691,7 @@ def assemble_all_annotations(
 
             # balanced 模式质量门禁：拦截低置信度、斜向错位字形（如 45° 标高 ±0.000）、
             # 机械图元误识（多直线构图误识为单字母 'L' 或低置信度超大 'IX'）以及中长句字宽偏差过大
-            if fidelity_mode == "balanced" and used_ocr:
+            if fidelity_mode in ("balanced", "auto") and used_ocr:
                 if ocr_conf is not None and ocr_conf < 0.78:
                     continue
                 if len(full_txt) == 1 and full_txt.isascii() and len(items) >= 5:

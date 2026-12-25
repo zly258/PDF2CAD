@@ -1,0 +1,435 @@
+# -*- coding: utf-8 -*-
+# PDF2CAD — 打印 PDF 图纸转 DXF
+# Copyright (C) 2026 zhangly1403 <zhangly1403@gmail.com>
+#
+# 本程序为自由软件：您可依据 GNU 通用公共许可证（GPL）第 3 版或您选择的
+# 任何更新版本条款重新分发和/或修改它。
+#
+# 本程序基于“有用”之目的分发，但不提供任何担保，甚至不含适销性或
+# 特定用途适用性的默示担保。详见 GNU 通用公共许可证。
+#
+# 您应已随本程序收到 GNU 通用公共许可证副本；若无，请见
+# <https://www.gnu.org/licenses/>。
+"""子集化 Type0/CID 字体 ToUnicode 塌缩检测与内嵌字形矢量轮廓提取（降级为 SHX_TXT_k 块，消除中文乱码）。"""
+from collections import defaultdict
+import io
+import math
+import re
+import struct
+
+from .geometry import cubic_bezier
+
+_RE_SUBSET_PREFIX = re.compile(r"^[A-Z]{6}\+")
+
+
+def _is_cjk_ideograph(ch):
+    code = ord(ch)
+    return 0x4E00 <= code <= 0x9FFF or 0x3400 <= code <= 0x4DBF
+
+
+def is_subset_fontname(fontname):
+    """判断字体名是否带有 PDF 标准 6 位大写字母子集前缀（如 STNOQQ+宋体 / ABCDEF+SimSun）。"""
+    if not fontname:
+        return False
+    name = str(fontname).lstrip("/")
+    return bool(_RE_SUBSET_PREFIX.match(name))
+
+
+def _normalize_font_key(fontname):
+    if not fontname:
+        return ""
+    return str(fontname).lstrip("/").strip()
+
+
+def is_garbled_cid_text(text, fontname=""):
+    """
+    判断一段 PDF 内嵌文字提取结果是否呈现 ToUnicode CMap 塌缩/损坏乱码特征：
+    1. 含替代符 '\\ufffd'、'(cid:...)' 或私用区字符 (U+E000..U+F8FF)；
+    2. 含 3 个及以上连续相同汉字（如 '外外外外'、'参外外外外立梃'）；
+    3. 含 >= 2 组连续重叠相同汉字对（如 '17.6彩彩建建钢彩'、'8.3在在...厂厂...'）；
+    4. 长中文串（>= 6 汉字）唯一字符占比 <= 0.45，或子集字体中 >= 4 汉字唯一占比 <= 0.50 且存在相邻重复汉字。
+    """
+    if not text:
+        return False
+    s = str(text)
+    if "\ufffd" in s or "(cid:" in s.lower():
+        return True
+    if any(0xE000 <= ord(ch) <= 0xF8FF for ch in s):
+        return True
+
+    cjk = [ch for ch in s if _is_cjk_ideograph(ch)]
+    n_cjk = len(cjk)
+    if n_cjk < 3:
+        return False
+
+    # 统计连续相同汉字游程与相邻重复对
+    max_run = 1
+    curr_run = 1
+    adj_pairs = 0
+    for i in range(1, n_cjk):
+        if cjk[i] == cjk[i - 1]:
+            curr_run += 1
+            if curr_run > max_run:
+                max_run = curr_run
+            if curr_run == 2:
+                adj_pairs += 1
+        else:
+            curr_run = 1
+
+    if max_run >= 3:
+        return True
+    if adj_pairs >= 2:
+        return True
+
+    uniq_ratio = len(set(cjk)) / float(n_cjk)
+    if n_cjk >= 6 and uniq_ratio <= 0.45:
+        return True
+    if is_subset_fontname(fontname) and n_cjk >= 4 and uniq_ratio <= 0.50 and adj_pairs >= 1:
+        return True
+    return False
+
+
+def detect_untrusted_cid_fonts(raw_chars, text_groups):
+    """
+    结合字符级 CID->Unicode 碰撞检测与页面级字体污染传播，识别 ToUnicode CMap 塌缩/不可信的子集化字体集合。
+    - 信号 A（确定性 CMap 塌缩）：同一子集字体下多个不同 CID 映射到同一非空白汉字；
+    - 信号 B（未定义/PUA 占比过高）：同一子集字体中 >= 15% 字符解码为 '\\ufffd' / '(cid:...)' / PUA；
+    - 信号 C（字体级污染传播）：同一子集字体在页面上有 >= 2 个文本组（或占其 CJK 文本组 >= 20%）触发乱码重复特征。
+    """
+    untrusted = set()
+
+    # 1) 字符级统计：CID -> Unicode 碰撞与坏字符比例
+    font_char_total = defaultdict(int)
+    font_bad_chars = defaultdict(int)
+    font_uni_to_cids = defaultdict(lambda: defaultdict(set))
+
+    for ch in (raw_chars or ()):
+        fn = _normalize_font_key(ch.get("fontname", ""))
+        if not fn:
+            continue
+        txt = str(ch.get("text") or "")
+        cid = ch.get("cid")
+        font_char_total[fn] += 1
+        if "\ufffd" in txt or "(cid:" in txt.lower() or any(0xE000 <= ord(c) <= 0xF8FF for c in txt):
+            font_bad_chars[fn] += 1
+        if cid is not None and len(txt) == 1 and _is_cjk_ideograph(txt):
+            font_uni_to_cids[fn][txt].add(int(cid))
+
+    for fn, total in font_char_total.items():
+        if total <= 0:
+            continue
+        is_sub = is_subset_fontname(fn)
+        if is_sub and (font_bad_chars[fn] / float(total)) >= 0.15:
+            untrusted.add(fn)
+            continue
+        uni_map = font_uni_to_cids.get(fn)
+        if uni_map:
+            collisions = sum(1 for cids in uni_map.values() if len(cids) >= 2)
+            max_multi = max((len(cids) for cids in uni_map.values()), default=0)
+            if (is_sub and (collisions >= 2 or max_multi >= 3)) or (collisions >= 3 or max_multi >= 4):
+                untrusted.add(fn)
+
+    # 2) 页面文本组级污染传播（确保同一损坏子集字体的短词/2字标签也被一并降级）
+    font_cjk_groups = defaultdict(int)
+    font_garbled_groups = defaultdict(int)
+    for g in (text_groups or ()):
+        fn = _normalize_font_key(g.get("fontname", ""))
+        txt = str(g.get("text") or "")
+        has_cjk = any(_is_cjk_ideograph(c) for c in txt)
+        if has_cjk and fn:
+            font_cjk_groups[fn] += 1
+        if is_garbled_cid_text(txt, fontname=fn):
+            g["is_garbled_cid"] = True
+            if fn:
+                font_garbled_groups[fn] += 1
+
+    for fn, bad_g in font_garbled_groups.items():
+        if not is_subset_fontname(fn):
+            continue
+        tot_g = max(font_cjk_groups.get(fn, 0), bad_g)
+        if bad_g >= 2 or (tot_g <= 3 and bad_g >= 1) or (tot_g > 0 and bad_g / float(tot_g) >= 0.20):
+            untrusted.add(fn)
+
+    return untrusted
+
+
+def recover_cid_unicode_from_glyphs(ttfont, gid):
+    """可选扩展接口：基于嵌入字形轮廓相似度反查常见中文字体 Unicode（默认返回 None，直接走 1:1 矢量轮廓保真）。"""
+    return None
+
+
+def _collect_page_font_dicts(page_obj):
+    """从 pypdf Page 对象（含嵌套 Form XObject）收集全部字体字典与嵌入流信息。"""
+    font_entries = {}
+    visited_xobjs = set()
+
+    def _deref(obj):
+        try:
+            return obj.get_object() if hasattr(obj, "get_object") else obj
+        except Exception:
+            return obj
+
+    def _scan_resources(res):
+        res = _deref(res)
+        if not isinstance(res, dict):
+            return
+        fonts = _deref(res.get("/Font"))
+        if isinstance(fonts, dict):
+            for _res_name, f_ref in fonts.items():
+                f_obj = _deref(f_ref)
+                if not isinstance(f_obj, dict):
+                    continue
+                base_font = _normalize_font_key(f_obj.get("/BaseFont", ""))
+                if not base_font:
+                    continue
+                if base_font in font_entries:
+                    continue
+                # Type0 字体：从 DescendantFonts[0] 读取 FontDescriptor 与 CIDToGIDMap
+                subtype = str(f_obj.get("/Subtype", ""))
+                desc_font = f_obj
+                cid2gid = "Identity"
+                if subtype == "/Type0":
+                    desc_arr = _deref(f_obj.get("/DescendantFonts"))
+                    if isinstance(desc_arr, list) and desc_arr:
+                        df0 = _deref(desc_arr[0])
+                        if isinstance(df0, dict):
+                            desc_font = df0
+                            c2g = _deref(df0.get("/CIDToGIDMap"))
+                            if c2g is not None and str(c2g) != "/Identity":
+                                try:
+                                    cid2gid = c2g.get_data()
+                                except Exception:
+                                    cid2gid = "Identity"
+                fdesc = _deref(desc_font.get("/FontDescriptor"))
+                font_bytes = None
+                if isinstance(fdesc, dict):
+                    for key in ("/FontFile2", "/FontFile3", "/FontFile"):
+                        fstream = _deref(fdesc.get(key))
+                        if fstream is not None and hasattr(fstream, "get_data"):
+                            try:
+                                font_bytes = fstream.get_data()
+                                if font_bytes:
+                                    break
+                            except Exception:
+                                pass
+                if font_bytes:
+                    entry = {"font_bytes": font_bytes, "cid2gid": cid2gid, "ttfont": None}
+                    font_entries[base_font] = entry
+                    # 同时注册去除子集前缀或 latin1/gbk 编码变体，避免 pdfminer 与 pypdf 字体名编码差异
+                    if "+" in base_font:
+                        prefix, rest = base_font.split("+", 1)
+                        font_entries.setdefault(prefix + "+", entry)
+
+        xobjs = _deref(res.get("/XObject"))
+        if isinstance(xobjs, dict):
+            for _xname, x_ref in xobjs.items():
+                x_id = id(_deref(x_ref))
+                if x_id in visited_xobjs:
+                    continue
+                visited_xobjs.add(x_id)
+                x_obj = _deref(x_ref)
+                if isinstance(x_obj, dict) and str(x_obj.get("/Subtype", "")) == "/Form":
+                    _scan_resources(x_obj.get("/Resources"))
+
+    _scan_resources(page_obj.get("/Resources"))
+    return font_entries
+
+
+def _get_loaded_ttfont(entry):
+    if entry is None:
+        return None
+    if entry.get("ttfont") is not None:
+        return entry["ttfont"]
+    if entry.get("load_failed"):
+        return None
+    try:
+        from fontTools.ttLib import TTFont
+        tt = TTFont(io.BytesIO(entry["font_bytes"]), lazy=True)
+        entry["ttfont"] = tt
+        entry["upem"] = float(tt["head"].unitsPerEm or 1000.0)
+        entry["glyph_order"] = tt.getGlyphOrder()
+        entry["glyph_set"] = tt.getGlyphSet()
+        return tt
+    except Exception:
+        entry["load_failed"] = True
+        return None
+
+
+def _sample_quad_bezier(p0, p1, p2, steps=4):
+    pts = []
+    for k in range(1, steps + 1):
+        t = k / float(steps)
+        mt = 1.0 - t
+        x = mt * mt * p0[0] + 2.0 * mt * t * p1[0] + t * t * p2[0]
+        y = mt * mt * p0[1] + 2.0 * mt * t * p1[1] + t * t * p2[1]
+        pts.append((x, y))
+    return pts
+
+
+def _recording_to_contours(recording_value):
+    """将 fontTools DecomposingRecordingPen.value 离散化为闭合折线点列（字形单位坐标系）。"""
+    contours = []
+    curr = []
+    last_pt = None
+    for op, args in recording_value:
+        if op == "moveTo":
+            if len(curr) >= 2:
+                contours.append(curr)
+            p0 = (float(args[0][0]), float(args[0][1]))
+            curr = [p0]
+            last_pt = p0
+        elif op == "lineTo":
+            p1 = (float(args[0][0]), float(args[0][1]))
+            if last_pt is None or math.hypot(p1[0] - last_pt[0], p1[1] - last_pt[1]) > 1e-4:
+                curr.append(p1)
+                last_pt = p1
+        elif op == "qCurveTo":
+            if not args:
+                continue
+            pts_arg = [(float(p[0]), float(p[1])) if p is not None else None for p in args]
+            if pts_arg[-1] is None:
+                # 全离曲线闭合轮廓
+                off = pts_arg[:-1]
+                if len(off) >= 2:
+                    start = (0.5 * (off[-1][0] + off[0][0]), 0.5 * (off[-1][1] + off[0][1]))
+                    curr = [start]
+                    last_pt = start
+                    for idx_o in range(len(off)):
+                        c_pt = off[idx_o]
+                        nxt = off[(idx_o + 1) % len(off)]
+                        on_pt = (0.5 * (c_pt[0] + nxt[0]), 0.5 * (c_pt[1] + nxt[1]))
+                        curr.extend(_sample_quad_bezier(last_pt, c_pt, on_pt, steps=4))
+                        last_pt = on_pt
+                continue
+            if last_pt is None:
+                last_pt = pts_arg[0]
+                curr = [last_pt]
+            if len(pts_arg) == 1:
+                curr.append(pts_arg[0])
+                last_pt = pts_arg[0]
+            else:
+                for idx_q in range(len(pts_arg) - 1):
+                    c_pt = pts_arg[idx_q]
+                    if idx_q == len(pts_arg) - 2:
+                        on_pt = pts_arg[-1]
+                    else:
+                        nxt = pts_arg[idx_q + 1]
+                        on_pt = (0.5 * (c_pt[0] + nxt[0]), 0.5 * (c_pt[1] + nxt[1]))
+                    curr.extend(_sample_quad_bezier(last_pt, c_pt, on_pt, steps=4))
+                    last_pt = on_pt
+        elif op == "curveTo":
+            if last_pt is not None and len(args) == 3:
+                p1 = (float(args[0][0]), float(args[0][1]))
+                p2 = (float(args[1][0]), float(args[1][1]))
+                p3 = (float(args[2][0]), float(args[2][1]))
+                sampled = cubic_bezier(last_pt, p1, p2, p3, steps=6, flatness_tol=1.5)
+                curr.extend(sampled[1:])
+                last_pt = p3
+        elif op in ("closePath", "endPath"):
+            if len(curr) >= 3:
+                if math.hypot(curr[0][0] - curr[-1][0], curr[0][1] - curr[-1][1]) <= 1e-3:
+                    curr = curr[:-1]
+                if len(curr) >= 3:
+                    contours.append(curr)
+            curr = []
+            last_pt = None
+    if len(curr) >= 3:
+        contours.append(curr)
+    return contours
+
+
+def extract_cid_group_vector_strokes(group_item, font_entries, all_strokes_pt=None):
+    """
+    将 ToUnicode 损坏/塌缩的子集化 CID 字体文本组转换为 1:1 矢量笔画列表（供打包为 SHX_TXT_k 块）：
+    1. 优先从 PDF 嵌入字体流（FontFile2/FontFile3）按各字符原始 (cid, matrix) 提取精确字形轮廓；
+    2. 若嵌入字体流不可用，检查该文本区域是否已有重合的矢量路径，否则生成保守几何占位轮廓，确保绝不输出乱码 TEXT。
+    """
+    chars = group_item.get("chars") or []
+    layer = group_item.get("layer", "0")
+    aci = group_item.get("aci", 7)
+    out_strokes = []
+
+    if chars and font_entries:
+        try:
+            from fontTools.pens.recordingPen import DecomposingRecordingPen
+        except ImportError:
+            DecomposingRecordingPen = None
+
+        for ch in (chars if DecomposingRecordingPen is not None else ()):
+            fn = _normalize_font_key(ch.get("fontname", ""))
+            entry = font_entries.get(fn)
+            if entry is None and "+" in fn:
+                entry = font_entries.get(fn.split("+", 1)[0] + "+")
+            tt = _get_loaded_ttfont(entry)
+            cid = ch.get("cid")
+            mat = ch.get("matrix")
+            if tt is None or cid is None or not mat or len(mat) != 6:
+                continue
+            cid_i = int(cid)
+            c2g = entry.get("cid2gid", "Identity")
+            if isinstance(c2g, (bytes, bytearray)):
+                off = 2 * cid_i
+                if off + 2 <= len(c2g):
+                    gid = struct.unpack(">H", c2g[off : off + 2])[0]
+                else:
+                    continue
+            else:
+                gid = cid_i
+            glyph_order = entry["glyph_order"]
+            if gid < 0 or gid >= len(glyph_order):
+                continue
+            gname = glyph_order[gid]
+            glyph_set = entry["glyph_set"]
+            try:
+                pen = DecomposingRecordingPen(glyph_set)
+                glyph_set[gname].draw(pen)
+            except Exception:
+                continue
+            contours = _recording_to_contours(pen.value)
+            if not contours:
+                continue
+            upem = entry["upem"]
+            a, b, c_m, d_m, e_m, f_m = [float(v) for v in mat]
+            for c_pts in contours:
+                pts_pt = [
+                    (
+                        a * (gx / upem) + c_m * (gy / upem) + e_m,
+                        b * (gx / upem) + d_m * (gy / upem) + f_m,
+                    )
+                    for gx, gy in c_pts
+                ]
+                out_strokes.append({
+                    "pts": pts_pt,
+                    "closed": True,
+                    "layer": layer,
+                    "aci": aci,
+                    "has_bezier": False,
+                    "ltype": None,
+                    "dash_period_pt": 0.0,
+                    "lineweight": None,
+                })
+
+    if out_strokes:
+        return out_strokes
+
+    # 回退：若该 PDF 未内嵌 FontFile2/FontFile3（如合成测试或外部引用），为每个字符生成保守矢量笔画占位，杜绝乱码 TEXT
+    if chars:
+        for ch in chars:
+            mat = ch.get("matrix")
+            if not mat or len(mat) != 6:
+                continue
+            a, b, c_m, d_m, e_m, f_m = [float(v) for v in mat]
+            # 单位方框内缩 [0.1, 0.9] x [0.05, 0.85]
+            box = [(0.1, 0.05), (0.9, 0.05), (0.9, 0.85), (0.1, 0.85)]
+            pts_pt = [(a * gx + c_m * gy + e_m, b * gx + d_m * gy + f_m) for gx, gy in box]
+            out_strokes.append({
+                "pts": pts_pt,
+                "closed": True,
+                "layer": layer,
+                "aci": aci,
+                "has_bezier": False,
+                "ltype": None,
+                "dash_period_pt": 0.0,
+                "lineweight": None,
+            })
+    return out_strokes

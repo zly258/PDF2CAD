@@ -63,7 +63,7 @@ def main(argv=None):
         type=str.lower,
         default=DEFAULT_SHX_FIDELITY,
         choices=list(SUPPORTED_SHX_FIDELITY),
-        help="SHX 矢量文字处理模式：exact（精确矢量笔画，不走 OCR）/ balanced（默认，短标签转 TEXT，长段保真笔画）/ strokes（仅保留独立笔画）/ ocr（强制 OCR）",
+        help="SHX 矢量文字处理模式：exact（精确矢量笔画，不走 OCR）/ balanced（默认，短标签转 TEXT，长段保真笔画）/ auto（按字体可信度自动分流：损坏子集字体走矢量块，健康字体保留可编辑 TEXT）/ strokes（仅保留独立笔画）/ ocr（强制 OCR）",
     )
     parser.add_argument(
         "--shx-exact",
@@ -87,6 +87,18 @@ def main(argv=None):
         action=argparse.BooleanOptionalAction,
         default=True,
         help="开启轻量 OVERKILL 同层同几何去重与多段线覆盖散线清理（默认开启；使用 --no-overkill 关闭）",
+    )
+    parser.add_argument(
+        "--cid-font-fallback",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="开启子集化 CID 字体 ToUnicode 损坏自动检测与 1:1 字形矢量块降级（默认开启；使用 --no-cid-font-fallback 关闭）",
+    )
+    parser.add_argument(
+        "--arch-true-scale",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="开启 1:N 建筑标准出图比例自动还原为 1:1 真实毫米坐标（默认开启；使用 --no-arch-true-scale 保持纸面尺寸）",
     )
     parser.add_argument("--pages", type=str, default=None, help="多页 PDF 指定要转换的页码（1 起始），如 2 或 1,3-5；留空转换全部页，其余页不转换")
     parser.add_argument("-j", "--jobs", type=int, default=1, help="批量转换并发进程数（默认 1；0 表示自动按 CPU 核心数并行）")
@@ -115,6 +127,8 @@ def main(argv=None):
             shx_block_exact=args.shx_block_exact,
             contour_polyline_rebuild=args.contour_polyline,
             overkill_dedup=args.overkill,
+            cid_font_fallback=args.cid_font_fallback,
+            arch_true_scale=args.arch_true_scale,
             pages=args.pages,
         )
         # 兼容 `pdf2cad input.pdf output.dxf` 显式指定输出文件名调用

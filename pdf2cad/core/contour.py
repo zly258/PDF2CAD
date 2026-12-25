@@ -1310,3 +1310,538 @@ def reconstruct_dashed_and_center_entities(lines_out, circles_out, arcs_out, pol
         merged_cd_lines = filtered_cd_lines
 
     return regularize_orthogonal_lines(merged_solid_lines + merged_cd_lines), circles_out, final_arcs, clean_polys
+
+
+_CONTOUR_SKIP_LAYER_KEYWORDS = (
+    "HATCH", "剖面", "CENTER", "DASH", "HIDE", "HIDDEN", "DIVIDE", "中心", "虚线", "轴线"
+)
+
+
+def _is_contour_rebuild_eligible(layer, ltype):
+    """仅允许轮廓/实线层上的 CONTINUOUS 散 LINE 参与度数=2 安全多段线重建；跳过 HATCH/CENTER/DASHED/标注/文字层。"""
+    if ltype is not None:
+        ltu = str(ltype).strip().upper()
+        if ltu and ltu != "CONTINUOUS":
+            return False
+    lu = str(layer or "").upper()
+    if any(k in lu for k in _CONTOUR_SKIP_LAYER_KEYWORDS):
+        return False
+    if is_pure_dim_or_text_layer(layer):
+        return False
+    return True
+
+
+def _entity_overkill_priority(item, geom_len):
+    """OVERKILL 保留优先级：粗线（线宽大） > 彩色（非默认黑白灰） > 更长线段/更大图形。"""
+    aci = item[1]
+    _, _, lw = get_entity_style(item)
+    lw_score = int(lw) if (lw is not None and lw >= 0) else -1
+    color_score = 1 if (aci not in (None, 0, 7, 8, 256)) else 0
+    return (lw_score, color_score, round(float(geom_len), 4))
+
+
+def _poly_perimeter(pts, is_closed):
+    if len(pts) < 2:
+        return 0.0
+    total = sum(math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]) for i in range(len(pts) - 1))
+    if is_closed and len(pts) >= 3:
+        total += math.hypot(pts[0][0] - pts[-1][0], pts[0][1] - pts[-1][1])
+    return total
+
+
+def _solid_area(pts):
+    n = len(pts)
+    if n < 3:
+        return 0.0
+    s = 0.0
+    for i in range(n):
+        x0, y0 = pts[i]
+        x1, y1 = pts[(i + 1) % n]
+        s += x0 * y1 - x1 * y0
+    return 0.5 * abs(s)
+
+
+def _polylines_geometrically_equal(pts1, cl1, pts2, cl2, tol):
+    if cl1 != cl2 or len(pts1) != len(pts2):
+        return False
+    n = len(pts1)
+    if n == 0:
+        return True
+    tol_sq = tol * tol
+    if not cl1:
+        fwd = all((pts1[i][0] - pts2[i][0]) ** 2 + (pts1[i][1] - pts2[i][1]) ** 2 <= tol_sq for i in range(n))
+        if fwd:
+            return True
+        return all((pts1[i][0] - pts2[n - 1 - i][0]) ** 2 + (pts1[i][1] - pts2[n - 1 - i][1]) ** 2 <= tol_sq for i in range(n))
+    # 闭合环：允许起点轮换与正反向
+    p0x, p0y = pts1[0]
+    for start_j in range(n):
+        if (p0x - pts2[start_j][0]) ** 2 + (p0y - pts2[start_j][1]) ** 2 <= tol_sq:
+            if all(
+                (pts1[k][0] - pts2[(start_j + k) % n][0]) ** 2 + (pts1[k][1] - pts2[(start_j + k) % n][1]) ** 2 <= tol_sq
+                for k in range(1, n)
+            ):
+                return True
+            if all(
+                (pts1[k][0] - pts2[(start_j - k) % n][0]) ** 2 + (pts1[k][1] - pts2[(start_j - k) % n][1]) ** 2 <= tol_sq
+                for k in range(1, n)
+            ):
+                return True
+    return False
+
+
+def _line_covered_by_segment(p0, p1, q0, q1, tol):
+    """判断线段 (p0, p1) 是否被线段 (q0, q1) 在容差 tol 内完全覆盖。"""
+    vx, vy = q1[0] - q0[0], q1[1] - q0[1]
+    seg_len = math.hypot(vx, vy)
+    if seg_len < 1e-6:
+        return False
+    ux, uy = vx / seg_len, vy / seg_len
+    nx, ny = -uy, ux
+    d0 = abs((p0[0] - q0[0]) * nx + (p0[1] - q0[1]) * ny)
+    if d0 > tol:
+        return False
+    d1 = abs((p1[0] - q0[0]) * nx + (p1[1] - q0[1]) * ny)
+    if d1 > tol:
+        return False
+    t0 = (p0[0] - q0[0]) * ux + (p0[1] - q0[1]) * uy
+    t1 = (p1[0] - q0[0]) * ux + (p1[1] - q0[1]) * uy
+    return (-tol <= t0 <= seg_len + tol) and (-tol <= t1 <= seg_len + tol)
+
+
+def overkill_deduplicate_entities(lines_list, polylines_list, solids_list, tol=0.05):
+    """
+    轻量 OVERKILL 去重器（基于 SpatialGrid2D 空间网格，O(N) 复杂度）：
+    1. 同层同几何（忽略方向，容差 tol=0.05mm）重复 LINE / LWPOLYLINE / SOLID 去重，优先保留粗线/彩色/长线段；
+    2. 清理被同层 LWPOLYLINE 某段完全覆盖的冗余 LINE。
+    返回 (kept_lines, kept_polylines, kept_solids, stats)。
+    """
+    tol = max(float(tol), 1e-4)
+    tol_sq = tol * tol
+
+    # 1) 重复 LWPOLYLINE 去重
+    poly_by_layer = defaultdict(list)
+    for item in polylines_list:
+        lay, aci, pts, is_cl = item
+        if len(pts) < 2:
+            continue
+        perim = _poly_perimeter(pts, is_cl)
+        poly_by_layer[lay].append((_entity_overkill_priority(item, perim), item))
+
+    kept_polylines = []
+    removed_polys = 0
+    for lay, entries in poly_by_layer.items():
+        entries.sort(key=lambda e: e[0], reverse=True)
+        grid = SpatialGrid2D(cell_size=max(tol * 6.0, 0.5))
+        kept_layer = []
+        for _, item in entries:
+            _, _, pts, is_cl = item
+            xs = [p[0] for p in pts]
+            ys = [p[1] for p in pts]
+            bx0, by0, bx1, by1 = min(xs), min(ys), max(xs), max(ys)
+            cx, cy = 0.5 * (bx0 + bx1), 0.5 * (by0 + by1)
+            dup = False
+            for k_idx in grid.query_radius(cx, cy, tol * 2.0):
+                k_item, k_bb = kept_layer[k_idx]
+                if abs(bx0 - k_bb[0]) > tol or abs(by0 - k_bb[1]) > tol or abs(bx1 - k_bb[2]) > tol or abs(by1 - k_bb[3]) > tol:
+                    continue
+                if _polylines_geometrically_equal(pts, is_cl, k_item[2], k_item[3], tol):
+                    dup = True
+                    break
+            if dup:
+                removed_polys += 1
+            else:
+                idx_new = len(kept_layer)
+                kept_layer.append((item, (bx0, by0, bx1, by1)))
+                grid.insert_point((cx, cy), idx_new)
+        kept_polylines.extend(it for it, _ in kept_layer)
+
+    # 2) 构建每层 LWPOLYLINE 线段空间索引（用于清理被多段线完全覆盖的冗余 LINE）
+    poly_segs_by_layer = defaultdict(list)
+    for item in kept_polylines:
+        lay, _, pts, is_cl = item
+        n_p = len(pts)
+        for i in range(n_p - 1):
+            poly_segs_by_layer[lay].append((pts[i], pts[i + 1]))
+        if is_cl and n_p >= 3:
+            poly_segs_by_layer[lay].append((pts[-1], pts[0]))
+
+    poly_seg_grids = {}
+    for lay, segs in poly_segs_by_layer.items():
+        lens = [math.hypot(q1[0] - q0[0], q1[1] - q0[1]) for q0, q1 in segs]
+        med_l = float(np.median(lens)) if lens else 10.0
+        # 自适应网格尺度，避免长边跨桶爆炸，同时保持查询 O(1)
+        max_l = max(lens) if lens else 10.0
+        cell_sz = max(10.0, med_l, max_l * 0.25)
+        sgrid = SpatialGrid2D(cell_size=cell_sz)
+        for s_idx, (q0, q1) in enumerate(segs):
+            sgrid.insert_bbox(min(q0[0], q1[0]) - tol, min(q0[1], q1[1]) - tol, max(q0[0], q1[0]) + tol, max(q0[1], q1[1]) + tol, s_idx)
+        poly_seg_grids[lay] = (sgrid, segs)
+
+    # 3) 重复 LINE 去重 + 清理被同层 LWPOLYLINE 覆盖的冗余 LINE
+    line_by_layer = defaultdict(list)
+    for item in lines_list:
+        lay, aci, p0, p1 = item
+        seg_l = math.hypot(p1[0] - p0[0], p1[1] - p0[1])
+        if seg_l < 1e-6:
+            continue
+        line_by_layer[lay].append((_entity_overkill_priority(item, seg_l), seg_l, item))
+
+    kept_lines = []
+    removed_lines = 0
+    for lay, entries in line_by_layer.items():
+        entries.sort(key=lambda e: e[0], reverse=True)
+        mid_grid = SpatialGrid2D(cell_size=max(tol * 6.0, 0.5))
+        kept_layer = []
+        pgrid_info = poly_seg_grids.get(lay)
+
+        for _, seg_l, item in entries:
+            _, _, p0, p1 = item
+            # 先检查是否被同层 LWPOLYLINE 某段完全覆盖
+            covered = False
+            if pgrid_info is not None:
+                sgrid, psegs = pgrid_info
+                cands = sgrid.query_bbox(min(p0[0], p1[0]) - tol, min(p0[1], p1[1]) - tol, max(p0[0], p1[0]) + tol, max(p0[1], p1[1]) + tol)
+                for s_idx in cands:
+                    q0, q1 = psegs[s_idx]
+                    if _line_covered_by_segment(p0, p1, q0, q1, tol):
+                        covered = True
+                        break
+            if covered:
+                removed_lines += 1
+                continue
+
+            # 再检查是否与已保留的同层 LINE 几何重复（忽略方向）
+            mx, my = 0.5 * (p0[0] + p1[0]), 0.5 * (p0[1] + p1[1])
+            dup = False
+            for k_idx in mid_grid.query_radius(mx, my, tol * 2.0):
+                kp0, kp1 = kept_layer[k_idx]
+                d_fwd = max((p0[0] - kp0[0]) ** 2 + (p0[1] - kp0[1]) ** 2, (p1[0] - kp1[0]) ** 2 + (p1[1] - kp1[1]) ** 2)
+                if d_fwd <= tol_sq:
+                    dup = True
+                    break
+                d_rev = max((p0[0] - kp1[0]) ** 2 + (p0[1] - kp1[1]) ** 2, (p1[0] - kp0[0]) ** 2 + (p1[1] - kp0[1]) ** 2)
+                if d_rev <= tol_sq:
+                    dup = True
+                    break
+            if dup:
+                removed_lines += 1
+            else:
+                idx_new = len(kept_layer)
+                kept_layer.append((p0, p1))
+                mid_grid.insert_point((mx, my), idx_new)
+                kept_lines.append(item)
+
+    # 4) 重复 SOLID 去重
+    solid_by_layer = defaultdict(list)
+    for item in solids_list:
+        lay, aci, pts = item
+        clean_pts = list(pts)
+        if len(clean_pts) >= 2 and math.hypot(clean_pts[0][0] - clean_pts[-1][0], clean_pts[0][1] - clean_pts[-1][1]) <= 1e-6:
+            clean_pts = clean_pts[:-1]
+        if len(clean_pts) < 3:
+            continue
+        area = _solid_area(clean_pts)
+        color_score = 1 if (aci not in (None, 0, 7, 8, 256)) else 0
+        solid_by_layer[lay].append(((color_score, round(area, 4)), clean_pts, item))
+
+    kept_solids = []
+    removed_solids = 0
+    for lay, entries in solid_by_layer.items():
+        entries.sort(key=lambda e: e[0], reverse=True)
+        grid = SpatialGrid2D(cell_size=max(tol * 6.0, 0.5))
+        kept_layer = []
+        for _, cpts, item in entries:
+            cx = sum(p[0] for p in cpts) / len(cpts)
+            cy = sum(p[1] for p in cpts) / len(cpts)
+            dup = False
+            for k_idx in grid.query_radius(cx, cy, tol * 2.0):
+                k_pts = kept_layer[k_idx]
+                if _polylines_geometrically_equal(cpts, True, k_pts, True, tol):
+                    dup = True
+                    break
+            if dup:
+                removed_solids += 1
+            else:
+                idx_new = len(kept_layer)
+                kept_layer.append(cpts)
+                grid.insert_point((cx, cy), idx_new)
+                kept_solids.append(item)
+
+    return kept_lines, kept_polylines, kept_solids, {
+        "removed_lines": removed_lines,
+        "removed_polylines": removed_polys,
+        "removed_solids": removed_solids,
+    }
+
+
+def rebuild_contour_polylines_deg2(lines_list, scale_from_pt=1.0, base_tol=None, snap_deg1_tol=0.10):
+    """
+    轮廓层安全多段线重建（度数=2 拓扑串联，O(N) SpatialGrid2D 实现）：
+    - 仅处理轮廓层连续（CONTINUOUS）散 LINE；跳过 HATCH/CENTER/DASHED/标注/文字层；
+    - 按 (layer, aci, ltype, ltscale, lineweight) 分组，异属性相接处自动断开；
+    - 自适应防粘连容差 tol = min(0.12 * scale, 0.25 * min_neighbor_gap)，避免极近双线墙/螺纹牙底粘连；
+    - 仅在端点连接度严格等于 2 的节点串联；T 字/十字（deg >= 3）自动断开；
+    - 保守 deg==1 自由端点互为唯一最近邻吸附（<= min(snap_deg1_tol, 0.25 * min_neighbor_gap)），提升闭合率。
+    返回 (remaining_lines, rebuilt_polylines)。
+    """
+    by_group = defaultdict(list)
+    out_lines = []
+    for item in lines_list:
+        layer, aci, p0, p1 = item
+        ltype, ltscale, lineweight = get_entity_style(item)
+        if not _is_contour_rebuild_eligible(layer, ltype):
+            out_lines.append(item)
+            continue
+        if math.hypot(p1[0] - p0[0], p1[1] - p0[1]) < 1e-6:
+            continue
+        by_group[(layer, aci, ltype, ltscale, lineweight)].append((p0, p1))
+
+    out_polys = []
+    raw_tol = float(base_tol) if base_tol is not None else (0.12 * max(float(scale_from_pt), 1e-3))
+    raw_tol = max(raw_tol, 1e-3)
+
+    for (layer, aci, ltype, ltscale, lineweight), segs in by_group.items():
+        n_segs = len(segs)
+        if n_segs <= 1:
+            for p0, p1 in segs:
+                out_lines.append(with_style((layer, aci, p0, p1), ltype=ltype, ltscale=ltscale, lineweight=lineweight))
+            continue
+
+        # 1) O(N) 空间网格估算最近邻双线/平行墙间距 min_neighbor_gap，防极近双线粘连
+        search_r = max(raw_tol * 4.0, float(snap_deg1_tol) * 2.5, 0.5)
+        ep_scan_grid = SpatialGrid2D(cell_size=search_r)
+        seg_meta = []
+        for s_idx, (p0, p1) in enumerate(segs):
+            dx, dy = p1[0] - p0[0], p1[1] - p0[1]
+            sl = math.hypot(dx, dy)
+            ux, uy = dx / sl, dy / sl
+            seg_meta.append((p0, p1, sl, ux, uy))
+            ep_scan_grid.insert_point(p0, s_idx)
+            ep_scan_grid.insert_point(p1, s_idx)
+
+        min_neighbor_gap = float("inf")
+        for i, (p0, p1, sl_i, ux_i, uy_i) in enumerate(seg_meta):
+            cands = ep_scan_grid.query_radius(p0[0], p0[1], search_r) | ep_scan_grid.query_radius(p1[0], p1[1], search_r)
+            # 先检查 p0/p1 是否已有严格重合拐角（<= 1e-3）
+            p0_has_tight = False
+            p1_has_tight = False
+            for j in cands:
+                if j == i:
+                    continue
+                q0, q1, _, _, _ = seg_meta[j]
+                if not p0_has_tight and (math.hypot(p0[0] - q0[0], p0[1] - q0[1]) <= 1e-3 or math.hypot(p0[0] - q1[0], p0[1] - q1[1]) <= 1e-3):
+                    p0_has_tight = True
+                if not p1_has_tight and (math.hypot(p1[0] - q0[0], p1[1] - q0[1]) <= 1e-3 or math.hypot(p1[0] - q1[0], p1[1] - q1[1]) <= 1e-3):
+                    p1_has_tight = True
+
+            for j in cands:
+                if j <= i:
+                    continue
+                q0, q1, sl_j, ux_j, uy_j = seg_meta[j]
+                # 平行双线间距（如双线墙、螺纹牙底）
+                cross_sin = abs(ux_i * uy_j - uy_i * ux_j)
+                if cross_sin <= 0.08:
+                    nx_i, ny_i = -uy_i, ux_i
+                    t0 = (q0[0] - p0[0]) * ux_i + (q0[1] - p0[1]) * uy_i
+                    t1 = (q1[0] - p0[0]) * ux_i + (q1[1] - p0[1]) * uy_i
+                    ov = min(sl_i, max(t0, t1)) - max(0.0, min(t0, t1))
+                    if ov > 1e-3:
+                        perp_d = 0.5 * (
+                            abs((q0[0] - p0[0]) * nx_i + (q0[1] - p0[1]) * ny_i)
+                            + abs((q1[0] - p0[0]) * nx_i + (q1[1] - p0[1]) * ny_i)
+                        )
+                        if 1e-3 < perp_d < min_neighbor_gap:
+                            min_neighbor_gap = perp_d
+                # 已闭合拐角看到的邻近非重合顶点间距
+                if p0_has_tight:
+                    for q in (q0, q1):
+                        d = math.hypot(p0[0] - q[0], p0[1] - q[1])
+                        if 1e-3 < d < min_neighbor_gap:
+                            min_neighbor_gap = d
+                if p1_has_tight:
+                    for q in (q0, q1):
+                        d = math.hypot(p1[0] - q[0], p1[1] - q[1])
+                        if 1e-3 < d < min_neighbor_gap:
+                            min_neighbor_gap = d
+
+        if math.isfinite(min_neighbor_gap):
+            tol = max(1e-3, min(raw_tol, 0.25 * min_neighbor_gap))
+        else:
+            tol = raw_tol
+
+        # 2) 端点空间哈希聚类（Union-Find）构建拓扑节点图
+        n_eps = 2 * n_segs
+        parent = list(range(n_eps))
+
+        def _find(x):
+            while parent[x] != x:
+                parent[x] = parent[parent[x]]
+                x = parent[x]
+            return x
+
+        def _union(a, b):
+            ra, rb = _find(a), _find(b)
+            if ra != rb:
+                parent[rb] = ra
+
+        ep_pts = [None] * n_eps
+        cluster_grid = SpatialGrid2D(cell_size=max(tol, 1e-3))
+        for s_idx, (p0, p1) in enumerate(segs):
+            e0, e1 = 2 * s_idx, 2 * s_idx + 1
+            ep_pts[e0] = p0
+            ep_pts[e1] = p1
+            cluster_grid.insert_point(p0, e0)
+            cluster_grid.insert_point(p1, e1)
+
+        tol_sq = tol * tol
+        for e_idx in range(n_eps):
+            px, py = ep_pts[e_idx]
+            for nb in cluster_grid.query_radius(px, py, tol):
+                if nb <= e_idx:
+                    continue
+                if (nb // 2) == (e_idx // 2):
+                    continue
+                qx, qy = ep_pts[nb]
+                if (px - qx) ** 2 + (py - qy) ** 2 <= tol_sq:
+                    _union(e_idx, nb)
+
+        # 3) 汇总节点坐标与邻接表
+        node_members = defaultdict(list)
+        for e_idx in range(n_eps):
+            node_members[_find(e_idx)].append(e_idx)
+
+        node_coords = {}
+        for root, members in node_members.items():
+            mx = sum(ep_pts[m][0] for m in members) / len(members)
+            my = sum(ep_pts[m][1] for m in members) / len(members)
+            node_coords[root] = (mx, my)
+
+        # 保守 deg==1 自由端点互为唯一最近邻吸附（提高闭合率，宁可不吸不可错吸）
+        eff_snap = float(snap_deg1_tol) if snap_deg1_tol and snap_deg1_tol > 0 else 0.0
+        if math.isfinite(min_neighbor_gap):
+            eff_snap = min(eff_snap, 0.25 * min_neighbor_gap)
+        if eff_snap > tol + 1e-6:
+            deg1_nodes = [r for r, mems in node_members.items() if len(mems) == 1]
+            if len(deg1_nodes) >= 2:
+                d1_grid = SpatialGrid2D(cell_size=max(eff_snap * 2.0, 0.2))
+                for r in deg1_nodes:
+                    d1_grid.insert_point(node_coords[r], r)
+                unique_partner = {}
+                for r in deg1_nodes:
+                    rx, ry = node_coords[r]
+                    r_seg = node_members[r][0] // 2
+                    near = []
+                    for q in d1_grid.query_radius(rx, ry, eff_snap * 2.0):
+                        if q == r or (node_members[q][0] // 2) == r_seg:
+                            continue
+                        qx, qy = node_coords[q]
+                        d = math.hypot(rx - qx, ry - qy)
+                        if d <= eff_snap * 2.0:
+                            near.append((d, q))
+                    if len(near) == 1 and near[0][0] <= eff_snap:
+                        unique_partner[r] = near[0][1]
+                snapped = set()
+                for r, q in unique_partner.items():
+                    if r in snapped or q in snapped:
+                        continue
+                    if unique_partner.get(q) == r:
+                        _union(r, q)
+                        snapped.add(r)
+                        snapped.add(q)
+                if snapped:
+                    node_members = defaultdict(list)
+                    for e_idx in range(n_eps):
+                        node_members[_find(e_idx)].append(e_idx)
+                    node_coords = {}
+                    for root, members in node_members.items():
+                        mx = sum(ep_pts[m][0] for m in members) / len(members)
+                        my = sum(ep_pts[m][1] for m in members) / len(members)
+                        node_coords[root] = (mx, my)
+
+        adj = defaultdict(list)
+        edge_nodes = {}
+        for s_idx in range(n_segs):
+            u = _find(2 * s_idx)
+            v = _find(2 * s_idx + 1)
+            if u == v:
+                continue
+            edge_nodes[s_idx] = (u, v)
+            adj[u].append((s_idx, v))
+            adj[v].append((s_idx, u))
+
+        deg = {node: len(edges) for node, edges in adj.items()}
+        visited_edge = [False] * n_segs
+
+        def _emit_chain(edge_seq, node_seq, is_closed_loop):
+            if len(edge_seq) == 1 and not is_closed_loop:
+                s0 = edge_seq[0]
+                out_lines.append(with_style((layer, aci, segs[s0][0], segs[s0][1]), ltype=ltype, ltscale=ltscale, lineweight=lineweight))
+                return
+            pts = [node_coords[nd] for nd in node_seq]
+            if is_closed_loop:
+                if len(pts) >= 4 and math.hypot(pts[0][0] - pts[-1][0], pts[0][1] - pts[-1][1]) <= max(tol, eff_snap, 1e-3):
+                    pts = pts[:-1]
+                if len(pts) >= 3:
+                    out_polys.append(with_style((layer, aci, pts, True), ltype=ltype, ltscale=ltscale, lineweight=lineweight))
+                else:
+                    for s_i in edge_seq:
+                        out_lines.append(with_style((layer, aci, segs[s_i][0], segs[s_i][1]), ltype=ltype, ltscale=ltscale, lineweight=lineweight))
+            else:
+                if len(pts) == 2:
+                    s0 = edge_seq[0]
+                    out_lines.append(with_style((layer, aci, segs[s0][0], segs[s0][1]), ltype=ltype, ltscale=ltscale, lineweight=lineweight))
+                elif len(pts) >= 3:
+                    out_polys.append(with_style((layer, aci, pts, False), ltype=ltype, ltscale=ltscale, lineweight=lineweight))
+
+        # 4A) 从所有 deg != 2 的节点出发串联（遇到 deg != 2 节点立即停止，T/十字节点天然断开）
+        for start_node, d_val in deg.items():
+            if d_val == 2:
+                continue
+            for first_edge, next_node in adj[start_node]:
+                if visited_edge[first_edge]:
+                    continue
+                visited_edge[first_edge] = True
+                edge_seq = [first_edge]
+                node_seq = [start_node, next_node]
+                curr = next_node
+                while deg.get(curr, 0) == 2:
+                    advanced = False
+                    for e_id, nb in adj[curr]:
+                        if not visited_edge[e_id]:
+                            visited_edge[e_id] = True
+                            edge_seq.append(e_id)
+                            node_seq.append(nb)
+                            curr = nb
+                            advanced = True
+                            break
+                    if not advanced:
+                        break
+                is_loop = (curr == start_node and len(edge_seq) >= 3)
+                _emit_chain(edge_seq, node_seq, is_loop)
+
+        # 4B) 纯度数=2 闭合环（矩形/多边形/封闭轮廓）
+        for s_idx in range(n_segs):
+            if visited_edge[s_idx] or s_idx not in edge_nodes:
+                continue
+            u, v = edge_nodes[s_idx]
+            visited_edge[s_idx] = True
+            edge_seq = [s_idx]
+            node_seq = [u, v]
+            curr = v
+            while curr != u and deg.get(curr, 0) == 2:
+                advanced = False
+                for e_id, nb in adj[curr]:
+                    if not visited_edge[e_id]:
+                        visited_edge[e_id] = True
+                        edge_seq.append(e_id)
+                        node_seq.append(nb)
+                        curr = nb
+                        advanced = True
+                        break
+                if not advanced:
+                    break
+            is_loop = (curr == u and len(edge_seq) >= 3)
+            _emit_chain(edge_seq, node_seq, is_loop)
+
+    return out_lines, out_polys

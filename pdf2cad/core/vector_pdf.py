@@ -20,7 +20,12 @@ from pypdf import PdfReader
 
 from .annotations import assemble_all_annotations
 from .blocks import assemble_annotation_blocks, detect_and_assemble_hatch_regions, deduplicate_and_instantiate_block_references
-from .contour import chain_annotation_polylines, reconstruct_dashed_and_center_entities
+from .contour import (
+    chain_annotation_polylines,
+    overkill_deduplicate_entities,
+    rebuild_contour_polylines_deg2,
+    reconstruct_dashed_and_center_entities,
+)
 from .dxf_writer import write_standard_dxf
 from .encoding import (
     LTYPE_PATTERN_LENGTHS,
@@ -819,6 +824,20 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
     sym_blocks_out.extend(hatch_blocks)
     sym_blocks_out, _ = deduplicate_and_instantiate_block_references(sym_blocks_out)
 
+    # 3) 轻量 OVERKILL 同层同几何去重 + 轮廓层度数=2 安全多段线重建（在 HATCH/标注块分离后、exact SHX 块之前运行，互不干扰）
+    overkill_stats = {"removed_lines": 0, "removed_polylines": 0, "removed_solids": 0}
+    if bool(getattr(cfg, "overkill_dedup", True)):
+        lines_out, polylines_out, solids_out, overkill_stats = overkill_deduplicate_entities(
+            lines_out, polylines_out, solids_out, tol=0.05
+        )
+    contour_polys_rebuilt = 0
+    if bool(getattr(cfg, "contour_polyline_rebuild", True)):
+        lines_out, rebuilt_contour_polys = rebuild_contour_polylines_deg2(
+            lines_out, scale_from_pt=scale_from_pt
+        )
+        contour_polys_rebuilt = len(rebuilt_contour_polys)
+        polylines_out.extend(rebuilt_contour_polys)
+
     hatches_out = [
         {
             "layer": h["layer"],
@@ -916,6 +935,8 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
         "dimensions_out": dimensions_out,
         "sym_blocks_out": sym_blocks_out,
         "absorbed": len(used_stroke_indices) + len(used_solid_indices),
+        "contour_polylines_rebuilt": contour_polys_rebuilt,
+        "overkill_stats": overkill_stats,
     }
 
 
@@ -931,6 +952,10 @@ def convert_vector_pdf_to_dxf(pdf_path, out_dxf_path, config: EngineConfig = Non
     exact_shx_lines_out, exact_shx_polylines_out = [], []
     solids_out, hatches_out, texts_out, dimensions_out, sym_blocks_out = [], [], [], [], []
     total_absorbed = 0
+    total_contour_rebuilt = 0
+    total_overkill_removed_lines = 0
+    total_overkill_removed_polys = 0
+    total_overkill_removed_solids = 0
     scale_from_pt = cfg.user_scale or 1.0
     global_ltscale = round(max(0.1, min(1000.0, scale_from_pt / PT_TO_MM)), 4)
     offset_x_mm = 0.0
@@ -953,6 +978,11 @@ def convert_vector_pdf_to_dxf(pdf_path, out_dxf_path, config: EngineConfig = Non
             global_ltscale = page_res.get("ltscale", global_ltscale)
             all_oc_layers.extend(page_res["oc_layers"])
             total_absorbed += page_res["absorbed"]
+            total_contour_rebuilt += int(page_res.get("contour_polylines_rebuilt", 0))
+            ok_st = page_res.get("overkill_stats") or {}
+            total_overkill_removed_lines += int(ok_st.get("removed_lines", 0))
+            total_overkill_removed_polys += int(ok_st.get("removed_polylines", 0))
+            total_overkill_removed_solids += int(ok_st.get("removed_solids", 0))
 
             dx = offset_x_mm
             for l_item in page_res["lines_out"]:
@@ -1037,6 +1067,10 @@ def convert_vector_pdf_to_dxf(pdf_path, out_dxf_path, config: EngineConfig = Non
         texts_out, dimensions_out, sym_blocks_out,
         scale_from_pt, global_ltscale, total_absorbed,
         selected_pages, num_pages,
+        contour_polylines_rebuilt=total_contour_rebuilt,
+        overkill_removed_lines=total_overkill_removed_lines,
+        overkill_removed_polylines=total_overkill_removed_polys,
+        overkill_removed_solids=total_overkill_removed_solids,
     )
 
 
@@ -1047,6 +1081,10 @@ def _finalize_and_write_dxf(
     texts_out, dimensions_out, sym_blocks_out,
     scale_from_pt, global_ltscale, total_absorbed,
     selected_pages, num_pages,
+    contour_polylines_rebuilt=0,
+    overkill_removed_lines=0,
+    overkill_removed_polylines=0,
+    overkill_removed_solids=0,
 ):
     if not lines_out and not exact_shx_lines_out and not circles_out and not polylines_out and not exact_shx_polylines_out and not texts_out and not hatches_out and not sym_blocks_out:
         raise ValueError(
@@ -1168,6 +1206,12 @@ def _finalize_and_write_dxf(
         "standard_layers": bool(getattr(cfg, "standard_layers", True)),
         "shx_text_fidelity": resolve_shx_fidelity(cfg),
         "shx_block_exact": bool(getattr(cfg, "shx_block_exact", True)),
+        "contour_polyline_rebuild": bool(getattr(cfg, "contour_polyline_rebuild", True)),
+        "overkill_dedup": bool(getattr(cfg, "overkill_dedup", True)),
+        "contour_polylines_rebuilt": contour_polylines_rebuilt,
+        "overkill_removed_lines": overkill_removed_lines,
+        "overkill_removed_polylines": overkill_removed_polylines,
+        "overkill_removed_solids": overkill_removed_solids,
         "exact_shx_strokes": exact_shx_stroke_cnt,
         "exact_shx_blocks": shx_blocks_cnt,
         "unrecognized_texts": unrecognized_texts,
@@ -1241,6 +1285,10 @@ def convert_vector_pdf_pages_to_dxfs(pdf_path, page_output_pairs, config: Engine
             page_res["absorbed"],
             [p_idx],
             num_pages,
+            contour_polylines_rebuilt=int(page_res.get("contour_polylines_rebuilt", 0)),
+            overkill_removed_lines=int((page_res.get("overkill_stats") or {}).get("removed_lines", 0)),
+            overkill_removed_polylines=int((page_res.get("overkill_stats") or {}).get("removed_polylines", 0)),
+            overkill_removed_solids=int((page_res.get("overkill_stats") or {}).get("removed_solids", 0)),
         )
         results.append({"input": pdf_path, "output": out_dxf_path, "stats": stats})
     return results

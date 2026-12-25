@@ -70,6 +70,8 @@ def _cfg_to_dict(cfg: EngineConfig):
         "use_lwpolyline": cfg.use_lwpolyline,
         "shx_text_fidelity": cfg.shx_text_fidelity,
         "shx_block_exact": bool(getattr(cfg, "shx_block_exact", True)),
+        "contour_polyline_rebuild": bool(getattr(cfg, "contour_polyline_rebuild", True)),
+        "overkill_dedup": bool(getattr(cfg, "overkill_dedup", True)),
         "keep_shx_strokes": cfg.keep_shx_strokes,
         "pages": getattr(cfg, "pages", None),
         "output_dir": cfg.output_dir,

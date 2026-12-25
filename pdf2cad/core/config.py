@@ -104,6 +104,8 @@ class EngineConfig:
     use_lwpolyline: bool = os.environ.get("DXF_LWPOLYLINE", "1").lower() in ("1", "true", "yes")
     shx_text_fidelity: str = os.environ.get("SHX_TEXT_FIDELITY", DEFAULT_SHX_FIDELITY)
     shx_block_exact: bool = os.environ.get("SHX_BLOCK_EXACT", "1").lower() in ("1", "true", "yes")
+    contour_polyline_rebuild: bool = os.environ.get("CONTOUR_POLYLINE_REBUILD", "1").lower() in ("1", "true", "yes")
+    overkill_dedup: bool = os.environ.get("OVERKILL_DEDUP", "1").lower() in ("1", "true", "yes")
     keep_shx_strokes: bool = os.environ.get("KEEP_SHX_STROKES", "0").lower() in ("1", "true", "yes")
     pages: str = os.environ.get("PDF_PAGES") or None
     output_dir: str = None

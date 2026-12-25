@@ -989,6 +989,8 @@ def create_main_window(prefill_paths=None, auto_check_update: bool = True):
                 layer_naming=self.cfg.layer_naming,
                 shx_text_fidelity=self.cfg.shx_text_fidelity,
                 shx_block_exact=bool(getattr(self.cfg, "shx_block_exact", True)),
+                contour_polyline_rebuild=bool(getattr(self.cfg, "contour_polyline_rebuild", True)),
+                overkill_dedup=bool(getattr(self.cfg, "overkill_dedup", True)),
                 keep_shx_strokes=self.cfg.keep_shx_strokes,
                 pages=getattr(self.cfg, "pages", None),
             )

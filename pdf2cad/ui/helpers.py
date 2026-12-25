@@ -31,11 +31,21 @@ def _collect_input_files_from_folder(folder_path):
     return files
 
 
-def generate_timestamped_dxf_path(input_path: str, batch_ts: str = None, output_dir: str = None) -> str:
-    """生成带统一批次时间戳后缀的 DXF 输出路径（如 `图纸名_20261024_214500.dxf`）。"""
+def add_page_suffix(output_path: str, page_no: int) -> str:
+    """在多页 PDF 输出文件名后添加页码后缀，如 out.dxf -> out_p2.dxf。"""
+    root, ext = os.path.splitext(output_path)
+    return f"{root}_p{page_no}{ext}"
+
+
+def generate_timestamped_dxf_path(input_path: str, batch_ts: str = None, output_dir: str = None, page_no: int = None) -> str:
+    """生成带统一批次时间戳后缀的 DXF 输出路径（如 `图纸名_20261024_214500.dxf`）。
+
+    多页 PDF 按页拆分输出时传入 page_no（1 起始），生成 `图纸名_p2_20261024_214500.dxf`。
+    """
     ts = batch_ts or datetime.now().strftime("%Y%m%d_%H%M%S")
     stem = os.path.splitext(os.path.basename(input_path))[0]
-    out_name = f"{stem}_{ts}.dxf"
+    suffix = f"_p{page_no}" if page_no else ""
+    out_name = f"{stem}{suffix}_{ts}.dxf"
     target_dir = output_dir if (output_dir and os.path.isdir(output_dir)) else os.path.dirname(os.path.abspath(input_path))
     return os.path.join(target_dir, out_name)
 

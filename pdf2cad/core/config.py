@@ -55,6 +55,15 @@ def parse_page_selection(spec, page_count):
     return sorted(pages)
 
 
+def get_pdf_page_count(pdf_path):
+    """读取 PDF 页数；文件不可读或非 PDF 时返回 0。"""
+    try:
+        from pypdf import PdfReader
+        return len(PdfReader(pdf_path).pages)
+    except Exception:
+        return 0
+
+
 def resolve_shx_fidelity(cfg) -> str:
     """解析最终生效的 SHX 文字保真策略（exact / balanced / strokes / ocr）。"""
     if cfg is None:

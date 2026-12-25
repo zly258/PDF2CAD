@@ -19,8 +19,10 @@
 import os
 import sys
 import threading
+from dataclasses import replace
 from datetime import datetime
 
+from ..core.config import get_pdf_page_count, parse_page_selection
 from .convert_api import EngineConfig, convert_any_to_dxf
 from .helpers import (
     SUPPORTED_EXTS,
@@ -208,38 +210,58 @@ def create_main_window(prefill_paths=None, auto_check_update: bool = True):
             ok_cnt = 0
             total_n = len(self._tasks)
             self.log_message.emit(_t("log_batch").format(self._batch_ts, total_n))
-            for seq_i, (row_idx, src_path) in enumerate(self._tasks, start=1):
+            for seq_i, task in enumerate(self._tasks, start=1):
                 if self._stop_event.is_set():
                     skipped_cnt = total_n - seq_i + 1
-                    for remain_idx, _ in self._tasks[seq_i - 1:]:
-                        self.row_status.emit(remain_idx, _t("stopped_row"), "")
+                    for remain in self._tasks[seq_i - 1:]:
+                        self.row_status.emit(remain[0], _t("stopped_row"), "")
                     stop_msg = _t("log_stopped").format(ok_cnt, total_n, skipped_cnt)
                     self.log_message.emit(stop_msg)
                     self.status_message.emit(stop_msg)
                     self.batch_stopped.emit(ok_cnt, total_n, skipped_cnt)
                     return
 
-                out_dxf = generate_timestamped_dxf_path(src_path, batch_ts=self._batch_ts)
-                out_name = os.path.basename(out_dxf)
+                # task: (row_idx, src_path, pages_spec, page_count)
+                row_idx, src_path, pages_spec, page_count = task
                 self.row_status.emit(row_idx, _t("converting"), "")
                 self.status_message.emit(
                     _t("status_converting").format(seq_i, total_n, os.path.basename(src_path))
                 )
+                outputs = []
                 try:
-                    st = convert_any_to_dxf(src_path, out_dxf, config=self._cfg)
-                    ok_cnt += 1
-                    self.row_status.emit(row_idx, _t("done_row").format(out_name), out_dxf)
-                    self.log_message.emit(
-                        _t("log_ok").format(
-                            seq_i,
-                            total_n,
-                            out_dxf,
-                            st.get("native_dimensions_assembled", 0),
-                            st.get("annotation_blocks_assembled", 0),
-                            st.get("circles", 0),
-                            st.get("arcs", 0),
+                    if page_count <= 0:
+                        page_count = get_pdf_page_count(src_path) or 1
+                    selected = parse_page_selection(pages_spec, page_count)
+                    for p_idx in selected:
+                        page_no = p_idx + 1
+                        suffix = page_no if page_count > 1 else None
+                        out_dxf = generate_timestamped_dxf_path(
+                            src_path, batch_ts=self._batch_ts, page_no=suffix
                         )
-                    )
+                        st = convert_any_to_dxf(
+                            src_path, out_dxf, config=replace(self._cfg, pages=str(page_no))
+                        )
+                        outputs.append(out_dxf)
+                        self.log_message.emit(
+                            _t("log_ok").format(
+                                seq_i,
+                                total_n,
+                                out_dxf,
+                                st.get("native_dimensions_assembled", 0),
+                                st.get("annotation_blocks_assembled", 0),
+                                st.get("circles", 0),
+                                st.get("arcs", 0),
+                            )
+                        )
+                    if not outputs:
+                        raise ValueError(_t("msg_invalid_pages"))
+                    ok_cnt += 1
+                    first_name = os.path.basename(outputs[0])
+                    status_text = _t("done_row").format(first_name)
+                    if len(outputs) > 1:
+                        more = f" 等 {len(outputs)} 个文件" if current_language() == "zh" else f" (+{len(outputs) - 1} more)"
+                        status_text = _t("done_row").format(first_name + more)
+                    self.row_status.emit(row_idx, status_text, outputs[0])
                 except Exception as exc:
                     self.row_status.emit(row_idx, _t("failed_row").format(exc), "")
                     self.log_message.emit(_t("log_fail").format(seq_i, total_n, src_path, exc))
@@ -256,12 +278,16 @@ def create_main_window(prefill_paths=None, auto_check_update: bool = True):
         files_dropped = Signal(list)
 
         def __init__(self, parent=None):
-            super().__init__(0, 4, parent)
+            super().__init__(0, 6, parent)
             self.setAcceptDrops(True)
             self.viewport().setAcceptDrops(True)
             self.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
             self.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
-            self.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+            self.setEditTriggers(
+                QAbstractItemView.EditTrigger.DoubleClicked
+                | QAbstractItemView.EditTrigger.EditKeyPressed
+                | QAbstractItemView.EditTrigger.SelectedClicked
+            )
             self.setAlternatingRowColors(True)
             self.setShowGrid(True)
             self.verticalHeader().setVisible(False)
@@ -270,11 +296,14 @@ def create_main_window(prefill_paths=None, auto_check_update: bool = True):
             header = self.horizontalHeader()
             header.setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
             header.setSectionResizeMode(1, QHeaderView.ResizeMode.Interactive)
-            header.setSectionResizeMode(2, QHeaderView.ResizeMode.Interactive)
-            header.setSectionResizeMode(3, QHeaderView.ResizeMode.Stretch)
+            header.setSectionResizeMode(2, QHeaderView.ResizeMode.ResizeToContents)
+            header.setSectionResizeMode(3, QHeaderView.ResizeMode.Interactive)
+            header.setSectionResizeMode(4, QHeaderView.ResizeMode.Interactive)
+            header.setSectionResizeMode(5, QHeaderView.ResizeMode.Stretch)
             header.setStretchLastSection(True)
-            self.setColumnWidth(1, 220)
-            self.setColumnWidth(2, 240)
+            self.setColumnWidth(1, 200)
+            self.setColumnWidth(3, 110)
+            self.setColumnWidth(4, 200)
 
         def dragEnterEvent(self, event):
             if _has_droppable_urls(event.mimeData()):
@@ -478,7 +507,8 @@ def create_main_window(prefill_paths=None, auto_check_update: bool = True):
 
             self.table = FileTableWidget(self.splitter)
             self.table.files_dropped.connect(self._on_files_dropped)
-            self.table.cellDoubleClicked.connect(lambda _r, _c: self.on_open_selected_dir())
+            self.table.cellDoubleClicked.connect(self._on_table_double_click)
+            self.table.itemChanged.connect(self._on_table_item_changed)
             self.splitter.addWidget(self.table)
 
             bottom_pane = QWidget(self.splitter)
@@ -566,12 +596,19 @@ def create_main_window(prefill_paths=None, auto_check_update: bool = True):
             self.table.setHorizontalHeaderLabels([
                 _t("col0"),
                 _t("col1"),
+                _t("col_pages_count"),
+                _t("col_pages"),
                 _t("col2"),
                 _t("col3"),
             ])
-            # 刷新所有已存在行的状态列文案（待转换/转换中/已完成/失败/已停止）
+            # 刷新所有已存在行的状态列与页码列文案
             for row_idx, item in enumerate(self.file_items):
-                cell = self.table.item(row_idx, 3)
+                page_cell = self.table.item(row_idx, 3)
+                if page_cell is not None and not item.get("pages"):
+                    self.table.blockSignals(True)
+                    page_cell.setText(_t("pages_all"))
+                    self.table.blockSignals(False)
+                cell = self.table.item(row_idx, 5)
                 if cell is not None and cell.text() != item.get("status"):
                     inferred_state, inferred_detail = _infer_row_state(
                         cell.text(), item.get("out_path", "")
@@ -642,23 +679,77 @@ def create_main_window(prefill_paths=None, auto_check_update: bool = True):
                         "status": _t("pending"),
                         "state": "pending",
                         "detail": "",
+                        "page_count": get_pdf_page_count(ap),
+                        "pages": None,
                     })
                     added_cnt += 1
             self._rebuild_table()
             self.statusBar().showMessage(_t("list_total").format(len(self.file_items), added_cnt))
 
         def _rebuild_table(self):
-            self.table.setRowCount(len(self.file_items))
-            for row_idx, it in enumerate(self.file_items):
-                c0 = QTableWidgetItem(str(row_idx + 1))
-                c0.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
-                c1 = QTableWidgetItem(os.path.basename(it["path"]))
-                c2 = QTableWidgetItem(os.path.dirname(it["path"]))
-                c3 = QTableWidgetItem(it["status"])
-                self.table.setItem(row_idx, 0, c0)
-                self.table.setItem(row_idx, 1, c1)
-                self.table.setItem(row_idx, 2, c2)
-                self.table.setItem(row_idx, 3, c3)
+            self.table.blockSignals(True)
+            try:
+                self.table.setRowCount(len(self.file_items))
+                for row_idx, it in enumerate(self.file_items):
+                    pc = int(it.get("page_count") or 0)
+                    c0 = QTableWidgetItem(str(row_idx + 1))
+                    c0.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
+                    c1 = QTableWidgetItem(os.path.basename(it["path"]))
+                    c_pc = QTableWidgetItem(str(pc) if pc > 0 else "?")
+                    c_pc.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
+                    pages_txt = it.get("pages") or _t("pages_all")
+                    c_pages = QTableWidgetItem(pages_txt)
+                    c_pages.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
+                    c2 = QTableWidgetItem(os.path.dirname(it["path"]))
+                    c3 = QTableWidgetItem(it["status"])
+                    for itm in (c0, c1, c_pc, c_pages, c2, c3):
+                        itm.setFlags(itm.flags() & ~Qt.ItemFlag.ItemIsEditable)
+                    c_pages.setFlags(
+                        Qt.ItemFlag.ItemIsSelectable
+                        | Qt.ItemFlag.ItemIsEnabled
+                        | Qt.ItemFlag.ItemIsEditable
+                    )
+                    c_pages.setToolTip(_t("pages_tooltip"))
+                    self.table.setItem(row_idx, 0, c0)
+                    self.table.setItem(row_idx, 1, c1)
+                    self.table.setItem(row_idx, 2, c_pc)
+                    self.table.setItem(row_idx, 3, c_pages)
+                    self.table.setItem(row_idx, 4, c2)
+                    self.table.setItem(row_idx, 5, c3)
+            finally:
+                self.table.blockSignals(False)
+
+        def _on_table_item_changed(self, cell):
+            """处理文件列表「页码」列编辑：支持 全部 / 单页 / 列表 / 范围，并做范围校验。"""
+            if cell is None or cell.column() != 3:
+                return
+            row_idx = cell.row()
+            if not (0 <= row_idx < len(self.file_items)):
+                return
+            item = self.file_items[row_idx]
+            raw = (cell.text() or "").strip()
+            all_tokens = {_t("pages_all"), "全部", "all", "ALL", "All"}
+            if not raw or raw in all_tokens:
+                item["pages"] = None
+                new_text = _t("pages_all")
+            else:
+                text = raw.replace("，", ",")
+                pc = int(item.get("page_count") or 0)
+                try:
+                    if pc > 0:
+                        parse_page_selection(text, pc)
+                    item["pages"] = text
+                    new_text = text
+                except ValueError as exc:
+                    self.table.blockSignals(True)
+                    cell.setText(item.get("pages") or _t("pages_all"))
+                    self.table.blockSignals(False)
+                    QMessageBox.warning(self, _t("msg_warn_title"), str(exc))
+                    return
+            if cell.text() != new_text:
+                self.table.blockSignals(True)
+                cell.setText(new_text)
+                self.table.blockSignals(False)
 
         def on_add_files(self):
             if self._converting:
@@ -706,6 +797,14 @@ def create_main_window(prefill_paths=None, auto_check_update: bool = True):
             self.table.setRowCount(0)
             self.progress_bar.setValue(0)
             self.statusBar().showMessage(_t("cleared"))
+
+        def _on_table_double_click(self, row_idx, col_idx):
+            if col_idx == 3:
+                return
+            if 0 <= row_idx < len(self.file_items):
+                item = self.file_items[row_idx]
+                target = item.get("out_path") or item["path"]
+                _open_folder_in_explorer(target)
 
         def on_open_selected_dir(self):
             rows = self.table.selectionModel().selectedRows()
@@ -773,7 +872,7 @@ def create_main_window(prefill_paths=None, auto_check_update: bool = True):
 
                 rendered = _format_row_status(item) if item["state"] != "custom" else status_text
                 item["status"] = rendered
-                cell = self.table.item(row_idx, 3)
+                cell = self.table.item(row_idx, 5)
                 if cell is not None:
                     cell.setText(rendered)
 
@@ -789,7 +888,10 @@ def create_main_window(prefill_paths=None, auto_check_update: bool = True):
             self.progress_bar.setValue(0)
 
             batch_ts = datetime.now().strftime("%Y%m%d_%H%M%S")
-            tasks = [(idx, it["path"]) for idx, it in enumerate(self.file_items)]
+            tasks = [
+                (idx, it["path"], it.get("pages"), int(it.get("page_count") or 0))
+                for idx, it in enumerate(self.file_items)
+            ]
             cfg_snapshot = EngineConfig(
                 user_scale=self.cfg.user_scale,
                 dxf_version=self.cfg.dxf_version,

@@ -48,17 +48,31 @@ def convert_batch_to_dxf(file_pairs, config: EngineConfig = None, workers: int =
     pairs = list(file_pairs)
     if not pairs:
         return []
+    # 兼容 (input, output) 与 (input, output, pages_override) 两种任务格式
+    norm_pairs = []
+    for p in pairs:
+        if len(p) >= 3:
+            norm_pairs.append((p[0], p[1], p[2]))
+        else:
+            norm_pairs.append((p[0], p[1], None))
+
+    def _cfg_for(pages_override):
+        if pages_override is None:
+            return cfg
+        from dataclasses import replace
+        return replace(cfg, pages=pages_override)
+
     n_workers = int(workers) if workers is not None else 1
     if n_workers <= 0:
-        n_workers = min(len(pairs), os.cpu_count() or 1)
-    if n_workers <= 1 or len(pairs) <= 1:
-        return [
-            {"input": ip, "output": op, "stats": convert_any_to_dxf(ip, op, config=cfg)}
-            for ip, op in pairs
-        ]
+        n_workers = min(len(norm_pairs), os.cpu_count() or 1)
+    if n_workers <= 1 or len(norm_pairs) <= 1:
+        out = []
+        for ip, op, pg in norm_pairs:
+            out.append({"input": ip, "output": op, "stats": convert_any_to_dxf(ip, op, config=_cfg_for(pg))})
+        return out
     from concurrent.futures import ProcessPoolExecutor
 
-    cfg_dict = {
+    base_dict = {
         "standard_layers": cfg.standard_layers,
         "layer_naming": cfg.layer_naming,
         "user_scale": cfg.user_scale,
@@ -69,14 +83,19 @@ def convert_batch_to_dxf(file_pairs, config: EngineConfig = None, workers: int =
         "pages": getattr(cfg, "pages", None),
         "output_dir": cfg.output_dir,
     }
-    task_args = [(ip, op, cfg_dict) for ip, op in pairs]
+    task_args = []
+    for ip, op, pg in norm_pairs:
+        cfg_dict = dict(base_dict)
+        if pg is not None:
+            cfg_dict["pages"] = pg
+        task_args.append((ip, op, cfg_dict))
     max_w = min(n_workers, len(task_args))
     try:
         with ProcessPoolExecutor(max_workers=max_w) as ex:
             return list(ex.map(_convert_task_worker, task_args))
     except Exception:
         # 冻结/受限环境下无法启动子进程时安全回退顺序执行
-        return [
-            {"input": ip, "output": op, "stats": convert_any_to_dxf(ip, op, config=cfg)}
-            for ip, op in pairs
-        ]
+        out = []
+        for ip, op, pg in norm_pairs:
+            out.append({"input": ip, "output": op, "stats": convert_any_to_dxf(ip, op, config=_cfg_for(pg))})
+        return out

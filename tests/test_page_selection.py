@@ -114,7 +114,38 @@ class TestMultiPageSelection(unittest.TestCase):
                 capture_output=True, text=True, check=True,
             )
             self.assertIn('"pages_selected"', proc.stdout)
-            self.assertTrue(os.path.isfile(out_path))
+            # 多页 PDF 指定页输出加 _pN 后缀，其余页不转换
+            self.assertTrue(os.path.isfile(os.path.join(td, "out_p2.dxf")))
+            self.assertFalse(os.path.isfile(out_path))
+            self.assertFalse(os.path.isfile(os.path.join(td, "out_p1.dxf")))
+
+    def test_cli_all_pages_split_into_one_file_per_page(self):
+        page1 = _page_stream(10, 10, 100, 100)
+        page2 = _page_stream(10, 10, 120, 80)
+        with tempfile.TemporaryDirectory() as td:
+            pdf_path = os.path.join(td, "multi.pdf")
+            _create_multipage_vector_pdf(pdf_path, [page1, page2])
+            out_path = os.path.join(td, "out.dxf")
+            subprocess.run(
+                [sys.executable, "-m", "pdf2cad", pdf_path, "-o", out_path],
+                capture_output=True, text=True, check=True,
+            )
+            self.assertTrue(os.path.isfile(os.path.join(td, "out_p1.dxf")))
+            self.assertTrue(os.path.isfile(os.path.join(td, "out_p2.dxf")))
+            self.assertFalse(os.path.isfile(out_path))
+
+    def test_gui_page_count_and_pages_column(self):
+        page1 = _page_stream(10, 10, 100, 100)
+        page2 = _page_stream(10, 10, 120, 80)
+        with tempfile.TemporaryDirectory() as td:
+            pdf_path = os.path.join(td, "multi.pdf")
+            _create_multipage_vector_pdf(pdf_path, [page1, page2])
+            from pdf2cad.core.config import get_pdf_page_count
+            from pdf2cad.ui.helpers import generate_timestamped_dxf_path, add_page_suffix
+            self.assertEqual(get_pdf_page_count(pdf_path), 2)
+            self.assertTrue(add_page_suffix("a/b/out.dxf", 2).endswith("out_p2.dxf"))
+            p = generate_timestamped_dxf_path(pdf_path, batch_ts="20261225_090000", page_no=2)
+            self.assertIn("multi_p2_20261225_090000.dxf", p.replace("\\", "/"))
 
 
 if __name__ == "__main__":

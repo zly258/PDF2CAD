@@ -15,6 +15,7 @@ import argparse
 import json
 import os
 import sys
+from dataclasses import replace
 from datetime import datetime
 
 from .core.config import (
@@ -23,9 +24,11 @@ from .core.config import (
     EngineConfig,
     SUPPORTED_DXF_VERSIONS,
     SUPPORTED_SHX_FIDELITY,
+    get_pdf_page_count,
+    parse_page_selection,
 )
 from .core.converter import convert_any_to_dxf, convert_batch_to_dxf
-from .ui.helpers import _collect_input_files_from_folder, generate_timestamped_dxf_path
+from .ui.helpers import _collect_input_files_from_folder, add_page_suffix, generate_timestamped_dxf_path
 from .version import GUI_TITLE, __copyright__, __version__
 
 
@@ -92,33 +95,58 @@ def main(argv=None):
             pages=args.pages,
         )
         # 兼容 `pdf2cad input.pdf output.dxf` 显式指定输出文件名调用
-        if len(args.input) == 2 and os.path.isfile(args.input[0]) and args.input[1].lower().endswith(".dxf") and args.output is None:
-            res = convert_any_to_dxf(args.input[0], args.input[1], config=cfg)
+        compat_output = None
+        cli_inputs = list(args.input)
+        if len(cli_inputs) == 2 and os.path.isfile(cli_inputs[0]) and cli_inputs[1].lower().endswith(".dxf") and args.output is None:
+            compat_output = cli_inputs[1]
+            cli_inputs = [cli_inputs[0]]
+
+        cli_files = []
+        for item in cli_inputs:
+            if os.path.isdir(item):
+                cli_files.extend(_collect_input_files_from_folder(item))
+            elif os.path.isfile(item):
+                if not item.lower().endswith(".pdf"):
+                    print(f"跳过 {item}：仅支持打印版 PDF（不支持图片/扫描版）")
+                    continue
+                cli_files.append(os.path.abspath(item))
+        if not cli_files:
+            parser.error("未找到有效的 PDF 文件或目录！（仅支持打印版 PDF，不支持图片与扫描版）")
+
+        batch_ts = datetime.now().strftime("%Y%m%d_%H%M%S")
+        single_out = compat_output or (
+            args.output if (len(cli_files) == 1 and args.output and args.output.lower().endswith(".dxf")) else None
+        )
+        out_dir = None if single_out else (args.output if (args.output and os.path.isdir(args.output)) else None)
+
+        # 多页 PDF：每个选中页输出一个独立 DXF（文件名加 _pN 后缀）；单页 PDF 沿用原命名
+        tasks = []
+        try:
+            for fp in cli_files:
+                page_count = get_pdf_page_count(fp)
+                if page_count <= 0:
+                    page_count = 1
+                selected_pages = parse_page_selection(args.pages, page_count)
+                for p_idx in selected_pages:
+                    page_no = p_idx + 1
+                    page_suffix = page_no if page_count > 1 else None
+                    if single_out:
+                        out_path = add_page_suffix(single_out, page_no) if page_suffix else single_out
+                    else:
+                        out_path = generate_timestamped_dxf_path(
+                            fp, batch_ts=batch_ts, output_dir=out_dir, page_no=page_suffix
+                        )
+                    tasks.append((fp, out_path, str(page_no)))
+        except ValueError as exc:
+            parser.error(str(exc))
+
+        if len(tasks) == 1 and single_out:
+            src_path, out_path, page_spec = tasks[0]
+            res = convert_any_to_dxf(src_path, out_path, config=replace(cfg, pages=page_spec))
             print(json.dumps(res, ensure_ascii=False, indent=2))
         else:
-            cli_files = []
-            for item in args.input:
-                if os.path.isdir(item):
-                    cli_files.extend(_collect_input_files_from_folder(item))
-                elif os.path.isfile(item):
-                    if not item.lower().endswith(".pdf"):
-                        print(f"跳过 {item}：仅支持打印版 PDF（不支持图片/扫描版）")
-                        continue
-                    cli_files.append(os.path.abspath(item))
-            if not cli_files:
-                parser.error("未找到有效的 PDF 文件或目录！（仅支持打印版 PDF，不支持图片与扫描版）")
-            batch_ts = datetime.now().strftime("%Y%m%d_%H%M%S")
-            if len(cli_files) == 1 and args.output and args.output.lower().endswith(".dxf"):
-                res = convert_any_to_dxf(cli_files[0], args.output, config=cfg)
-                print(json.dumps(res, ensure_ascii=False, indent=2))
-            else:
-                out_dir = args.output if (args.output and os.path.isdir(args.output)) else None
-                task_pairs = [
-                    (fp, generate_timestamped_dxf_path(fp, batch_ts=batch_ts, output_dir=out_dir))
-                    for fp in cli_files
-                ]
-                batch_res = convert_batch_to_dxf(task_pairs, config=cfg, workers=args.jobs)
-                print(json.dumps({"batch_timestamp": batch_ts, "batch_count": len(batch_res), "results": batch_res}, ensure_ascii=False, indent=2))
+            batch_res = convert_batch_to_dxf(tasks, config=cfg, workers=args.jobs)
+            print(json.dumps({"batch_timestamp": batch_ts, "batch_count": len(batch_res), "results": batch_res}, ensure_ascii=False, indent=2))
     else:
         from .ui.app import launch
         # `pdf2cad --gui 文件/目录...` 时把输入预填进图形界面列表

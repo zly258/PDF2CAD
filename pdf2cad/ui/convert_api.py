@@ -12,8 +12,17 @@
 # <https://www.gnu.org/licenses/>。
 """GUI 层专用的薄转发层，避免包 __init__ 在 GUI 启动前引入 cv2 等重依赖。"""
 from ..core.config import EngineConfig
-from ..core.converter import convert_any_to_dxf
+from ..core.converter import (
+    convert_any_to_dxf,
+    convert_batch_to_dxf,
+    convert_pdf_pages_to_dxfs,
+    resolve_default_workers,
+)
 
-__all__ = ["EngineConfig", "convert_any_to_dxf"]
-
-
+__all__ = [
+    "EngineConfig",
+    "convert_any_to_dxf",
+    "convert_batch_to_dxf",
+    "convert_pdf_pages_to_dxfs",
+    "resolve_default_workers",
+]

@@ -212,24 +212,58 @@ def detect_and_assemble_tables(lines_out, polylines_out, texts_out, alen_mm):
     draw_h = max(max(all_y) - min(all_y), 1.0)
     draw_area = draw_w * draw_h
 
+    # 使用 SpatialGrid2D 预建线段/多段线/文字空间索引，消除 O(N^2) 全量扫描
+    grid_cell = max(alen_mm * 10.0, 40.0, max(draw_w, draw_h) / 40.0)
+    line_grid = SpatialGrid2D(cell_size=grid_cell)
+    line_bboxes = []
+    for l_idx, (_, _, lp0, lp1) in enumerate(lines_out):
+        lx0 = lp0[0] if lp0[0] <= lp1[0] else lp1[0]
+        lx1 = lp1[0] if lp0[0] <= lp1[0] else lp0[0]
+        ly0 = lp0[1] if lp0[1] <= lp1[1] else lp1[1]
+        ly1 = lp1[1] if lp0[1] <= lp1[1] else lp0[1]
+        line_bboxes.append((lx0, ly0, lx1, ly1))
+        line_grid.insert_bbox(lx0, ly0, lx1, ly1, l_idx)
+
+    poly_grid = SpatialGrid2D(cell_size=grid_cell)
+    poly_bboxes = []
+    for p_idx, (_, _, pts, _) in enumerate(polylines_out):
+        if pts:
+            pxs = [p[0] for p in pts]
+            pys = [p[1] for p in pts]
+            pb = (min(pxs), min(pys), max(pxs), max(pys))
+            poly_bboxes.append(pb)
+            poly_grid.insert_bbox(pb[0], pb[1], pb[2], pb[3], p_idx)
+        else:
+            poly_bboxes.append((0.0, 0.0, 0.0, 0.0))
+
+    text_grid = SpatialGrid2D(cell_size=grid_cell)
+    max_th = 0.0
+    for t_idx, (_, _, _, tx, ty, th, _) in enumerate(texts_out):
+        if th > max_th:
+            max_th = th
+        text_grid.insert_point((tx, ty), t_idx)
+
     cand_boxes = []
     for p_idx, (p_lay, p_aci, pts, is_cl) in enumerate(polylines_out):
         if not is_cl or len(pts) != 4 or "HATCH" in str(p_lay).upper() or "DASH" in str(p_lay).upper():
             continue
-        xs = [p[0] for p in pts]
-        ys = [p[1] for p in pts]
-        x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
+        x0, y0, x1, y1 = poly_bboxes[p_idx]
         w, h = x1 - x0, y1 - y0
         area = w * h
         if area >= draw_area * 0.35 or w < alen_mm * 3.5 or h < alen_mm * 2.5:
             continue
-        # 检查内部是否至少包含正交网格线
-        in_l_cnt = sum(
-            1 for _, _, lp0, lp1 in lines_out
-            if (x0 - 1.5 <= min(lp0[0], lp1[0]) and max(lp0[0], lp1[0]) <= x1 + 1.5
-                and y0 - 1.5 <= min(lp0[1], lp1[1]) and max(lp0[1], lp1[1]) <= y1 + 1.5)
-        )
-        if in_l_cnt >= 4 or is_title_or_frame_layer(p_lay):
+        if is_title_or_frame_layer(p_lay):
+            cand_boxes.append([x0, y0, x1, y1, p_lay, p_aci, [p_idx]])
+            continue
+        # 检查内部是否至少包含 4 条线段（基于空间网格查询 + 提前终止）
+        in_l_cnt = 0
+        for l_idx in line_grid.query_bbox(x0 - 1.5, y0 - 1.5, x1 + 1.5, y1 + 1.5):
+            lx0, ly0, lx1, ly1 = line_bboxes[l_idx]
+            if x0 - 1.5 <= lx0 and lx1 <= x1 + 1.5 and y0 - 1.5 <= ly0 and ly1 <= y1 + 1.5:
+                in_l_cnt += 1
+                if in_l_cnt >= 4:
+                    break
+        if in_l_cnt >= 4:
             cand_boxes.append([x0, y0, x1, y1, p_lay, p_aci, [p_idx]])
 
     # 合并重叠或上下紧贴同宽的表格框（例如轴承座主标题栏 y=20..260 与顶部栏 y=260..300，或滚轮支架重合的 TK_CU / TC_ATTRIB 外框）
@@ -267,15 +301,22 @@ def detect_and_assemble_tables(lines_out, polylines_out, texts_out, alen_mm):
     used_text_ids = set()
     table_blocks = []
 
+    pad_tx = max_th * 0.8 + 1.0
+    pad_tbot = max_th * 2.2 + 1.0
+    pad_ttop = max(alen_mm * 6.5, max_th * 3.0) + 1.0
+
     for bx0, by0, bx1, by1, b_lay, b_aci, seed_pids in cand_boxes:
         tol_b = 1.5
         t_lines = []
         h_cnt, v_cnt = 0, 0
-        for l_idx, (l_lay, l_aci, lp0, lp1) in enumerate(lines_out):
-            if l_idx in used_line_ids or "HATCH" in str(l_lay).upper() or "CENTER" in str(l_lay).upper():
+        for l_idx in sorted(line_grid.query_bbox(bx0 - tol_b, by0 - tol_b, bx1 + tol_b, by1 + tol_b)):
+            if l_idx in used_line_ids:
                 continue
-            if (bx0 - tol_b <= min(lp0[0], lp1[0]) and max(lp0[0], lp1[0]) <= bx1 + tol_b
-                and by0 - tol_b <= min(lp0[1], lp1[1]) and max(lp0[1], lp1[1]) <= by1 + tol_b):
+            l_lay, l_aci, lp0, lp1 = lines_out[l_idx]
+            if "HATCH" in str(l_lay).upper() or "CENTER" in str(l_lay).upper():
+                continue
+            lx0, ly0, lx1, ly1 = line_bboxes[l_idx]
+            if bx0 - tol_b <= lx0 and lx1 <= bx1 + tol_b and by0 - tol_b <= ly0 and ly1 <= by1 + tol_b:
                 t_lines.append(l_idx)
                 if abs(lp1[1] - lp0[1]) <= 0.5 and abs(lp1[0] - lp0[0]) >= alen_mm * 1.5:
                     h_cnt += 1
@@ -286,9 +327,10 @@ def detect_and_assemble_tables(lines_out, polylines_out, texts_out, alen_mm):
             continue
 
         t_texts = []
-        for t_idx, (t_lay, t_aci, txt, tx, ty, th, tang) in enumerate(texts_out):
+        for t_idx in sorted(text_grid.query_bbox(bx0 - pad_tx, by0 - pad_tbot, bx1 + pad_tx, by1 + pad_ttop)):
             if t_idx in used_text_ids:
                 continue
+            t_lay, t_aci, txt, tx, ty, th, tang = texts_out[t_idx]
             in_box = (bx0 - th * 0.8 <= tx <= bx1 + th * 0.8) and (by0 - th * 2.2 <= ty <= by1 + th * 0.8)
             is_top_title = ("表" in txt) and (bx0 <= tx <= bx1) and (0.0 <= ty - by1 <= max(alen_mm * 6.5, th * 3.0))
             if in_box or is_top_title:
@@ -300,11 +342,15 @@ def detect_and_assemble_tables(lines_out, polylines_out, texts_out, alen_mm):
 
         # 收集落在该表格区域内的全部关联矩形框或分隔折线（同时对完全重合的外框矩形去重）
         t_polys = list(seed_pids)
-        for p_idx, (p_lay, p_aci, pts, is_cl) in enumerate(polylines_out):
-            if p_idx not in t_polys and p_idx not in used_poly_ids and "HATCH" not in str(p_lay).upper():
-                pxs, pys = [p[0] for p in pts], [p[1] for p in pts]
-                if min(pxs) >= bx0 - tol_b and max(pxs) <= bx1 + tol_b and min(pys) >= by0 - tol_b and max(pys) <= by1 + tol_b:
-                    t_polys.append(p_idx)
+        t_polys_set = set(t_polys)
+        for p_idx in sorted(poly_grid.query_bbox(bx0 - tol_b, by0 - tol_b, bx1 + tol_b, by1 + tol_b)):
+            if p_idx not in t_polys_set and p_idx not in used_poly_ids:
+                p_lay = polylines_out[p_idx][0]
+                if "HATCH" not in str(p_lay).upper():
+                    px0, py0, px1, py1 = poly_bboxes[p_idx]
+                    if px0 >= bx0 - tol_b and px1 <= bx1 + tol_b and py0 >= by0 - tol_b and py1 <= by1 + tol_b:
+                        t_polys.append(p_idx)
+                        t_polys_set.add(p_idx)
 
         dedup_rel_polys = []
         seen_poly_boxes = set()
@@ -312,8 +358,8 @@ def detect_and_assemble_tables(lines_out, polylines_out, texts_out, alen_mm):
             used_poly_ids.add(pi)
             pl_lay, pl_aci, pl_pts, pl_cl = polylines_out[pi]
             if pl_cl and len(pl_pts) == 4:
-                pxs, pys = [p[0] for p in pl_pts], [p[1] for p in pl_pts]
-                box_k = (round(min(pxs), 1), round(min(pys), 1), round(max(pxs), 1), round(max(pys), 1))
+                px0, py0, px1, py1 = poly_bboxes[pi]
+                box_k = (round(px0, 1), round(py0, 1), round(px1, 1), round(py1, 1))
                 if box_k in seen_poly_boxes:
                     continue
                 seen_poly_boxes.add(box_k)

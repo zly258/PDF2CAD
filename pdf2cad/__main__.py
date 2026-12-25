@@ -11,9 +11,11 @@
 # 您应已随本程序收到 GNU 通用公共许可证副本；若无，请见
 # <https://www.gnu.org/licenses/>。
 """`python -m pdf2cad` 入口。"""
+import multiprocessing
 import sys
 
 from .cli import main
 
 if __name__ == "__main__":
+    multiprocessing.freeze_support()
     sys.exit(main())

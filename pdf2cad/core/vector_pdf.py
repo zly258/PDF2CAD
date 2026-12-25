@@ -53,6 +53,12 @@ _RE_OC = re.compile(r'/OC\s+(/oc\d+)\s+BDC')
 _RE_DASH = re.compile(r'^\[([^\]]*)\]\s*[\d.\-]+\s+d$')
 _RE_NUM = re.compile(r'^-?[\d.]+$')
 _RE_TF = re.compile(r'/F\d+\s+([\d.]+)\s+Tf')
+# 单次扫描 PDF 内容流词法分析正则（纯标准库，C 层一次切分，消除全文正则替换与 splitlines/split 开销）
+_RE_PDF_COMMENT = re.compile(r'%[^\r\n]*')
+_RE_PDF_TOK = re.compile(
+    r'\((?:\\.|[^\\()])*\)|<<|>>|<[0-9A-Fa-f\s]*>|\[|\]|/[^\s\[\]()<>/{}%]+|[^\s\[\]()<>/{}%]+'
+)
+_NUM_LEAD_CHARS = frozenset('0123456789-.+')
 
 _PAINT_OPS = frozenset(('S', 's', 'f', 'F', 'f*', 'b', 'b*', 'B', 'B*'))
 _FILL_OPS = frozenset(('f', 'F', 'f*', 'b', 'B', 'b*', 'B*'))
@@ -130,7 +136,7 @@ def _collect_block_sub_layers(sym_blocks_out):
     return out
 
 
-def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: EngineConfig, plumber_doc=None):
+def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: EngineConfig, plumber_doc=None, recognizer=None):
     page = reader.pages[page_index]
     rotate = int(page.get('/Rotate') or 0) % 360
     mediabox = [float(v) for v in page.mediabox]
@@ -221,13 +227,6 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
             return dash_ltype
         return current_layer
 
-    def normalize_pdf_stream(s_text):
-        # 将同一行内连续排列的多个 PDF 算子拆分为独立行，兼容紧凑型 PDF 生成器
-        s_norm = _RE_NORM_1.sub(r'\1\n', s_text)
-        # 紧凑型 PDF（pymupdf 等）会把颜色算子与描边算子并置一行（如 "0 0 0 RG S"）
-        s_norm = _RE_NORM_2.sub(r'\n\1', s_norm)
-        return s_norm.splitlines()
-
     def _emit_painted_subpaths(paint_op, raw_subpaths):
         eff_lay = effective_layer()
         stroke_aci = rgb_to_aci(stroke_rgb)
@@ -292,262 +291,353 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
                 _append_stroke(sp_pts, is_closed, has_bez, stroke_aci if is_fill_and_stroke else fill_aci)
 
     def parse_stream_lines(stream_text):
+        """单次扫描词法 tokenizer + 操作数栈状态机，替代全文正则替换与逐行 split，坐标零漂移。"""
         nonlocal ctm, current_layer, stroke_rgb, fill_rgb, dash_ltype, dash_period_pt, lineweight_pt
         nonlocal in_bt, has_bt_block, last_tf_size, last_tm_info
         nonlocal curr_subpath, curr_has_bezier, subpaths
 
-        for raw_line in normalize_pdf_stream(stream_text):
-            line = raw_line.strip()
-            if not line:
+        if '%' in stream_text:
+            stream_text = _RE_PDF_COMMENT.sub('', stream_text)
+        tokens = _RE_PDF_TOK.findall(stream_text)
+
+        # 缓存当前 CTM 分量与旋转模式，避免热路径逐顶点二次函数调用
+        ca, cb, cc, cd, ce, cf = ctm
+        rot = rotate
+        w_mb, h_mb = mb_w, mb_h
+        num_leads = _NUM_LEAD_CHARS
+        paint_ops = _PAINT_OPS
+        close_paint_ops = _CLOSE_PAINT_OPS
+        _float = float
+        _hypot = math.hypot
+
+        def _xform(xr, yr):
+            xp = ca * xr + cc * yr + ce
+            yp = cb * xr + cd * yr + cf
+            if rot == 0:
+                return (xp, yp)
+            if rot == 90:
+                return (yp, w_mb - xp)
+            if rot == 180:
+                return (w_mb - xp, h_mb - yp)
+            if rot == 270:
+                return (h_mb - yp, xp)
+            return (xp, yp)
+
+        operands = []
+        in_array = False
+        array_buf = None
+
+        for tok in tokens:
+            c0 = tok[0]
+            if c0 in num_leads:
+                if in_array:
+                    array_buf.append(tok)
+                else:
+                    operands.append(tok)
+                continue
+            if c0 == '[':
+                in_array = True
+                array_buf = []
+                continue
+            if c0 == ']':
+                in_array = False
+                operands.append(array_buf if array_buf is not None else [])
+                array_buf = None
+                continue
+            if c0 == '/' or c0 == '(' or c0 == '<' or tok == '>>':
+                if in_array:
+                    array_buf.append(tok)
+                else:
+                    operands.append(tok)
                 continue
 
-            parts = line.split()
-            n_parts = len(parts)
-            op_first = parts[0]
-            op_last = parts[-1]
-
-            if not in_bt and op_first in _PAINT_OPS:
-                if len(curr_subpath) >= 2:
-                    subpaths.append((curr_subpath, op_first in _CLOSE_PAINT_OPS, curr_has_bezier))
-                curr_subpath = []
-                curr_has_bezier = False
-                _emit_painted_subpaths(op_first, subpaths)
-                subpaths = []
-                if 'EMC' in parts:
-                    if oc_layer_stack:
-                        current_layer = oc_layer_stack.pop()
-                if '/OC' in line and 'BDC' in line:
-                    m_oc = _RE_OC.search(line)
-                    if m_oc:
-                        oc_layer_stack.append(current_layer)
-                        current_layer = oc_map.get(m_oc.group(1), "0")
+            # 算子分发（按 CAD 图纸出现频率排序：l / m / c / S / f / h 优先）
+            if tok == 'l':
+                if not in_bt and len(operands) >= 2:
+                    try:
+                        curr_subpath.append(_xform(_float(operands[-2]), _float(operands[-1])))
+                    except (ValueError, TypeError):
+                        pass
+                operands.clear()
                 continue
 
-            if op_first == 'EMC':
-                if oc_layer_stack:
-                    current_layer = oc_layer_stack.pop()
-                if '/OC' in line and 'BDC' in line:
-                    m_oc = _RE_OC.search(line)
-                    if m_oc:
-                        oc_layer_stack.append(current_layer)
-                        current_layer = oc_map.get(m_oc.group(1), "0")
-                continue
-
-            if '/OC' in line and 'BDC' in line:
-                m_oc = _RE_OC.search(line)
-                if m_oc:
-                    oc_layer_stack.append(current_layer)
-                    current_layer = oc_map.get(m_oc.group(1), "0")
-                continue
-            elif op_last in ('BDC', 'BMC'):
-                oc_layer_stack.append(current_layer)
-                continue
-
-            if op_last == 'Do' and n_parts == 2 and op_first in form_xobjects:
-                fmat, fdata = form_xobjects[op_first]
-                saved_state = (ctm, stroke_rgb, fill_rgb, dash_ltype, dash_period_pt, lineweight_pt)
-                ctm = mat_mul(fmat, ctm)
-                parse_stream_lines(fdata)
-                ctm, stroke_rgb, fill_rgb, dash_ltype, dash_period_pt, lineweight_pt = saved_state
-                continue
-
-            if op_last == 'd' and line[0] == '[':
-                m_dash = _RE_DASH.match(line)
-                if m_dash:
-                    nums = [float(x) for x in m_dash.group(1).split() if _RE_NUM.match(x)]
-                    ctm_sc = math.hypot(ctm[0], ctm[1]) or 1.0
-                    dash_ltype, dash_period_pt = classify_pdf_dash_pattern(nums, ctm_scale=ctm_sc)
-                    continue
-
-            if 'Tf' in line:
-                m_tf = _RE_TF.search(line)
-                if m_tf:
-                    last_tf_size = float(m_tf.group(1))
-
-            if op_last == 'Tm' and n_parts == 7:
-                try:
-                    ta, tb, tc, td, te, tf_val = (float(parts[0]), float(parts[1]), float(parts[2]),
-                                                  float(parts[3]), float(parts[4]), float(parts[5]))
-                    ux, uy = transform_pt(te, tf_val)
-                    bt_records.append((ux, uy, effective_layer(), len(all_strokes_pt)))
-                    t_scale = math.hypot(ta, tb) * math.hypot(ctm[0], ctm[1])
-                    ang = math.degrees(math.atan2(tb, ta))
-                    if rotate == 270:
-                        ang = (ang + 90.0) % 360.0
-                    if abs(ang) < 1.5 or abs(ang - 360.0) < 1.5:
-                        ang = 0.0
-                    elif abs(ang - 90.0) < 1.5 or abs(ang - 270.0) < 1.5:
-                        ang = 90.0
-                    last_tm_info = (ux, uy, ang, max(last_tf_size * t_scale, 4.0))
-                    continue
-                except ValueError:
-                    pass
-
-            if line == r'(\/) Tj':
-                escaped_slashes.append(last_tm_info)
-                continue
-
-            if op_first == 'BT':
-                in_bt = True
-                has_bt_block = True
-                continue
-            if op_first == 'ET':
-                in_bt = False
-                continue
-            if in_bt:
-                continue
-
-            if op_first == 'q':
-                ctm_stack.append((ctm, stroke_rgb, fill_rgb, dash_ltype, dash_period_pt, lineweight_pt))
-                continue
-            if op_first == 'Q':
-                if ctm_stack:
-                    ctm, stroke_rgb, fill_rgb, dash_ltype, dash_period_pt, lineweight_pt = ctm_stack.pop()
-                continue
-
-            if op_last == 'l' and n_parts == 3:
-                try:
-                    curr_subpath.append(transform_pt(float(parts[0]), float(parts[1])))
-                    continue
-                except ValueError:
-                    pass
-            elif op_last == 'h' and n_parts == 4 and parts[2] == 'l':
-                try:
-                    curr_subpath.append(transform_pt(float(parts[0]), float(parts[1])))
-                    if len(curr_subpath) >= 2:
-                        subpaths.append((curr_subpath, True, curr_has_bezier))
-                        curr_subpath = []
+            if tok == 'm':
+                if not in_bt and len(operands) >= 2:
+                    try:
+                        if len(curr_subpath) >= 2:
+                            subpaths.append((curr_subpath, False, curr_has_bezier))
+                        curr_subpath = [_xform(_float(operands[-2]), _float(operands[-1]))]
                         curr_has_bezier = False
-                    continue
-                except ValueError:
-                    pass
+                    except (ValueError, TypeError):
+                        pass
+                operands.clear()
+                continue
 
-            if op_last == 'm' and n_parts == 3:
-                try:
+            if tok in paint_ops:
+                if not in_bt:
                     if len(curr_subpath) >= 2:
-                        subpaths.append((curr_subpath, False, curr_has_bezier))
-                    curr_subpath = [transform_pt(float(parts[0]), float(parts[1]))]
+                        subpaths.append((curr_subpath, tok in close_paint_ops, curr_has_bezier))
+                    curr_subpath = []
                     curr_has_bezier = False
-                    continue
-                except ValueError:
-                    pass
-
-            if op_last == 'cm' and n_parts == 7:
-                try:
-                    new_m = (float(parts[0]), float(parts[1]), float(parts[2]),
-                             float(parts[3]), float(parts[4]), float(parts[5]))
-                    ctm = mat_mul(new_m, ctm)
-                    continue
-                except ValueError:
-                    pass
-
-            if op_last == 'RG' and n_parts == 4:
-                try:
-                    stroke_rgb = (float(parts[0]), float(parts[1]), float(parts[2]))
-                    continue
-                except ValueError:
-                    pass
-            if op_last == 'rg' and n_parts == 4:
-                try:
-                    fill_rgb = (float(parts[0]), float(parts[1]), float(parts[2]))
-                    continue
-                except ValueError:
-                    pass
-            if op_last == 'G' and n_parts == 2:
-                try:
-                    stroke_rgb = gray_to_rgb(float(parts[0]))
-                    continue
-                except ValueError:
-                    pass
-            if op_last == 'g' and n_parts == 2:
-                try:
-                    fill_rgb = gray_to_rgb(float(parts[0]))
-                    continue
-                except ValueError:
-                    pass
-            if op_last == 'K' and n_parts == 5:
-                try:
-                    stroke_rgb = cmyk_to_rgb(float(parts[0]), float(parts[1]), float(parts[2]), float(parts[3]))
-                    continue
-                except ValueError:
-                    pass
-            if op_last == 'k' and n_parts == 5:
-                try:
-                    fill_rgb = cmyk_to_rgb(float(parts[0]), float(parts[1]), float(parts[2]), float(parts[3]))
-                    continue
-                except ValueError:
-                    pass
-            if op_last == 'w' and n_parts == 2:
-                try:
-                    ctm_sc = math.hypot(ctm[0], ctm[1]) or 1.0
-                    lineweight_pt = max(0.0, float(parts[0])) * ctm_sc
-                    continue
-                except ValueError:
-                    pass
-
-            if line == 'n' or 'W n' in line or 'W* n' in line:
-                curr_subpath = []
-                curr_has_bezier = False
-                subpaths = []
+                    _emit_painted_subpaths(tok, subpaths)
+                    subpaths = []
+                operands.clear()
                 continue
 
-            if op_last == 're' and n_parts == 5:
-                try:
-                    if len(curr_subpath) >= 2:
-                        subpaths.append((curr_subpath, False, curr_has_bezier))
-                        curr_subpath = []
-                        curr_has_bezier = False
-                    rx, ry, rw, rh = float(parts[0]), float(parts[1]), float(parts[2]), float(parts[3])
-                    r_pts = [
-                        transform_pt(rx, ry),
-                        transform_pt(rx + rw, ry),
-                        transform_pt(rx + rw, ry + rh),
-                        transform_pt(rx, ry + rh),
-                    ]
-                    subpaths.append((r_pts, True, False))
-                    continue
-                except ValueError:
-                    pass
+            if tok == 'c':
+                if not in_bt and curr_subpath and len(operands) >= 6:
+                    try:
+                        p0 = curr_subpath[-1]
+                        p1 = _xform(_float(operands[-6]), _float(operands[-5]))
+                        p2 = _xform(_float(operands[-4]), _float(operands[-3]))
+                        p3 = _xform(_float(operands[-2]), _float(operands[-1]))
+                        curr_subpath.extend(cubic_bezier(p0, p1, p2, p3, steps=12)[1:])
+                        curr_has_bezier = True
+                    except (ValueError, TypeError):
+                        pass
+                operands.clear()
+                continue
 
-            if curr_subpath and ((op_last == 'c' and n_parts == 7) or (n_parts == 8 and parts[6] == 'c' and op_last in _CURVE_END_OPS)):
-                try:
-                    p0 = curr_subpath[-1]
-                    p1 = transform_pt(float(parts[0]), float(parts[1]))
-                    p2 = transform_pt(float(parts[2]), float(parts[3]))
-                    p3 = transform_pt(float(parts[4]), float(parts[5]))
-                    curr_subpath.extend(cubic_bezier(p0, p1, p2, p3, steps=12)[1:])
-                    curr_has_bezier = True
-                    if n_parts == 8:
-                        op2 = op_last
-                        subpaths.append((curr_subpath, op2 in _CLOSE_PAINT_OPS, curr_has_bezier))
-                        curr_subpath = []
-                        curr_has_bezier = False
-                        _emit_painted_subpaths(op2, subpaths)
-                        subpaths = []
-                    continue
-                except ValueError:
-                    pass
-
-            if curr_subpath and n_parts == 5 and op_last in ('v', 'y'):
-                try:
-                    p0 = curr_subpath[-1]
-                    pa = transform_pt(float(parts[0]), float(parts[1]))
-                    pb = transform_pt(float(parts[2]), float(parts[3]))
-                    if op_last == 'v':
-                        curr_subpath.extend(cubic_bezier(p0, p0, pa, pb, steps=12)[1:])
-                    else:
-                        curr_subpath.extend(cubic_bezier(p0, pa, pb, pb, steps=12)[1:])
-                    curr_has_bezier = True
-                    continue
-                except ValueError:
-                    pass
-
-            if line == 'h':
-                if len(curr_subpath) >= 2:
+            if tok == 'h':
+                if not in_bt and len(curr_subpath) >= 2:
                     subpaths.append((curr_subpath, True, curr_has_bezier))
                     curr_subpath = []
                     curr_has_bezier = False
+                operands.clear()
                 continue
+
+            if tok == 're':
+                if not in_bt and len(operands) >= 4:
+                    try:
+                        if len(curr_subpath) >= 2:
+                            subpaths.append((curr_subpath, False, curr_has_bezier))
+                            curr_subpath = []
+                            curr_has_bezier = False
+                        rx = _float(operands[-4])
+                        ry = _float(operands[-3])
+                        rw = _float(operands[-2])
+                        rh = _float(operands[-1])
+                        subpaths.append((
+                            [_xform(rx, ry), _xform(rx + rw, ry), _xform(rx + rw, ry + rh), _xform(rx, ry + rh)],
+                            True,
+                            False,
+                        ))
+                    except (ValueError, TypeError):
+                        pass
+                operands.clear()
+                continue
+
+            if tok == 'q':
+                if not in_bt:
+                    ctm_stack.append((ctm, stroke_rgb, fill_rgb, dash_ltype, dash_period_pt, lineweight_pt))
+                operands.clear()
+                continue
+
+            if tok == 'Q':
+                if not in_bt and ctm_stack:
+                    ctm, stroke_rgb, fill_rgb, dash_ltype, dash_period_pt, lineweight_pt = ctm_stack.pop()
+                    ca, cb, cc, cd, ce, cf = ctm
+                operands.clear()
+                continue
+
+            if tok == 'cm':
+                if not in_bt and len(operands) >= 6:
+                    try:
+                        new_m = (
+                            _float(operands[-6]), _float(operands[-5]), _float(operands[-4]),
+                            _float(operands[-3]), _float(operands[-2]), _float(operands[-1]),
+                        )
+                        ctm = mat_mul(new_m, ctm)
+                        ca, cb, cc, cd, ce, cf = ctm
+                    except (ValueError, TypeError):
+                        pass
+                operands.clear()
+                continue
+
+            if tok == 'RG':
+                if not in_bt and len(operands) >= 3:
+                    try:
+                        stroke_rgb = (_float(operands[-3]), _float(operands[-2]), _float(operands[-1]))
+                    except (ValueError, TypeError):
+                        pass
+                operands.clear()
+                continue
+
+            if tok == 'rg':
+                if not in_bt and len(operands) >= 3:
+                    try:
+                        fill_rgb = (_float(operands[-3]), _float(operands[-2]), _float(operands[-1]))
+                    except (ValueError, TypeError):
+                        pass
+                operands.clear()
+                continue
+
+            if tok == 'G':
+                if not in_bt and operands:
+                    try:
+                        stroke_rgb = gray_to_rgb(_float(operands[-1]))
+                    except (ValueError, TypeError):
+                        pass
+                operands.clear()
+                continue
+
+            if tok == 'g':
+                if not in_bt and operands:
+                    try:
+                        fill_rgb = gray_to_rgb(_float(operands[-1]))
+                    except (ValueError, TypeError):
+                        pass
+                operands.clear()
+                continue
+
+            if tok == 'K':
+                if not in_bt and len(operands) >= 4:
+                    try:
+                        stroke_rgb = cmyk_to_rgb(
+                            _float(operands[-4]), _float(operands[-3]), _float(operands[-2]), _float(operands[-1])
+                        )
+                    except (ValueError, TypeError):
+                        pass
+                operands.clear()
+                continue
+
+            if tok == 'k':
+                if not in_bt and len(operands) >= 4:
+                    try:
+                        fill_rgb = cmyk_to_rgb(
+                            _float(operands[-4]), _float(operands[-3]), _float(operands[-2]), _float(operands[-1])
+                        )
+                    except (ValueError, TypeError):
+                        pass
+                operands.clear()
+                continue
+
+            if tok == 'w':
+                if not in_bt and operands:
+                    try:
+                        ctm_sc = _hypot(ca, cb) or 1.0
+                        lineweight_pt = max(0.0, _float(operands[-1])) * ctm_sc
+                    except (ValueError, TypeError):
+                        pass
+                operands.clear()
+                continue
+
+            if tok == 'd':
+                if len(operands) >= 2 and isinstance(operands[-2], list):
+                    try:
+                        nums = [_float(x) for x in operands[-2]]
+                        ctm_sc = _hypot(ca, cb) or 1.0
+                        dash_ltype, dash_period_pt = classify_pdf_dash_pattern(nums, ctm_scale=ctm_sc)
+                    except (ValueError, TypeError):
+                        pass
+                operands.clear()
+                continue
+
+            if tok == 'v' or tok == 'y':
+                if not in_bt and curr_subpath and len(operands) >= 4:
+                    try:
+                        p0 = curr_subpath[-1]
+                        pa = _xform(_float(operands[-4]), _float(operands[-3]))
+                        pb = _xform(_float(operands[-2]), _float(operands[-1]))
+                        if tok == 'v':
+                            curr_subpath.extend(cubic_bezier(p0, p0, pa, pb, steps=12)[1:])
+                        else:
+                            curr_subpath.extend(cubic_bezier(p0, pa, pb, pb, steps=12)[1:])
+                        curr_has_bezier = True
+                    except (ValueError, TypeError):
+                        pass
+                operands.clear()
+                continue
+
+            if tok == 'n':
+                if not in_bt:
+                    curr_subpath = []
+                    curr_has_bezier = False
+                    subpaths = []
+                operands.clear()
+                continue
+
+            if tok == 'BDC':
+                oc_layer_stack.append(current_layer)
+                if len(operands) >= 2 and operands[-2] == '/OC' and isinstance(operands[-1], str):
+                    current_layer = oc_map.get(operands[-1], "0")
+                operands.clear()
+                continue
+
+            if tok == 'BMC':
+                oc_layer_stack.append(current_layer)
+                operands.clear()
+                continue
+
+            if tok == 'EMC':
+                if oc_layer_stack:
+                    current_layer = oc_layer_stack.pop()
+                operands.clear()
+                continue
+
+            if tok == 'Do':
+                if operands and isinstance(operands[-1], str) and operands[-1] in form_xobjects:
+                    fmat, fdata = form_xobjects[operands[-1]]
+                    saved_state = (ctm, stroke_rgb, fill_rgb, dash_ltype, dash_period_pt, lineweight_pt)
+                    ctm = mat_mul(fmat, ctm)
+                    parse_stream_lines(fdata)
+                    ctm, stroke_rgb, fill_rgb, dash_ltype, dash_period_pt, lineweight_pt = saved_state
+                    ca, cb, cc, cd, ce, cf = ctm
+                operands.clear()
+                continue
+
+            if tok == 'BT':
+                in_bt = True
+                has_bt_block = True
+                operands.clear()
+                continue
+
+            if tok == 'ET':
+                in_bt = False
+                operands.clear()
+                continue
+
+            if tok == 'Tf':
+                if operands:
+                    try:
+                        last_tf_size = _float(operands[-1])
+                    except (ValueError, TypeError):
+                        pass
+                operands.clear()
+                continue
+
+            if tok == 'Tm':
+                if len(operands) >= 6:
+                    try:
+                        ta = _float(operands[-6])
+                        tb = _float(operands[-5])
+                        te = _float(operands[-2])
+                        tf_val = _float(operands[-1])
+                        ux, uy = _xform(te, tf_val)
+                        bt_records.append((ux, uy, effective_layer(), len(all_strokes_pt)))
+                        t_scale = _hypot(ta, tb) * _hypot(ca, cb)
+                        ang = math.degrees(math.atan2(tb, ta))
+                        if rot == 270:
+                            ang = (ang + 90.0) % 360.0
+                        if abs(ang) < 1.5 or abs(ang - 360.0) < 1.5:
+                            ang = 0.0
+                        elif abs(ang - 90.0) < 1.5 or abs(ang - 270.0) < 1.5:
+                            ang = 90.0
+                        last_tm_info = (ux, uy, ang, max(last_tf_size * t_scale, 4.0))
+                    except (ValueError, TypeError):
+                        pass
+                operands.clear()
+                continue
+
+            if tok == 'Tj':
+                if operands and operands[-1] == r'(\/)':
+                    escaped_slashes.append(last_tm_info)
+                operands.clear()
+                continue
+
+            # 其它 PDF 图形/文本算子（如 J/j/M/gs/W/W*/Td/TJ 等）直接清空操作数栈
+            if tok not in ('true', 'false', 'null'):
+                operands.clear()
 
     parse_stream_lines(data)
 
@@ -563,7 +653,7 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
     if len(all_strokes_pt) < 5 and len(pdf_texts_pt) == 0 and len(hatches_pt) == 0:
         return None
 
-    recognizer = UniversalTextRecognizer(cfg)
+    recognizer = recognizer if recognizer is not None else UniversalTextRecognizer.get_shared(cfg)
 
     exact_shx_strokes_pt = []
     (
@@ -782,10 +872,11 @@ def convert_vector_pdf_to_dxf(pdf_path, out_dxf_path, config: EngineConfig = Non
 
     # 延迟按需使用轻量文本专用提取器（无 BT 块页面零开销；仅在异常回退时才按需打开 pdfplumber）
     plumber_doc = None
+    recognizer = UniversalTextRecognizer.get_shared(cfg)
 
     try:
         for p_idx in selected_pages:
-            page_res = _extract_single_pdf_page_entities(pdf_path, reader, p_idx, cfg, plumber_doc=plumber_doc)
+            page_res = _extract_single_pdf_page_entities(pdf_path, reader, p_idx, cfg, plumber_doc=plumber_doc, recognizer=recognizer)
             if page_res is None:
                 # 打印版 PDF 每页均应含矢量路径或内嵌文字；无任何矢量内容视为扫描版，明确报错
                 raise ValueError(
@@ -872,6 +963,24 @@ def convert_vector_pdf_to_dxf(pdf_path, out_dxf_path, config: EngineConfig = Non
             except Exception:
                 pass
 
+    return _finalize_and_write_dxf(
+        out_dxf_path, cfg, all_oc_layers,
+        lines_out, exact_shx_lines_out, circles_out, arcs_out,
+        polylines_out, exact_shx_polylines_out, solids_out, hatches_out,
+        texts_out, dimensions_out, sym_blocks_out,
+        scale_from_pt, global_ltscale, total_absorbed,
+        selected_pages, num_pages,
+    )
+
+
+def _finalize_and_write_dxf(
+    out_dxf_path, cfg, all_oc_layers,
+    lines_out, exact_shx_lines_out, circles_out, arcs_out,
+    polylines_out, exact_shx_polylines_out, solids_out, hatches_out,
+    texts_out, dimensions_out, sym_blocks_out,
+    scale_from_pt, global_ltscale, total_absorbed,
+    selected_pages, num_pages,
+):
     if not lines_out and not exact_shx_lines_out and not circles_out and not polylines_out and not exact_shx_polylines_out and not texts_out and not hatches_out:
         raise ValueError(
             "整份 PDF 未提取到任何矢量图元或文字，可能是扫描版 PDF。"
@@ -998,3 +1107,59 @@ def convert_vector_pdf_to_dxf(pdf_path, out_dxf_path, config: EngineConfig = Non
         "standalone_editable_texts": len(texts_out),
         "total_scattered_entities_absorbed": total_absorbed,
     }
+
+
+def convert_vector_pdf_pages_to_dxfs(pdf_path, page_output_pairs, config: EngineConfig = None):
+    """单次读盘多页拆分导出：仅打开一次 PdfReader，跨页复用共享识别器 LRU 缓存，逐页写出独立 DXF。
+
+    参数:
+        pdf_path: 源 PDF 路径
+        page_output_pairs: 序列 [(page_index_0based, out_dxf_path), ...]
+        config: EngineConfig
+    返回:
+        [{"input": pdf_path, "output": out_dxf_path, "stats": stats}, ...]
+    """
+    cfg = config or EngineConfig()
+    pairs = list(page_output_pairs)
+    if not pairs:
+        return []
+    reader = PdfReader(pdf_path)
+    num_pages = len(reader.pages)
+    recognizer = UniversalTextRecognizer.get_shared(cfg)
+    results = []
+    for p_idx, out_dxf_path in pairs:
+        if p_idx < 0 or p_idx >= num_pages:
+            raise ValueError(f"页码超出范围：请求第 {p_idx + 1} 页，文档共 {num_pages} 页")
+        page_res = _extract_single_pdf_page_entities(
+            pdf_path, reader, p_idx, cfg, plumber_doc=None, recognizer=recognizer
+        )
+        if page_res is None:
+            raise ValueError(
+                f"第 {p_idx + 1} 页未检测到任何矢量内容，可能是扫描版 PDF。"
+                f"本程序仅支持打印版（矢量）PDF，不支持扫描版图纸。"
+            )
+        scale_from_pt = page_res["scale_from_pt"]
+        global_ltscale = page_res.get("ltscale", round(max(0.1, min(1000.0, scale_from_pt / PT_TO_MM)), 4))
+        stats = _finalize_and_write_dxf(
+            out_dxf_path,
+            cfg,
+            list(page_res["oc_layers"]),
+            list(page_res["lines_out"]),
+            list(page_res.get("exact_shx_lines_out", [])),
+            list(page_res["circles_out"]),
+            list(page_res["arcs_out"]),
+            list(page_res["polylines_out"]),
+            list(page_res.get("exact_shx_polylines_out", [])),
+            list(page_res["solids_out"]),
+            list(page_res.get("hatches_out", [])),
+            list(page_res["texts_out"]),
+            list(page_res["dimensions_out"]),
+            list(page_res["sym_blocks_out"]),
+            scale_from_pt,
+            global_ltscale,
+            page_res["absorbed"],
+            [p_idx],
+            num_pages,
+        )
+        results.append({"input": pdf_path, "output": out_dxf_path, "stats": stats})
+    return results

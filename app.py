@@ -17,6 +17,7 @@
 保持极薄：带参数走 CLI、不带参数走图形界面，全部逻辑在 pdf2cad.cli 内。
 """
 import os
+import multiprocessing
 import sys
 
 # 源码直跑与冻结运行都保证项目根在 sys.path 首位
@@ -27,4 +28,5 @@ if _ROOT not in sys.path:
 from pdf2cad.cli import main  # noqa: E402
 
 if __name__ == "__main__":
+    multiprocessing.freeze_support()
     sys.exit(main())

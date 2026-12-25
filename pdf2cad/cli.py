@@ -13,6 +13,7 @@
 """命令行入口：带参数走 CLI 批量/单文件转换，不带参数启动 PySide6 图形界面（与参考脚本 __main__ 同构）。"""
 import argparse
 import json
+import multiprocessing
 import os
 import sys
 from dataclasses import replace
@@ -33,6 +34,7 @@ from .version import GUI_TITLE, __copyright__, __version__
 
 
 def main(argv=None):
+    multiprocessing.freeze_support()
     parser = argparse.ArgumentParser(
         description=f"{GUI_TITLE} v{__version__} ({__copyright__})",
         epilog="不带参数运行时启动图形界面。"

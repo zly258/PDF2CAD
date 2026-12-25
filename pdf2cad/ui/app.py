@@ -22,8 +22,14 @@ import threading
 from dataclasses import replace
 from datetime import datetime
 
-from ..core.config import get_pdf_page_count, parse_page_selection
-from .convert_api import EngineConfig, convert_any_to_dxf
+from ..core.config import get_pdf_page_count, parse_page_selection, resolve_shx_fidelity
+from .convert_api import (
+    EngineConfig,
+    convert_any_to_dxf,
+    convert_batch_to_dxf,
+    convert_pdf_pages_to_dxfs,
+    resolve_default_workers,
+)
 from .helpers import (
     SUPPORTED_EXTS,
     _collect_input_files_from_folder,
@@ -187,7 +193,7 @@ def create_main_window(prefill_paths=None, auto_check_update: bool = True):
     from .dialogs import SettingsDialog, show_about_dialog
 
     class ConversionWorker(QThread):
-        """后台批量转换工作线程：仅通过 Signal 与主线程 UI 通信。"""
+        """后台批量转换工作线程：复用 converter.convert_batch_to_dxf 进程池并行加速，仅通过 Signal 与主线程 UI 通信。"""
 
         log_message = Signal(str)
         row_status = Signal(int, str, str)
@@ -196,24 +202,77 @@ def create_main_window(prefill_paths=None, auto_check_update: bool = True):
         batch_finished = Signal(int, int, str)
         batch_stopped = Signal(int, int, int)
 
-        def __init__(self, tasks, cfg_snapshot: EngineConfig, batch_ts: str, parent=None):
+        def __init__(self, tasks, cfg_snapshot: EngineConfig, batch_ts: str, workers: int = 0, parent=None):
             super().__init__(parent)
             self._tasks = list(tasks)
             self._cfg = cfg_snapshot
             self._batch_ts = batch_ts
+            self._workers = int(workers) if workers is not None else 0
             self._stop_event = threading.Event()
+
+        def effective_workers(self) -> int:
+            if self._workers > 0:
+                return self._workers
+            return resolve_default_workers(resolve_shx_fidelity(self._cfg))
 
         def request_stop(self):
             self._stop_event.set()
 
+        def _prepare_file_page_tasks(self, task):
+            row_idx, src_path, pages_spec, page_count = task
+            if page_count <= 0:
+                page_count = get_pdf_page_count(src_path) or 1
+            selected = parse_page_selection(pages_spec, page_count)
+            page_tasks = []
+            for p_idx in selected:
+                page_no = p_idx + 1
+                suffix = page_no if page_count > 1 else None
+                out_dxf = generate_timestamped_dxf_path(
+                    src_path, batch_ts=self._batch_ts, page_no=suffix
+                )
+                page_tasks.append((src_path, out_dxf, str(page_no)))
+            return page_tasks
+
+        def _emit_row_success(self, seq_i, total_n, row_idx, batch_results):
+            outputs = []
+            for item in batch_results:
+                out_dxf = item["output"]
+                st = item["stats"]
+                outputs.append(out_dxf)
+                self.log_message.emit(
+                    _t("log_ok").format(
+                        seq_i,
+                        total_n,
+                        out_dxf,
+                        st.get("native_dimensions_assembled", 0),
+                        st.get("annotation_blocks_assembled", 0),
+                        st.get("circles", 0),
+                        st.get("arcs", 0),
+                    )
+                )
+            if not outputs:
+                raise ValueError(_t("msg_invalid_pages"))
+            first_name = os.path.basename(outputs[0])
+            status_text = _t("done_row").format(first_name)
+            if len(outputs) > 1:
+                more = f" 等 {len(outputs)} 个文件" if current_language() == "zh" else f" (+{len(outputs) - 1} more)"
+                status_text = _t("done_row").format(first_name + more)
+            self.row_status.emit(row_idx, status_text, outputs[0])
+
         def run(self):
             ok_cnt = 0
+            done_cnt = 0
             total_n = len(self._tasks)
+            eff_workers = self.effective_workers()
             self.log_message.emit(_t("log_batch").format(self._batch_ts, total_n))
-            for seq_i, task in enumerate(self._tasks, start=1):
+
+            # 多文件且开启并发时按 wave 批次提交给 convert_batch_to_dxf 进程池，兼顾实时进度与中止响应
+            wave_size = eff_workers if (eff_workers > 1 and total_n >= 2) else 1
+            idx = 0
+            while idx < total_n:
                 if self._stop_event.is_set():
-                    skipped_cnt = total_n - seq_i + 1
-                    for remain in self._tasks[seq_i - 1:]:
+                    skipped_cnt = total_n - idx
+                    for remain in self._tasks[idx:]:
                         self.row_status.emit(remain[0], _t("stopped_row"), "")
                     stop_msg = _t("log_stopped").format(ok_cnt, total_n, skipped_cnt)
                     self.log_message.emit(stop_msg)
@@ -221,53 +280,83 @@ def create_main_window(prefill_paths=None, auto_check_update: bool = True):
                     self.batch_stopped.emit(ok_cnt, total_n, skipped_cnt)
                     return
 
-                # task: (row_idx, src_path, pages_spec, page_count)
-                row_idx, src_path, pages_spec, page_count = task
-                self.row_status.emit(row_idx, _t("converting"), "")
-                self.status_message.emit(
-                    _t("status_converting").format(seq_i, total_n, os.path.basename(src_path))
-                )
-                outputs = []
-                try:
-                    if page_count <= 0:
-                        page_count = get_pdf_page_count(src_path) or 1
-                    selected = parse_page_selection(pages_spec, page_count)
-                    for p_idx in selected:
-                        page_no = p_idx + 1
-                        suffix = page_no if page_count > 1 else None
-                        out_dxf = generate_timestamped_dxf_path(
-                            src_path, batch_ts=self._batch_ts, page_no=suffix
-                        )
-                        st = convert_any_to_dxf(
-                            src_path, out_dxf, config=replace(self._cfg, pages=str(page_no))
-                        )
-                        outputs.append(out_dxf)
-                        self.log_message.emit(
-                            _t("log_ok").format(
-                                seq_i,
-                                total_n,
-                                out_dxf,
-                                st.get("native_dimensions_assembled", 0),
-                                st.get("annotation_blocks_assembled", 0),
-                                st.get("circles", 0),
-                                st.get("arcs", 0),
-                            )
-                        )
-                    if not outputs:
-                        raise ValueError(_t("msg_invalid_pages"))
-                    ok_cnt += 1
-                    first_name = os.path.basename(outputs[0])
-                    status_text = _t("done_row").format(first_name)
-                    if len(outputs) > 1:
-                        more = f" 等 {len(outputs)} 个文件" if current_language() == "zh" else f" (+{len(outputs) - 1} more)"
-                        status_text = _t("done_row").format(first_name + more)
-                    self.row_status.emit(row_idx, status_text, outputs[0])
-                except Exception as exc:
-                    self.row_status.emit(row_idx, _t("failed_row").format(exc), "")
-                    self.log_message.emit(_t("log_fail").format(seq_i, total_n, src_path, exc))
+                wave = self._tasks[idx:idx + wave_size]
+                if len(wave) == 1:
+                    seq_i = idx + 1
+                    task = wave[0]
+                    row_idx, src_path, _, _ = task
+                    self.row_status.emit(row_idx, _t("converting"), "")
+                    self.status_message.emit(
+                        _t("status_converting").format(seq_i, total_n, os.path.basename(src_path))
+                    )
+                    try:
+                        page_tasks = self._prepare_file_page_tasks(task)
+                        if not page_tasks:
+                            raise ValueError(_t("msg_invalid_pages"))
+                        batch_res = convert_batch_to_dxf(page_tasks, config=self._cfg, workers=eff_workers)
+                        self._emit_row_success(seq_i, total_n, row_idx, batch_res)
+                        ok_cnt += 1
+                    except Exception as exc:
+                        self.row_status.emit(row_idx, _t("failed_row").format(exc), "")
+                        self.log_message.emit(_t("log_fail").format(seq_i, total_n, src_path, exc))
+                    done_cnt += 1
+                    self.progress_changed.emit(int(round(done_cnt * 100.0 / total_n)))
+                    idx += 1
+                    continue
 
-                pct = int(round(seq_i * 100.0 / total_n))
-                self.progress_changed.emit(pct)
+                # 多文件并发 wave：先展开各文件页任务，统一交由 convert_batch_to_dxf 进程池执行
+                wave_entries = []
+                flat_tasks = []
+                for offset, task in enumerate(wave):
+                    seq_i = idx + offset + 1
+                    row_idx, src_path, _, _ = task
+                    self.row_status.emit(row_idx, _t("converting"), "")
+                    self.status_message.emit(
+                        _t("status_converting").format(seq_i, total_n, os.path.basename(src_path))
+                    )
+                    try:
+                        ptasks = self._prepare_file_page_tasks(task)
+                        if not ptasks:
+                            raise ValueError(_t("msg_invalid_pages"))
+                        start_pos = len(flat_tasks)
+                        flat_tasks.extend(ptasks)
+                        wave_entries.append((seq_i, row_idx, src_path, start_pos, len(flat_tasks), ptasks, None))
+                    except Exception as exc:
+                        wave_entries.append((seq_i, row_idx, src_path, -1, -1, [], exc))
+
+                wave_batch_ok = False
+                batch_res_all = None
+                if flat_tasks:
+                    try:
+                        batch_res_all = convert_batch_to_dxf(flat_tasks, config=self._cfg, workers=eff_workers)
+                        wave_batch_ok = True
+                    except Exception:
+                        wave_batch_ok = False
+
+                for seq_i, row_idx, src_path, s_pos, e_pos, ptasks, prep_exc in wave_entries:
+                    if prep_exc is not None:
+                        self.row_status.emit(row_idx, _t("failed_row").format(prep_exc), "")
+                        self.log_message.emit(_t("log_fail").format(seq_i, total_n, src_path, prep_exc))
+                    elif wave_batch_ok and batch_res_all is not None:
+                        try:
+                            self._emit_row_success(seq_i, total_n, row_idx, batch_res_all[s_pos:e_pos])
+                            ok_cnt += 1
+                        except Exception as exc:
+                            self.row_status.emit(row_idx, _t("failed_row").format(exc), "")
+                            self.log_message.emit(_t("log_fail").format(seq_i, total_n, src_path, exc))
+                    else:
+                        # 某文件在并发批次中失败时，单文件隔离重试以定位失败行而不拖累同批其它文件
+                        try:
+                            single_res = convert_batch_to_dxf(ptasks, config=self._cfg, workers=1)
+                            self._emit_row_success(seq_i, total_n, row_idx, single_res)
+                            ok_cnt += 1
+                        except Exception as exc:
+                            self.row_status.emit(row_idx, _t("failed_row").format(exc), "")
+                            self.log_message.emit(_t("log_fail").format(seq_i, total_n, src_path, exc))
+                    done_cnt += 1
+                    self.progress_changed.emit(int(round(done_cnt * 100.0 / total_n)))
+
+                idx += len(wave)
 
             self.status_message.emit(_t("done_summary").format(ok_cnt, total_n, self._batch_ts))
             self.batch_finished.emit(ok_cnt, total_n, self._batch_ts)
@@ -903,7 +992,8 @@ def create_main_window(prefill_paths=None, auto_check_update: bool = True):
                 pages=getattr(self.cfg, "pages", None),
             )
 
-            worker = ConversionWorker(tasks, cfg_snapshot, batch_ts, parent=self)
+            gui_workers = int(load_gui_config().get('workers', 0) or 0)
+            worker = ConversionWorker(tasks, cfg_snapshot, batch_ts, workers=gui_workers, parent=self)
             worker.log_message.connect(self.append_log)
             worker.row_status.connect(self.update_row_status)
             worker.status_message.connect(self.statusBar().showMessage)

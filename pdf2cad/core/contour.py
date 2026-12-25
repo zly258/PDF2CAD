@@ -138,7 +138,7 @@ def regularize_orthogonal_lines(lines_list, max_dev_mm=0.035, max_slope=0.002):
 
 
 def chain_annotation_polylines(lines_list, tol=0.05):
-    """仅对标注图层（DIM / DIM-IN / 螺栓_载荷）上的引线折线段进行端点连接以还原引线。"""
+    """仅对标注图层（DIM / DIM-IN / 螺栓_载荷）上的引线折线段进行端点连接以还原引线（端点空间哈希 O(N) 实现）。"""
     by_group = defaultdict(list)
     out_lines = []
     for item in lines_list:
@@ -150,9 +150,50 @@ def chain_annotation_polylines(lines_list, tol=0.05):
             out_lines.append(item)
 
     out_polys = []
+    cell = max(float(tol), 1e-4)
+    inv_cell = 1.0 / cell
+    tol_sq = tol * tol
+    floor = math.floor
+
     for (layer, aci, ltype, ltscale, lineweight), segs in by_group.items():
-        used = [False] * len(segs)
-        for i in range(len(segs)):
+        n_segs = len(segs)
+        if n_segs == 0:
+            continue
+        # 构建端点空间哈希：每个段按两端点分别注册到网格桶
+        ep_grid = defaultdict(list)
+        for idx_s, (p0, p1) in enumerate(segs):
+            c0 = (int(floor(p0[0] * inv_cell)), int(floor(p0[1] * inv_cell)))
+            c1 = (int(floor(p1[0] * inv_cell)), int(floor(p1[1] * inv_cell)))
+            ep_grid[c0].append(idx_s)
+            if c1 != c0:
+                ep_grid[c1].append(idx_s)
+
+        used = [False] * n_segs
+
+        def _query_candidates(pt0, pt1):
+            cands = set()
+            gx0, gy0 = int(floor(pt0[0] * inv_cell)), int(floor(pt0[1] * inv_cell))
+            for dx in (-1, 0, 1):
+                for dy in (-1, 0, 1):
+                    bucket = ep_grid.get((gx0 + dx, gy0 + dy))
+                    if bucket:
+                        for j in bucket:
+                            if not used[j]:
+                                cands.add(j)
+            gx1, gy1 = int(floor(pt1[0] * inv_cell)), int(floor(pt1[1] * inv_cell))
+            if gx1 != gx0 or gy1 != gy0:
+                for dx in (-1, 0, 1):
+                    for dy in (-1, 0, 1):
+                        bucket = ep_grid.get((gx1 + dx, gy1 + dy))
+                        if bucket:
+                            for j in bucket:
+                                if not used[j]:
+                                    cands.add(j)
+            if len(cands) > 1:
+                return sorted(cands)
+            return list(cands)
+
+        for i in range(n_segs):
             if used[i]:
                 continue
             chain = list(segs[i])
@@ -160,23 +201,32 @@ def chain_annotation_polylines(lines_list, tol=0.05):
             changed = True
             while changed:
                 changed = False
-                for j in range(len(segs)):
+                for j in _query_candidates(chain[0], chain[-1]):
                     if used[j]:
                         continue
                     q0, q1 = segs[j]
-                    if math.hypot(chain[-1][0] - q0[0], chain[-1][1] - q0[1]) < tol:
+                    tx, ty = chain[-1]
+                    dx0, dy0 = tx - q0[0], ty - q0[1]
+                    if dx0 * dx0 + dy0 * dy0 < tol_sq:
                         chain.append(q1)
                         used[j] = True
                         changed = True
-                    elif math.hypot(chain[-1][0] - q1[0], chain[-1][1] - q1[1]) < tol:
+                        continue
+                    dx1, dy1 = tx - q1[0], ty - q1[1]
+                    if dx1 * dx1 + dy1 * dy1 < tol_sq:
                         chain.append(q0)
                         used[j] = True
                         changed = True
-                    elif math.hypot(chain[0][0] - q1[0], chain[0][1] - q1[1]) < tol:
+                        continue
+                    hx, hy = chain[0]
+                    dx2, dy2 = hx - q1[0], hy - q1[1]
+                    if dx2 * dx2 + dy2 * dy2 < tol_sq:
                         chain.insert(0, q0)
                         used[j] = True
                         changed = True
-                    elif math.hypot(chain[0][0] - q0[0], chain[0][1] - q0[1]) < tol:
+                        continue
+                    dx3, dy3 = hx - q0[0], hy - q0[1]
+                    if dx3 * dx3 + dy3 * dy3 < tol_sq:
                         chain.insert(0, q1)
                         used[j] = True
                         changed = True
@@ -390,40 +440,105 @@ def stitch_open_contour_polylines(polylines_list, tol=0.06):
 
 def deduplicate_and_merge_circles_arcs(circles_list, arcs_list, pos_tol=0.25, r_tol=0.22):
     """
-    通用圆与圆弧去重及共圆弧区间合并算法：
+    通用圆与圆弧去重及共圆弧区间合并算法（圆心空间网格索引 O(N+M) 实现）：
     1. 消除同图层、同圆心、同半径的叠印重复 CIRCLE；
     2. 消除已被同图层同圆心同半径 CIRCLE 覆盖的冗余 ARC；
     3. 将同图层、同圆心、同半径的多段相邻或重叠 ARC（如两半圆或分段螺纹弧）合并为单条连续 ARC，
        若合并后总角度跨度 >= 345° 则自动升级为原生 CIRCLE。
     """
+    floor = math.floor
+    c_cell = max(pos_tol * 2.2, 0.55)
+    inv_c_cell = 1.0 / c_cell
+    pos_tol_sq = pos_tol * pos_tol
+
     unique_circles = []
+    circle_grid = defaultdict(lambda: defaultdict(list))
     for c_item in circles_list:
         lay, aci, cx, cy, r = c_item
-        if not any(
-            lay == olay and math.hypot(cx - ocx, cy - ocy) <= pos_tol and abs(r - orad) <= max(r_tol, 0.02 * r)
-            for olay, _, ocx, ocy, orad in unique_circles
-        ):
+        gx, gy = int(floor(cx * inv_c_cell)), int(floor(cy * inv_c_cell))
+        lay_grid = circle_grid[lay]
+        r_lim = max(r_tol, 0.02 * r)
+        is_dup = False
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                bucket = lay_grid.get((gx + dx, gy + dy))
+                if not bucket:
+                    continue
+                for ocx, ocy, orad in bucket:
+                    ddx = cx - ocx
+                    ddy = cy - ocy
+                    if ddx * ddx + ddy * ddy <= pos_tol_sq and abs(r - orad) <= r_lim:
+                        is_dup = True
+                        break
+                if is_dup:
+                    break
+            if is_dup:
+                break
+        if not is_dup:
             unique_circles.append(c_item)
+            lay_grid[(gx, gy)].append((cx, cy, r))
 
-    # 过滤掉已被同图层 CIRCLE 完全覆盖的冗余 ARC，并对剩余 ARC 按 (layer, cx, cy, r) 聚类合并角度区间
+    # 过滤掉已被同图层 CIRCLE 完全覆盖的冗余 ARC，并对剩余 ARC 按 (layer, cx, cy, r) 空间网格聚类合并角度区间
+    a_cell = max(pos_tol, 0.25)
+    inv_a_cell = 1.0 / a_cell
     arc_groups = []
+    arc_group_grid = defaultdict(lambda: defaultdict(list))
+
     for a_item in arcs_list:
         lay, aci, cx, cy, r, a0, a1 = a_item
         lu_a = str(lay).upper()
         is_cd_a = ("DASH" in lu_a) or ("CENTER" in lu_a) or ("HIDE" in lu_a) or ("虚线" in lu_a) or ("中心" in lu_a)
         p_tol_a = max(pos_tol * 2.2, 0.55) if is_cd_a else pos_tol
-        if any(
-            lay == clay and math.hypot(cx - ccx, cy - ccy) <= p_tol_a and abs(r - crad) <= (max(r_tol * 1.8, 0.45, 0.12 * crad) if is_cd_a else max(r_tol, 0.025 * r))
-            for clay, _, ccx, ccy, crad in unique_circles
-        ):
+        p_tol_a_sq = p_tol_a * p_tol_a
+
+        lay_c_grid = circle_grid.get(lay)
+        covered_by_circle = False
+        if lay_c_grid:
+            cgx, cgy = int(floor(cx * inv_c_cell)), int(floor(cy * inv_c_cell))
+            for dx in (-1, 0, 1):
+                for dy in (-1, 0, 1):
+                    bucket = lay_c_grid.get((cgx + dx, cgy + dy))
+                    if not bucket:
+                        continue
+                    for ccx, ccy, crad in bucket:
+                        ddx = cx - ccx
+                        ddy = cy - ccy
+                        if ddx * ddx + ddy * ddy <= p_tol_a_sq:
+                            r_lim_c = max(r_tol * 1.8, 0.45, 0.12 * crad) if is_cd_a else max(r_tol, 0.025 * r)
+                            if abs(r - crad) <= r_lim_c:
+                                covered_by_circle = True
+                                break
+                    if covered_by_circle:
+                        break
+                if covered_by_circle:
+                    break
+        if covered_by_circle:
             continue
+
+        agx, agy = int(floor(cx * inv_a_cell)), int(floor(cy * inv_a_cell))
+        lay_a_grid = arc_group_grid[lay]
+        cand_g_ids = []
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                bucket = lay_a_grid.get((agx + dx, agy + dy))
+                if bucket:
+                    cand_g_ids.extend(bucket)
+        if len(cand_g_ids) > 1:
+            cand_g_ids.sort()
+
+        r_lim_a = max(r_tol, 0.025 * r)
         matched_g = None
-        for g in arc_groups:
-            if g['lay'] == lay and math.hypot(cx - g['cx'], cy - g['cy']) <= pos_tol and abs(r - g['r']) <= max(r_tol, 0.025 * r):
+        for g_idx in cand_g_ids:
+            g = arc_groups[g_idx]
+            ddx = cx - g['cx']
+            ddy = cy - g['cy']
+            if ddx * ddx + ddy * ddy <= pos_tol_sq and abs(r - g['r']) <= r_lim_a:
                 matched_g = g
                 break
         if matched_g is None:
+            new_idx = len(arc_groups)
             arc_groups.append({'lay': lay, 'aci': aci, 'cx': cx, 'cy': cy, 'r': r, 'src': a_item, 'intervals': [(a0 % 360.0, a1 % 360.0)]})
+            lay_a_grid[(agx, agy)].append(new_idx)
         else:
             matched_g['intervals'].append((a0 % 360.0, a1 % 360.0))
 

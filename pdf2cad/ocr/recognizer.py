@@ -15,6 +15,7 @@
 仅用于矢量（打印版）PDF 内 SHX 单线字形的识别：拓扑解析为主，
 RapidOCR 作为纯矢量字形识别失败的兜底（按需延迟加载 + 归一化字形簇缓存 + NumPy 向量化光栅化）。
 """
+from collections import OrderedDict
 import math
 import os
 
@@ -28,15 +29,65 @@ from ..core.config import EngineConfig
 # ==============================================================================
 
 class UniversalTextRecognizer:
-    """内置 RapidOCR + 几何拓扑引擎。"""
+    """内置 RapidOCR + 几何拓扑引擎（支持进程内跨页 LRU 字形簇缓存复用）。"""
 
     _shared_rapid_ocr = None
     _rapid_init_attempted = False
+    _shared_cluster_cache = OrderedDict()
+    _shared_instance = None
+    _DEFAULT_CACHE_MAX = 4096
 
-    def __init__(self, config: EngineConfig = None):
+    def __init__(self, config: EngineConfig = None, shared_cache: bool = False, cache_max: int = None):
         self.cfg = config or EngineConfig()
-        # 同图纸重复 SHX 字形簇识别缓存（归一化几何签名 -> (text, uncertain, used_ocr)）
-        self._cluster_cache = {}
+        self._use_shared_cache = bool(shared_cache)
+        if cache_max is None:
+            try:
+                cache_max = int(os.environ.get("PDF2CAD_CLUSTER_CACHE_MAX", str(self._DEFAULT_CACHE_MAX)))
+            except Exception:
+                cache_max = self._DEFAULT_CACHE_MAX
+        self._cache_max = max(64, int(cache_max))
+        # 同图纸/跨页重复 SHX 字形簇识别 LRU 缓存（归一化几何签名 -> (text, uncertain, used_ocr, conf)）
+        self._cluster_cache = UniversalTextRecognizer._shared_cluster_cache if self._use_shared_cache else OrderedDict()
+        self.cache_hits = 0
+
+    @classmethod
+    def get_shared(cls, config: EngineConfig = None):
+        """获取进程内复用的识别器实例（跨页/跨文件共享 RapidOCR 模型与 LRU 字形簇缓存）。"""
+        inst = cls._shared_instance
+        if inst is None:
+            inst = cls(config=config, shared_cache=True)
+            cls._shared_instance = inst
+        elif config is not None:
+            inst.cfg = config
+        return inst
+
+    @classmethod
+    def clear_shared_cache(cls):
+        """清空进程级跨页共享字形簇缓存（用于测试或内存回收）。"""
+        cls._shared_cluster_cache.clear()
+        if cls._shared_instance is not None:
+            cls._shared_instance.cache_hits = 0
+
+    def _cache_get(self, sig):
+        if sig is None:
+            return None
+        cache = self._cluster_cache
+        if sig in cache:
+            if isinstance(cache, OrderedDict):
+                cache.move_to_end(sig)
+            self.cache_hits += 1
+            return cache[sig]
+        return None
+
+    def _cache_put(self, sig, value):
+        if sig is None:
+            return
+        cache = self._cluster_cache
+        cache[sig] = value
+        if isinstance(cache, OrderedDict):
+            cache.move_to_end(sig)
+            while len(cache) > self._cache_max:
+                cache.popitem(last=False)
 
     def get_rapid_ocr(self):
         """按需延迟加载并全局共享 RapidOCR 实例（基于 ONNXRuntime，轻量极速）。"""
@@ -552,8 +603,8 @@ class UniversalTextRecognizer:
 
         # 2. 查询同图纸重复字形簇缓存，避免对重复标注重复执行光栅化与 OCR
         sig = self._cluster_signature(rot_strokes)
-        if sig is not None and sig in self._cluster_cache:
-            cached = self._cluster_cache[sig]
+        cached = self._cache_get(sig)
+        if cached is not None:
             c_txt, c_unc, c_used_ocr, c_conf = cached
             return {
                 "text": c_txt,
@@ -586,8 +637,7 @@ class UniversalTextRecognizer:
                         sx0 = rx0 + max(0.0, (px0 - pad) / scale)
                         sx1 = rx0 + max(0.0, (px1 - pad) / scale)
                         segments_pt.append((sx0 - rx0, sx1 - rx0, seg_txt, seg_conf))
-                if sig is not None:
-                    self._cluster_cache[sig] = (txt, False, True, min_conf)
+                self._cache_put(sig, (txt, False, True, min_conf))
                 return {
                     "text": txt,
                     "uncertain": False,
@@ -602,8 +652,7 @@ class UniversalTextRecognizer:
         # 4. 未识别：保留拓扑解析出的部分（未知字形以 ? 占位），交由上层按区域策略处理
         res_txt = topo_ascii.strip()
         res_unc = bool(res_txt)
-        if sig is not None:
-            self._cluster_cache[sig] = (res_txt, res_unc, False, None)
+        self._cache_put(sig, (res_txt, res_unc, False, None))
         return {
             "text": res_txt,
             "uncertain": res_unc,

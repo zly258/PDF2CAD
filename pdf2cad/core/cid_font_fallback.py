@@ -547,14 +547,13 @@ def _is_halfwidth_ascii_char(ch):
 
 def _compute_normalized_char_transforms(chars, max_gap_em=3.0):
     """
-    为字符序列计算校正后的页面仿射变换列表与子簇编号 (eff_a, eff_b, eff_c, eff_d, ox, oy, run_id)：
-    - 相邻字符沿文本方向位移 > max_gap_em * em（默认 3×em）或垂直偏移 > 1.5×char_h 时，
-      判定为误归组/离群定位异常，切分到独立 run_id（绝不把 20em 外的离群字符拉进同一簇撑大块 bbox）；
-    - 簇内步进优先级：
-      a) PDF 内容流中显式 Td/TD/Tm/TJ 位移（explicit_pos=True）且落在 [0.30, 1.65] em 时，采用实测位移；
-      b) 同一 Tj 串内位移若在健康范围（CJK [0.75, 1.25] em，西文 [0.35, 0.85] em）则保留，
-         否则（如 /W=2048 或 /DW=2000 导致的 ~2em 膨胀或缺失字宽导致的 0 位移）强制采用标准步进：
-         CJK 统一 1.0 em（= 字高），西文/数字 0.5 em；绝不允许 2em 或按 glyph bbox 宽直接步进。
+    逐字符独立页面矩阵定位（b5r6 核心修正：放弃链式累积步进，直接采用每字符自带的精确 PDF 页面矩阵）：
+    - 主定位路径：每个字符直接使用 _resolve_char_page_transform(ch) 给出的精确页面坐标 (eff_e, eff_f)，
+      与 PDF 内容流 Td/TD/Tm/TJ 算子及 v1.1.7 TEXT 落位 1:1 完全对齐，字符间不做任何累积步进；
+    - 离群切分保留：当相邻字符沿文本方向位移 > max_gap_em * em（默认 3×em）或法向偏离 > 1.5×char_h 时，
+      切分到独立 run_id（后续由 _split_and_prune_glyph_clusters 剔除孤立离群单字或拆分多词块）；
+    - 极端损坏 /DW=2048 兜底：仅当同一未切分 Tj 串内（explicit_pos=False）pdfminer 合成位移落入
+      (1.80, max_gap_em] em 膨胀区时，按 1.0em（CJK）/ 0.5em（西文）相对该串锚点回正，不影响任何逐字独立矩阵。
     """
     resolved = []
     prev_raw = None
@@ -579,36 +578,23 @@ def _compute_normalized_char_transforms(chars, max_gap_em=3.0):
             resolved.append(None)
             continue
 
-        if prev_placed is None:
-            ox, oy = eff_e, eff_f
-        else:
+        # 默认：直接使用当前字符自带的精确 PDF 页面坐标（零链式累积误差）
+        ox, oy = eff_e, eff_f
+        if prev_placed is not None:
             p_ux, p_uy, p_vx, p_vy, p_em_x, p_char_h = prev_basis
             dx_raw = eff_e - prev_raw[0]
             dy_raw = eff_f - prev_raw[1]
             raw_along = dx_raw * p_ux + dy_raw * p_uy
             raw_perp = dx_raw * p_vx + dy_raw * p_vy
 
-            # 离群位移检测：沿文本方向跳变 > 3*em 或法向偏离 > 1.5*char_h -> 切分新子簇
             if abs(raw_along) > float(max_gap_em) * p_em_x or abs(raw_perp) > 1.5 * p_char_h:
+                # 离群位移检测：切分新子簇，保留该字符自身坐标供后续离群剔除或多词独立成块
                 run_id += 1
-                ox, oy = eff_e, eff_f
-            else:
+            elif ch.get("explicit_pos") is False and (1.80 * p_em_x < raw_along <= float(max_gap_em) * p_em_x):
+                # 仅兜底同一 Tj 串内未归一化 /DW=2048 导致的 ~2em 合成膨胀
                 is_half = _is_halfwidth_ascii_char(prev_ch)
-                nominal_step = (0.5 if is_half else 1.0) * p_em_x
-                explicit_pos = ch.get("explicit_pos")
-
-                if explicit_pos is True and (0.30 * p_em_x <= raw_along <= 1.65 * p_em_x):
-                    step_along = raw_along
-                    step_perp = raw_perp if abs(raw_perp) <= 0.35 * p_char_h else 0.0
-                else:
-                    lo_ok = (0.35 if is_half else 0.75) * p_em_x
-                    hi_ok = (0.85 if is_half else 1.25) * p_em_x
-                    if lo_ok <= raw_along <= hi_ok:
-                        step_along = raw_along
-                    else:
-                        step_along = nominal_step
-                    step_perp = raw_perp if abs(raw_perp) <= 0.25 * p_char_h else 0.0
-
+                step_along = (0.5 if is_half else 1.0) * p_em_x
+                step_perp = raw_perp if abs(raw_perp) <= 0.25 * p_char_h else 0.0
                 ox = prev_placed[0] + step_along * p_ux + step_perp * p_vx
                 oy = prev_placed[1] + step_along * p_uy + step_perp * p_vy
 

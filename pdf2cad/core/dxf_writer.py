@@ -12,6 +12,7 @@
 # <https://www.gnu.org/licenses/>。
 """标准 DXF 写入器：默认输出严格合法的 AutoCAD 2018 (AC1032, UTF-8)，同时兼容 R2000 (AC1015) 与 R12 (AC1009)。"""
 import math
+import os
 import numpy as np
 
 from .config import DEFAULT_DXF_VERSION, SUPPORTED_DXF_VERSIONS
@@ -26,6 +27,12 @@ from .encoding import (
     sanitize_layer_name,
 )
 from ..version import __version__, __copyright__
+
+# 文字样式字体：默认改用与 PDF 原字体更贴近的 TrueType 中文字体（微软雅黑），
+# 显著提升中文标题栏/说明文字的字形保真度；如需回退为 GB 国标 SHX，
+# 设置环境变量 TEXT_FONT=txt.shx 且 TEXT_BIGFONT=gbcbig.shx 即可。
+DEFAULT_TEXT_FONT = os.environ.get("TEXT_FONT", "msyh.ttc")
+DEFAULT_TEXT_BIGFONT = os.environ.get("TEXT_BIGFONT", "")
 
 _DXF_VERSION_ALIASES = {
     "AC1032": "AC1032",
@@ -879,7 +886,7 @@ def _write_r12_dxf(
         wp(6, l_type)
     wp(0, "ENDTAB")
 
-    # 绑定 CAD 原生内置 txt.shx + gbcbig.shx 国标中文大字体，采用 0.78 工程字宽比
+    # 文字样式：默认 TrueType 中文字体（微软雅黑），字形贴合 PDF 原图；TEXT_FONT=txt.shx 可回退 SHX
     wp(0, "TABLE")
     wp(2, "STYLE")
     wp(70, 1)
@@ -891,8 +898,8 @@ def _write_r12_dxf(
     wp(50, "0.0")
     wp(71, 0)
     wp(42, f"{dim_txt_h:.4f}")
-    wp(3, "txt.shx")
-    wp(4, "gbcbig.shx")
+    wp(3, DEFAULT_TEXT_FONT)
+    wp(4, DEFAULT_TEXT_BIGFONT)
     wp(0, "ENDTAB")
 
     wp(0, "TABLE")
@@ -1160,7 +1167,7 @@ def _write_modern_dxf(
         wp(390, h_plotstyle_normal)
     wp(0, "ENDTAB")
 
-    # STYLE (绑定 txt.shx + gbcbig.shx 国标中文大字体，0.78 工程字宽比)
+    # STYLE (默认 TrueType 中文字体，字形贴合 PDF 原图；TEXT_FONT=txt.shx 可回退 SHX)
     wp(0, "TABLE")
     wp(2, "STYLE")
     wp(5, h_style_tbl)
@@ -1179,8 +1186,8 @@ def _write_modern_dxf(
     wp(50, "0.0")
     wp(71, 0)
     wp(42, f"{dim_txt_h:.4f}")
-    wp(3, "txt.shx")
-    wp(4, "gbcbig.shx")
+    wp(3, DEFAULT_TEXT_FONT)
+    wp(4, DEFAULT_TEXT_BIGFONT)
     wp(0, "ENDTAB")
 
     # VIEW

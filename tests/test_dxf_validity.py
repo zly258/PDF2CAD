@@ -9,7 +9,7 @@ try:
 except ImportError:
     ezdxf = None
 
-from pdf2cad.core.dxf_writer import resolve_dxf_version, write_standard_dxf
+from pdf2cad.core.dxf_writer import resolve_dxf_version, write_standard_dxf, DEFAULT_TEXT_FONT, DEFAULT_TEXT_BIGFONT
 from pdf2cad.core.encoding import format_cad_text, sanitize_block_name, sanitize_layer_name, with_style
 
 
@@ -264,10 +264,10 @@ class TestDXFValidity(unittest.TestCase):
                 self.assertEqual(len(auditor.errors), 0, f"AC1032 audit errors: {auditor.errors}")
                 self.assertEqual(len(auditor.fixes), 0, f"AC1032 audit fixes: {auditor.fixes}")
 
-                # 字体样式与宽比校验
+                # 字体样式与宽比校验（默认 TrueType 中文字体，TEXT_FONT 可回退 SHX）
                 std_style = doc.styles.get("STANDARD")
-                self.assertEqual(std_style.dxf.font, "txt.shx")
-                self.assertEqual(std_style.dxf.bigfont, "gbcbig.shx")
+                self.assertEqual(std_style.dxf.font, DEFAULT_TEXT_FONT)
+                self.assertEqual(std_style.dxf.bigfont, DEFAULT_TEXT_BIGFONT)
                 self.assertAlmostEqual(std_style.dxf.width, 0.78, places=2)
 
                 # 中文 TEXT 与 \U+XXXX 兼容校验

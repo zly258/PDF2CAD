@@ -386,7 +386,7 @@ def extract_sorted_pdf_texts(pdf_path, bt_records, escaped_slashes=None, all_str
                 base_perp = float(np.median([c["perp"] for c in cluster]))
                 non_dot_hs = [c["font_h"] for c in cluster if c["txt"] not in (".", "°", "/")]
                 base_h = max(non_dot_hs) if non_dot_hs else max(c["font_h"] for c in cluster)
-                has_pm = any("%%p" in c["txt"] for c in cluster)
+                has_pm = any(("±" in c["txt"]) or ("%%p" in c["txt"]) for c in cluster)
                 perp_tol = base_h * 0.20
                 pk_lo = int(math.floor((base_perp - perp_tol) / perp_cell))
                 pk_hi = int(math.floor((base_perp + perp_tol) / perp_cell))
@@ -409,8 +409,9 @@ def extract_sorted_pdf_texts(pdf_path, bt_records, escaped_slashes=None, all_str
                                 h_ratio = min(cand["font_h"], base_h) / max(cand["font_h"], base_h)
                                 allow_small = (
                                     has_pm
+                                    or ("±" in cand["txt"])
                                     or ("%%p" in cand["txt"])
-                                    or (cand["txt"] in ("h", "F", "H", "g", "6", "7") and any("%%c" in c["txt"] or "M" in c["txt"] for c in cluster))
+                                    or (cand["txt"] in ("h", "F", "H", "g", "6", "7") and any(("Φ" in c["txt"]) or ("%%c" in c["txt"]) or ("M" in c["txt"]) for c in cluster))
                                 )
                                 if h_ratio < (0.62 if allow_small else 0.86):
                                     continue

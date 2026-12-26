@@ -37,7 +37,7 @@ def _sample_scene(include_all_dim_kinds=False):
     ]
     texts_out = [
         ("文字", 3, "技术要求\n调质处理 Ø50±0.2 45°", 10.0, 60.0, 3.5, 0.0),
-        ("文字", 3, "沉孔\u2300与中文UTF8兼容测试", 10.0, 70.0, 3.5, 0.0),
+        ("文字", 3, "沉孔©与中文UTF8兼容测试", 10.0, 70.0, 3.5, 0.0),
     ]
     dimensions_out = [
         {
@@ -226,7 +226,7 @@ class TestDXFValidity(unittest.TestCase):
             raw_bytes = open(out, "rb").read()
             decoded_text = raw_bytes.decode("utf-8", errors="strict")
             self.assertIn("技术要求", decoded_text)
-            self.assertIn("\\U+2300", decoded_text)
+            self.assertIn("\\U+00A9", decoded_text)
 
             pairs = _parse_dxf_pairs(out, encoding="utf-8")
             self.assertIn((1, "AC1032"), pairs)
@@ -274,11 +274,12 @@ class TestDXFValidity(unittest.TestCase):
                 texts = list(doc.modelspace().query("TEXT"))
                 self.assertEqual(len(texts), 2)
                 self.assertIn("技术要求", texts[0].dxf.text)
-                self.assertIn("%%c50%%p0.2 45%%d", texts[0].dxf.text)
+                self.assertIn("Φ50±0.2 45°", texts[0].dxf.text)
+                self.assertNotIn("%%", texts[0].dxf.text)
                 self.assertEqual(texts[0].dxf.style, "STANDARD")
                 self.assertAlmostEqual(texts[0].dxf.width, 0.78, places=2)
                 self.assertIn("沉孔", texts[1].dxf.text)
-                self.assertIn("\\U+2300", texts[1].dxf.text)
+                self.assertIn("\\U+00A9", texts[1].dxf.text)
 
                 # 匿名标注块 *D{k} 与 5 类 DIMENSION 类型校验
                 dims = list(doc.modelspace().query("DIMENSION"))

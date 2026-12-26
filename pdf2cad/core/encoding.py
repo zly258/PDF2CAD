@@ -20,8 +20,8 @@ import re
 
 # 严格映射为符合国标机械制图且 100% 属于 GB2312 (gbcbig.shx) 字库的字符，杜绝 4 字节 GB18030 错位乱码
 GDT_SYMBOL_MAP = {
-    "n": "%%c",
-    "`": "%%p",
+    "n": "Φ",
+    "`": "±",
     "x": "深",
     "v": "锪平",
     "w": "∨",
@@ -473,8 +473,11 @@ def _format_cad_text_cached(raw_str: str) -> str:
     s = s.replace("↧", "深").replace("⌴", "锪平").replace("↗", "↑")
     s = s.replace("（", "(").replace("）", ")").replace("：", ":").replace("～", "~")
     s = restore_english_spacing(s)
-    s = _RE_PHI_SPACE.sub('%%c', s)
-    s = s.replace('∅', '%%c').replace('±', '%%p').replace('°', '%%d')
+    # 工程符号统一转为 GB2312 原生真实字形（Φ 直径 / ± 正负 / ° 度），
+    # 不再输出 %%c/%%d/%%p 控制码，避免部分 CAD/查看器把控制码显示成字面量“%%”
+    s = _RE_PHI_SPACE.sub('Φ', s)
+    s = (s.replace('∅', 'Φ').replace('⌀', 'Φ').replace('Ø', 'Φ')
+          .replace('ϕ', 'Φ').replace('φ', 'Φ'))
 
     out_chars = []
     for ch in s:
@@ -509,10 +512,11 @@ def format_cad_text(text, for_layer_or_block=False):
 
 
 def parse_dimension_numeric_value(txt):
-    """从尺寸文本（如 '107.5', '120%%p0.2', '%%c180F7', '(15)'）提取用于比例标定的主数值。"""
+    """从尺寸文本（如 '107.5', '120±0.2', 'Φ180F7', '(15)'）提取用于比例标定的主数值。"""
     if not txt:
         return None
-    s = str(txt).replace("%%c", "").replace("Ø", "").replace("∅", "").strip()
+    s = (str(txt).replace("%%c", "").replace("Φ", "")
+         .replace("Ø", "").replace("∅", "").replace("⌀", "").strip())
     if s.startswith("(") and s.endswith(")"):
         s = s[1:-1].strip()
     if any(k in s for k in ("X", "x", "°", "%%d", "/", "↧", "深", "均布")):

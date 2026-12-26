@@ -1780,6 +1780,13 @@ class TestBatch5CidFallbackAndArchScale(unittest.TestCase):
 
             self.assertEqual(seen_counts, {20, 50})
 
+    def test_normalize_font_key_bytes_and_quoted_bytes(self):
+        from pdf2cad.core.cid_font_fallback import _normalize_font_key
+        self.assertEqual(_normalize_font_key("b'STNOQQ+\\xcb\\xce\\xcc\\xe5'"), "STNOQQ+宋体")
+        self.assertEqual(_normalize_font_key(b"STNOQQ+\xcb\xce\xcc\xe5"), "STNOQQ+宋体")
+        self.assertEqual(_normalize_font_key("/STNOQQ+宋体-WinCharSetFFFF-H"), "STNOQQ+宋体-WinCharSetFFFF-H")
+        self.assertEqual(_normalize_font_key("AUXYXE+MicrosoftSansSerif"), "AUXYXE+MicrosoftSansSerif")
+
 
 if __name__ == "__main__":
     unittest.main()

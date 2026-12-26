@@ -38,7 +38,27 @@ def is_subset_fontname(fontname):
 def _normalize_font_key(fontname):
     if not fontname:
         return ""
-    return str(fontname).lstrip("/").strip()
+    if isinstance(fontname, (bytes, bytearray)):
+        for enc in ("utf-8", "gb18030", "latin1"):
+            try:
+                fontname = fontname.decode(enc)
+                break
+            except UnicodeDecodeError:
+                continue
+    s = str(fontname).strip()
+    if len(s) >= 3 and s[:2] in ("b'", 'b"') and s[-1] == s[1]:
+        inner = s[2:-1]
+        try:
+            raw = inner.encode("latin1").decode("unicode_escape").encode("latin1")
+            for enc in ("utf-8", "gb18030", "latin1"):
+                try:
+                    s = raw.decode(enc)
+                    break
+                except UnicodeDecodeError:
+                    continue
+        except Exception:
+            s = inner
+    return s.lstrip("/").strip()
 
 
 def is_garbled_cid_text(text, fontname=""):

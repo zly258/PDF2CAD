@@ -60,22 +60,18 @@
 入口层（`pdf2cad.cli` 与 `pdf2cad.ui`）仅通过 `core.converter.convert_any_to_dxf` 调用转换引擎；`core/`、`ocr/` 与 CLI 路径不导入 `PySide6`，可在无界面环境中独立运行。
 
 ```mermaid
-flowchart LR
-    subgraph Entry["入口层"]
-        A["pdf2cad.cli"]
-        B["pdf2cad.ui (PySide6)"]
-    end
-    subgraph Core["转换引擎"]
-        C["core.converter<br/>convert_any_to_dxf"]
-        D["core.vector_pdf<br/>geometry / contour / annotations / blocks"]
-        E["core.dxf_writer + core.encoding<br/>GBK + SHX fonts"]
-    end
-    F["ocr.recognizer<br/>RapidOCR / SHX 拓扑兜底"]
-    A --> C
-    B --> C
-    C --> D
-    D --> E
-    F --> D
+flowchart TB
+    Input["矢量 PDF"]
+    Entry["桌面 UI / 命令行"]
+    Parse["矢量几何与文字"]
+    Features["尺寸与块重建"]
+    Writer["DXF 写入 / GBK / SHX"]
+    Output["可编辑 DXF"]
+    Entry --> Input
+    Input --> Parse
+    Parse --> Features
+    Features --> Writer
+    Writer --> Output
 ```
 
 - `pdf2cad/core/`：转换引擎（`config.py`、`encoding.py`、`geometry.py`、`text_extract.py`、`annotations.py`、`contour.py`、`blocks.py`、`vector_pdf.py`、`dxf_writer.py`、`converter.py`）。

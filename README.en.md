@@ -60,22 +60,18 @@ Both DXF audits reported zero errors. Some annotations are shifted or incomplete
 Entry points (`pdf2cad.cli` and `pdf2cad.ui`) call the engine only through `core.converter.convert_any_to_dxf`; `core/`, `ocr/` and CLI paths never import `PySide6`.
 
 ```mermaid
-flowchart LR
-    subgraph Entry["Entry layer"]
-        A["pdf2cad.cli"]
-        B["pdf2cad.ui (PySide6)"]
-    end
-    subgraph Core["Conversion engine"]
-        C["core.converter<br/>convert_any_to_dxf"]
-        D["core.vector_pdf<br/>geometry / contour / annotations / blocks"]
-        E["core.dxf_writer + core.encoding<br/>GBK + SHX fonts"]
-    end
-    F["ocr.recognizer<br/>RapidOCR / SHX topology fallback"]
-    A --> C
-    B --> C
-    C --> D
-    D --> E
-    F --> D
+flowchart TB
+    Input["Vector PDF"]
+    Entry["Desktop UI / CLI"]
+    Parse["Vector geometry and text"]
+    Features["Dimensions and blocks"]
+    Writer["DXF writer / GBK / SHX"]
+    Output["Editable DXF"]
+    Entry --> Input
+    Input --> Parse
+    Parse --> Features
+    Features --> Writer
+    Writer --> Output
 ```
 
 - `pdf2cad/core/`: conversion engine (`config.py`, `encoding.py`, `geometry.py`, `text_extract.py`, `annotations.py`, `contour.py`, `blocks.py`, `vector_pdf.py`, `dxf_writer.py`, `converter.py`).

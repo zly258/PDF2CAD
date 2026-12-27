@@ -1,6 +1,6 @@
 <h1 align="center">PDF2CAD</h1>
 
-<p align="center">将打印版（矢量）PDF 工程图纸转换为可编辑 CAD (DXF)，自动重建原生尺寸标注、符号块并支持 GBK/SHX 国标字库。仅支持打印版 PDF，不支持扫描版与图片。</p>
+<p align="center"><b>原 DWG 丢失？将矢量 PDF 工程图恢复为可编辑 DXF，重建尺寸标注、文字和符号块，支持批量转换；不支持扫描图。</b></p>
 
 <p align="center">
   <a href="./README.md">简体中文</a> | <a href="./README.en.md">English</a>

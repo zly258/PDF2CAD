@@ -1,6 +1,6 @@
 <h1 align="center">PDF2CAD</h1>
 
-<p align="center">Convert printed (vector) PDF engineering drawings into editable CAD (DXF) with native dimensions, symbol blocks and GBK/SHX font support. Printed/vector PDFs only; scanned PDFs and images are not supported.</p>
+<p align="center"><b>Recover editable DXF drawings when the original DWG is unavailable: vector PDF conversion with native dimensions, engineering text and symbol blocks, plus batch processing. Not for scans.</b></p>
 
 <p align="center">
   <a href="./README.md">简体中文</a> | <a href="./README.en.md">English</a>

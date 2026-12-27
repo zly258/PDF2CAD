@@ -14,7 +14,7 @@
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-22C55E?style=flat-square" alt="License: GPL-3.0"></a>
 </p>
 
-<p align="center"><img src="./docs/images/social-preview-en.png" width="100%" alt="Actual PDF2CAD conversion from a vector drawing to native DXF geometry"></p>
+<p align="center"><a href="./docs/images/social-preview-en.png"><img src="./docs/images/social-preview-en.png" width="820" alt="Actual PDF2CAD conversion from a vector drawing to native DXF geometry"></a></p>
 
 <p align="center"><b><a href="https://github.com/zly258/PDF2CAD/releases/latest">Download for Windows</a> · <a href="./docs/showcase/">Try a real conversion sample</a> · <a href="./docs/CLI_AND_API.en.md">CLI and Python API</a></b></p>
 
@@ -28,11 +28,11 @@ Actual engineering drawings from [Diego Víctor Saavedra Ravier’s open-hardwar
 
 **Moving crosshead assembly (MET-PMC-200):** exploded and orthographic views, section views, callouts, text and bill of materials. Actual output contains 10 native dimensions and 239 editable TEXT entities.
 
-[![Original equipment assembly PDF versus actual generated DXF](./docs/showcase/tensile/MET-PMC-200-comparison-en.jpg)](./docs/showcase/tensile/MET-PMC-200-comparison-en.jpg)
+<p align="center"><a href="./docs/showcase/tensile/MET-PMC-200-comparison-en.jpg"><img src="./docs/showcase/tensile/MET-PMC-200-comparison-en.jpg" width="820" alt="Original equipment assembly PDF versus actual generated DXF"></a></p>
 
 **Grip pivot detail (MET-PMP-303):** dimensional, sectional and isometric views. Actual output contains 12 native dimensions and 157 editable TEXT entities.
 
-[![Original dimensioned part PDF versus actual generated DXF](./docs/showcase/tensile/MET-PMP-303-comparison-en.jpg)](./docs/showcase/tensile/MET-PMP-303-comparison-en.jpg)
+<p align="center"><a href="./docs/showcase/tensile/MET-PMP-303-comparison-en.jpg"><img src="./docs/showcase/tensile/MET-PMP-303-comparison-en.jpg" width="820" alt="Original dimensioned part PDF versus actual generated DXF"></a></p>
 
 [Download original PDFs and actual DXFs: assembly](./docs/showcase/tensile/MET-PMC-200.zip) · [Detail](./docs/showcase/tensile/MET-PMP-303.zip) · [Source, license, reproducibility and limitations](./docs/showcase/tensile/README.md).
 
@@ -42,7 +42,7 @@ Both DXF audits reported zero errors. Some annotations are shifted or incomplete
 
 | Main window | Conversion settings |
 |---|---|
-| ![Main window](docs/gui_main_en.png) | ![Settings](docs/gui_settings_en.png) |
+| [<img src="./docs/images/readme-preview/gui_main_en.png" width="340" alt="Main window">](./docs/gui_main_en.png) | [<img src="./docs/images/readme-preview/gui_settings_en.png" width="340" alt="Settings">](./docs/gui_settings_en.png) |
 
 ## Highlights
 

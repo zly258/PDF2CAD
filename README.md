@@ -14,7 +14,7 @@
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-22C55E?style=flat-square" alt="License: GPL-3.0"></a>
 </p>
 
-<p align="center"><img src="./docs/images/social-preview-zh.png" width="100%" alt="PDF2CAD 矢量 PDF 与实际转换后的 DXF 对比"></p>
+<p align="center"><a href="./docs/images/social-preview-zh.png"><img src="./docs/images/social-preview-zh.png" width="820" alt="PDF2CAD 矢量 PDF 与实际转换后的 DXF 对比"></a></p>
 
 <p align="center"><b><a href="https://github.com/zly258/PDF2CAD/releases/latest">下载 Windows 便携版</a> · <a href="./docs/showcase/">下载实际转换案例</a> · <a href="./docs/CLI_AND_API.md">命令行与 Python API</a></b></p>
 
@@ -28,11 +28,11 @@
 
 **移动横梁总成（MET-PMC-200）**：包含爆炸图、正交视图、剖视图、件号、文字和材料明细表。实际输出 10 个原生尺寸、239 个可编辑文字。
 
-[![真实设备装配图原始 PDF 和实际 DXF 对比](./docs/showcase/tensile/MET-PMC-200-comparison-zh.jpg)](./docs/showcase/tensile/MET-PMC-200-comparison-zh.jpg)
+<p align="center"><a href="./docs/showcase/tensile/MET-PMC-200-comparison-zh.jpg"><img src="./docs/showcase/tensile/MET-PMC-200-comparison-zh.jpg" width="820" alt="真实设备装配图原始 PDF 和实际 DXF 对比"></a></p>
 
 **夹具枢轴（MET-PMP-303）**：包含尺寸、剖面、轴测图和技术要求。实际输出 12 个原生尺寸、157 个可编辑文字。
 
-[![真实零件图原始 PDF 和实际 DXF 对比](./docs/showcase/tensile/MET-PMP-303-comparison-zh.jpg)](./docs/showcase/tensile/MET-PMP-303-comparison-zh.jpg)
+<p align="center"><a href="./docs/showcase/tensile/MET-PMP-303-comparison-zh.jpg"><img src="./docs/showcase/tensile/MET-PMP-303-comparison-zh.jpg" width="820" alt="真实零件图原始 PDF 和实际 DXF 对比"></a></p>
 
 [下载装配图 PDF、DXF 与验证数据](./docs/showcase/tensile/MET-PMC-200.zip) · [下载零件图案例](./docs/showcase/tensile/MET-PMP-303.zip) · [来源、许可、复现及测试边界](./docs/showcase/tensile/README.md)。
 
@@ -42,7 +42,7 @@
 
 | 主界面（简体中文） | 转换参数设置 |
 |---|---|
-| ![主界面](docs/gui_main_zh.png) | ![设置](docs/gui_settings_zh.png) |
+| [<img src="./docs/images/readme-preview/gui_main_zh.png" width="340" alt="主界面">](./docs/gui_main_zh.png) | [<img src="./docs/images/readme-preview/gui_settings_zh.png" width="340" alt="设置">](./docs/gui_settings_zh.png) |
 
 ## 核心亮点
 

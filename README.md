@@ -14,7 +14,7 @@
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-22C55E?style=flat-square" alt="License: GPL-3.0"></a>
 </p>
 
-<p align="center"><img src="./docs/images/social-preview.png" width="100%" alt="PDF2CAD 矢量 PDF 与实际转换后的 DXF 对比"></p>
+<p align="center"><img src="./docs/images/social-preview-zh.png" width="100%" alt="PDF2CAD 矢量 PDF 与实际转换后的 DXF 对比"></p>
 
 <p align="center"><b><a href="https://github.com/zly258/PDF2CAD/releases/latest">下载 Windows 便携版</a> · <a href="./docs/showcase/">下载实际转换案例</a> · <a href="./docs/CLI_AND_API.md">命令行与 Python API</a></b></p>
 
@@ -22,11 +22,21 @@
 
 **不支持扫描版 PDF 或 JPG/PNG 图片。** 转换结果用于工程前应复核尺寸、文字和符号。
 
-## 实际转换案例
+## 真实设备工程图转换：塑料拉伸试验机
 
-上图展示三视图安装板矢量 PDF 与 PDF2CAD v1.1.7 实际输出的 DXF。受控案例输出 12 条直线、9 个圆、8 段圆弧、4 条轻量多段线及 4 个可编辑文字，ezdxf 回读审计无错误。
+选择 [Diego Víctor Saavedra Ravier 开源的 ASTM D638 塑料拉伸试验机](https://github.com/diegura386/tensile-testing-machine-astm-d638) 的设备图纸，许可为 CERN-OHL-S-2.0。直接使用原始 PDF，经未修改的 PDF2CAD v1.1.7 实际转换，并由 ezdxf 独立回读。
 
-[输入 PDF](./docs/showcase/mounting-plate.pdf) · [输出 DXF](./docs/showcase/mounting-plate.dxf) · [复现步骤与测试边界](./docs/showcase/README.md)
+**移动横梁总成（MET-PMC-200）**：包含爆炸图、正交视图、剖视图、件号、文字和材料明细表。实际输出 10 个原生尺寸、239 个可编辑文字。
+
+[![真实设备装配图原始 PDF 和实际 DXF 对比](./docs/showcase/tensile/MET-PMC-200-comparison-zh.jpg)](./docs/showcase/tensile/MET-PMC-200-comparison-zh.jpg)
+
+**夹具枢轴（MET-PMP-303）**：包含尺寸、剖面、轴测图和技术要求。实际输出 12 个原生尺寸、157 个可编辑文字。
+
+[![真实零件图原始 PDF 和实际 DXF 对比](./docs/showcase/tensile/MET-PMP-303-comparison-zh.jpg)](./docs/showcase/tensile/MET-PMP-303-comparison-zh.jpg)
+
+[下载装配图 PDF、DXF 与验证数据](./docs/showcase/tensile/MET-PMC-200.zip) · [下载零件图案例](./docs/showcase/tensile/MET-PMP-303.zip) · [来源、许可、复现及测试边界](./docs/showcase/tensile/README.md)。
+
+两份 DXF 文件回读审计均无错误，但实际对比仍存在部分标注文字偏移或未还原，明细表未重建为原生表格，零件图中的嵌入彩色位图不在转换范围。应用于制造前需人工审图。
 
 ## 界面截图
 

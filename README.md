@@ -14,7 +14,19 @@
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-22C55E?style=flat-square" alt="License: GPL-3.0"></a>
 </p>
 
-PDF2CAD 将打印或导出的矢量 PDF 转换为可编辑的标准 DXF 文件，自动还原尺寸标注、工程符号、表格与几何轮廓。项目将 PySide6 原生桌面界面（`pdf2cad.ui`）与转换引擎（`pdf2cad.core`、`pdf2cad.ocr`）彻底解耦，既可作为 Python 库与命令行工具使用，也支持一键打包为 Windows 独立可执行程序。
+<p align="center"><img src="./docs/images/social-preview.png" width="100%" alt="PDF2CAD 矢量 PDF 与实际转换后的 DXF 对比"></p>
+
+<p align="center"><b><a href="https://github.com/zly258/PDF2CAD/releases/latest">下载 Windows 便携版</a> · <a href="./docs/showcase/">下载实际转换案例</a> · <a href="./docs/CLI_AND_API.md">命令行与 Python API</a></b></p>
+
+当原 DWG 文件丢失、手头只有打印或导出的**矢量 PDF**时，使用 PDF2CAD 恢复可编辑 CAD 图元。支持批量转换、工程文字与几何识别，以及中英文桌面界面。
+
+**不支持扫描版 PDF 或 JPG/PNG 图片。** 转换结果用于工程前应复核尺寸、文字和符号。
+
+## 实际转换案例
+
+上图展示三视图安装板矢量 PDF 与 PDF2CAD v1.1.7 实际输出的 DXF。受控案例输出 12 条直线、9 个圆、8 段圆弧、4 条轻量多段线及 4 个可编辑文字，ezdxf 回读审计无错误。
+
+[输入 PDF](./docs/showcase/mounting-plate.pdf) · [输出 DXF](./docs/showcase/mounting-plate.dxf) · [复现步骤与测试边界](./docs/showcase/README.md)
 
 ## 界面截图
 

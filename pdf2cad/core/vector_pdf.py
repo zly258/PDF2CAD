@@ -671,6 +671,7 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
     cid_consumed_stroke_indices = set()
     corrupted_cid_groups_fallback = 0
     corrupted_cid_groups_skipped = 0
+    cid_skipped_groups = []
     cid_outlier_stats = {"outliers_removed": 0, "clusters_split": 0}
     if bool(getattr(cfg, "cid_font_fallback", True)) and pdf_texts_pt:
         untrusted_groups = [g for g in pdf_texts_pt if g.get("cid_untrusted")]
@@ -692,6 +693,7 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
                             cid_fallback_strokes_pt.extend(c_st)
                     else:
                         corrupted_cid_groups_skipped += 1
+                        cid_skipped_groups.append(g)
                     corrupted_cid_groups_fallback += 1
                 else:
                     clean_texts.append(g)
@@ -701,7 +703,7 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
     if corrupted_cid_groups_skipped:
         page_warnings.append(
             f"{corrupted_cid_groups_skipped} 组 CID 文字因 ToUnicode 损坏/错位且内嵌字形不可用被跳过"
-            "（中文内容未恢复，非静默丢失）：建议索取源 DWG/正常导出 PDF，或对该页做 OCR 后人工补字。"
+            "（原生中文未恢复，非静默丢失）：已尝试 OCR 兜底（见下），仍建议索取源 DWG/正常导出 PDF 核对。"
         )
     recognizer = recognizer if recognizer is not None else UniversalTextRecognizer.get_shared(cfg)
 
@@ -895,6 +897,42 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
         page_warnings.append(f"标注块组装失败，已跳过该阶段：{type(exc).__name__}: {exc}")
         sym_blocks_out = []
 
+    # CID 无字形中文 OCR 兜底：默认自动启用；可选依赖 pypdfium2 缺失时仅警告不崩溃。
+    cid_ocr_texts_added = 0
+    cid_ocr_conf_min = None
+    if cid_skipped_groups and bool(getattr(cfg, "cid_ocr_fallback", True)):
+        try:
+            from .cid_ocr_fallback import filter_ocr_lines, install_hint, ocr_fallback_available, ocr_page_texts
+            _avail, _missing = ocr_fallback_available()
+            if not _avail:
+                page_warnings.append(
+                    f"CID OCR 兜底未执行：缺少可选依赖 {', '.join(_missing)}，"
+                    f"安装后可自动恢复被跳过的中文：{install_hint(_missing)}"
+                )
+            else:
+                _lines = filter_ocr_lines(
+                    ocr_page_texts(pdf_path, page_index=page_index),
+                    cid_skipped_groups, existing_texts=pdf_texts_pt,
+                )
+                for _ln in _lines:
+                    texts_out.append(with_style((
+                        _ln.get("layer") or "TEXT", _ln.get("aci", 7), _ln["text"],
+                        _ln["x_pt"] * scale_from_pt, _ln["y_pt"] * scale_from_pt,
+                        max(_ln["h_pt"] * scale_from_pt * 0.70, 0.5), 0.0,
+                    )))
+                cid_ocr_texts_added = len(_lines)
+                if _lines:
+                    cid_ocr_conf_min = round(min(_ln["conf"] for _ln in _lines), 3)
+                    page_warnings.append(
+                        f"CID OCR 兜底已恢复 {cid_ocr_texts_added} 行文字"
+                        f"（置信度 {cid_ocr_conf_min:.2f}–{max(_ln['conf'] for _ln in _lines):.2f}）："
+                        "OCR 定位/字高为估算，请人工复核后再用于正式图纸。"
+                    )
+                else:
+                    page_warnings.append("CID OCR 兜底已执行，但未在被跳过区域识别到可靠文字，请人工补字。")
+        except Exception as exc:  # noqa: BLE001 - 兜底失败不整图失败
+            page_warnings.append(f"CID OCR 兜底失败（不影响其余转换）：{type(exc).__name__}: {exc}")
+
     solids_out = [
         (layer, aci, [(p[0] * scale_from_pt, p[1] * scale_from_pt) for p in pts])
         for idx, (layer, aci, pts, _) in enumerate(solids_pt)
@@ -1036,6 +1074,8 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
         "arch_plot_scale_n": arch_plot_scale_n,
         "corrupted_cid_groups_fallback": corrupted_cid_groups_fallback,
         "corrupted_cid_groups_skipped": corrupted_cid_groups_skipped,
+        "cid_ocr_texts_added": cid_ocr_texts_added,
+        "cid_ocr_conf_min": cid_ocr_conf_min,
         "cid_outliers_removed": cid_outlier_stats["outliers_removed"],
         "cid_clusters_split": cid_outlier_stats["clusters_split"],
         "lines_out": lines_out,
@@ -1085,6 +1125,8 @@ def convert_vector_pdf_to_dxf(pdf_path, out_dxf_path, config: EngineConfig = Non
     total_overkill_removed_solids = 0
     total_corrupted_cid_fallback = 0
     total_corrupted_cid_skipped = 0
+    total_cid_ocr_added = 0
+    total_cid_ocr_conf_min = None
     total_cid_outliers_removed = 0
     total_cid_clusters_split = 0
     scale_from_pt = cfg.user_scale or 1.0
@@ -1118,6 +1160,10 @@ def convert_vector_pdf_to_dxf(pdf_path, out_dxf_path, config: EngineConfig = Non
                 total_dropped[_k] = total_dropped.get(_k, 0) + int(_v)
             total_corrupted_cid_fallback += int(page_res.get("corrupted_cid_groups_fallback", 0))
             total_corrupted_cid_skipped += int(page_res.get("corrupted_cid_groups_skipped", 0))
+            total_cid_ocr_added += int(page_res.get("cid_ocr_texts_added", 0))
+            _ocm = page_res.get("cid_ocr_conf_min")
+            if _ocm is not None:
+                total_cid_ocr_conf_min = _ocm if total_cid_ocr_conf_min is None else min(total_cid_ocr_conf_min, _ocm)
             total_cid_outliers_removed += int(page_res.get("cid_outliers_removed", 0))
             total_cid_clusters_split += int(page_res.get("cid_clusters_split", 0))
             all_oc_layers.extend(page_res["oc_layers"])
@@ -1219,6 +1265,8 @@ def convert_vector_pdf_to_dxf(pdf_path, out_dxf_path, config: EngineConfig = Non
         arch_plot_scale_n=arch_plot_scale_n,
         corrupted_cid_groups_fallback=total_corrupted_cid_fallback,
         corrupted_cid_groups_skipped=total_corrupted_cid_skipped,
+        cid_ocr_texts_added=total_cid_ocr_added,
+        cid_ocr_conf_min=total_cid_ocr_conf_min,
         cid_outliers_removed=total_cid_outliers_removed,
         cid_clusters_split=total_cid_clusters_split,
         preflight=preflight,
@@ -1243,6 +1291,8 @@ def _finalize_and_write_dxf(
     arch_plot_scale_n=None,
     corrupted_cid_groups_fallback=0,
     corrupted_cid_groups_skipped=0,
+    cid_ocr_texts_added=0,
+    cid_ocr_conf_min=None,
     cid_outliers_removed=0,
     cid_clusters_split=0,
     preflight=None,
@@ -1377,6 +1427,9 @@ def _finalize_and_write_dxf(
         "cid_font_fallback": bool(getattr(cfg, "cid_font_fallback", True)),
         "corrupted_cid_groups_fallback": corrupted_cid_groups_fallback,
         "corrupted_cid_groups_skipped": corrupted_cid_groups_skipped,
+        "cid_ocr_fallback": bool(getattr(cfg, "cid_ocr_fallback", True)),
+        "cid_ocr_texts_added": cid_ocr_texts_added,
+        "cid_ocr_conf_min": cid_ocr_conf_min,
         "cid_outliers_removed": cid_outliers_removed,
         "cid_clusters_split": cid_clusters_split,
         "arch_true_scale": bool(getattr(cfg, "arch_true_scale", True)),
@@ -1492,6 +1545,8 @@ def convert_vector_pdf_pages_to_dxfs(pdf_path, page_output_pairs, config: Engine
             arch_plot_scale_n=page_res.get("arch_plot_scale_n"),
             corrupted_cid_groups_fallback=int(page_res.get("corrupted_cid_groups_fallback", 0)),
             corrupted_cid_groups_skipped=int(page_res.get("corrupted_cid_groups_skipped", 0)),
+            cid_ocr_texts_added=int(page_res.get("cid_ocr_texts_added", 0)),
+            cid_ocr_conf_min=page_res.get("cid_ocr_conf_min"),
         cid_outliers_removed=int(page_res.get("cid_outliers_removed", 0)),
         cid_clusters_split=int(page_res.get("cid_clusters_split", 0)),
         )

@@ -250,6 +250,16 @@ def create_main_window(prefill_paths=None, auto_check_update: bool = True):
                         st.get("arcs", 0),
                     )
                 )
+                # 预检/质量报告/警告进日志：用户能看到比例来源、丢弃计数与风险提示
+                try:
+                    from ..core.preflight import format_quality_report
+
+                    report = format_quality_report(st)
+                    if report:
+                        for line in report.splitlines():
+                            self.log_message.emit(f"    {line}")
+                except Exception:
+                    pass
             if not outputs:
                 raise ValueError(_t("msg_invalid_pages"))
             first_name = os.path.basename(outputs[0])

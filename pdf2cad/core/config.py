@@ -95,6 +95,7 @@ class EngineConfig:
       "strokes"（全部独立 SHX 文字保留原始矢量笔画，100% 忠实原图外观）、
       "ocr"（兼容旧行为：尽量将所有 SHX 簇转为 OCR TEXT）
     - keep_shx_strokes: True 时等同于 shx_text_fidelity="strokes"，直接保留全部独立 SHX 矢量笔画
+    - cid_ocr_fallback: CID 无字形中文被跳过时自动渲染页面 OCR 兜底（默认开；需可选依赖 pypdfium2，缺失时仅警告不崩溃；OCR 文字带置信度提示，需人工复核）
     - pages: 多页 PDF 指定要转换的页码（1 起始），如 "2"、"1,3-5"；None/空表示转换全部页
     """
     standard_layers: bool = os.environ.get("STANDARD_LAYERS", "1").lower() in ("1", "true", "yes")
@@ -107,6 +108,7 @@ class EngineConfig:
     contour_polyline_rebuild: bool = os.environ.get("CONTOUR_POLYLINE_REBUILD", "1").lower() in ("1", "true", "yes")
     overkill_dedup: bool = os.environ.get("OVERKILL_DEDUP", "1").lower() in ("1", "true", "yes")
     cid_font_fallback: bool = os.environ.get("CID_FONT_FALLBACK", "1").lower() in ("1", "true", "yes")
+    cid_ocr_fallback: bool = os.environ.get("CID_OCR_FALLBACK", "1").lower() in ("1", "true", "yes")
     cid_glyph_solid_hatch: bool = os.environ.get("CID_GLYPH_SOLID_HATCH", "1").lower() in ("1", "true", "yes")
     arch_true_scale: bool = os.environ.get("ARCH_TRUE_SCALE", "1").lower() in ("1", "true", "yes")
     keep_shx_strokes: bool = os.environ.get("KEEP_SHX_STROKES", "0").lower() in ("1", "true", "yes")

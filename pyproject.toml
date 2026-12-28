@@ -30,6 +30,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# CID 无字形中文 OCR 兜底的页面渲染（RapidOCR 已是必需依赖）；缺失时仅警告不崩溃
+ocr-fallback = ["pypdfium2>=4"]
 # 打包 exe 所需（不随普通安装拉取）
 build = ["pyinstaller>=6.0"]
 dev = ["pyinstaller>=6.0", "pyflakes>=3.0"]

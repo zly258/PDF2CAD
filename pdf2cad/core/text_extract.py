@@ -34,9 +34,88 @@ from .encoding import (
 
 _RE_RC_FRAC = re.compile(r'^Rc\s*(\d)/(\d)$')
 _RE_PATH_ONLY_LINE = re.compile(
-    rb'^[ \t]*(?:[-+]?\d*\.?\d+[ \t]+){0,6}(?:m|l|c|v|y|re|h|S|s|f|F|f\*|B|B\*|b|b\*|n|W|W\*)[ \t]*\r?$',
-    re.MULTILINE,
+    rb'(?:^|(?<=[\r\n]))[ \t]*(?:[-+]?\d*\.?\d+[ \t]+){0,6}'
+    rb'(?:m|l|c|v|y|re|h|S|s|f|F|f\*|B|B\*|b|b\*|n|W|W\*)[ \t]*(?=[\r\n]|$)'
 )
+# 内容流 token：字符串/十六进制串/字典/数组定界/名称/数字/算子（字符串内部不误判算子）
+_RE_STREAM_TOKEN = re.compile(
+    rb'\((?:\\.|[^\\()])*\)'          # literal string（不含未转义嵌套括号的常见情形）
+    rb'|<[0-9A-Fa-f\s]*>'            # hex string
+    rb'|<<|>>|\[|\]'
+    rb'|/[^\s<>\[\]{}/%()]+'         # name
+    rb'|[-+]?(?:\d+\.?\d*|\.\d+)'    # number
+    rb"|[A-Za-z'\"*][A-Za-z0-9'\"*]*"  # operator / keyword
+    rb'|%[^\r\n]*'                   # comment
+)
+_PATH_OPS = frozenset(
+    b"m l c v y re h S s f F f* B B* b b* n W W* sh".split()
+)
+
+
+def _prune_content_stream_for_text(raw: bytes) -> bytes:
+    """为纯文字提取瘦身内容流（token 级解析，尊重字符串边界）。
+
+    删除 BT..ET 外的路径构造/绘制算子（连同操作数），再删除不含
+    BT/Do 的 q..Q 图形状态块（逐笔画包裹是复杂页内容流膨胀主因）。
+    保留文字、cm/Do、颜色与文字状态算子，字符结果与未过滤一致；
+    复杂页内容流可由 MB 级降至百 KB 级，pdfminer 不再逐笔画解析。
+    """
+    if b"BT" not in raw and b"Do" not in raw:
+        return b""
+    if b" BI " in raw or b"\nBI\n" in raw or b"\rBI\r" in raw:
+        return raw  # 内联图像数据不可 token 化，原样交给 pdfminer
+    # 先用行级正则批量删整行路径算子，减少 token 循环量（行锚定，安全）
+    raw = _RE_PATH_ONLY_LINE.sub(b"", raw)
+    kept = []       # 已确认保留的 token
+    pending = []    # 当前算子的操作数 token
+    in_text = False
+    for m in _RE_STREAM_TOKEN.finditer(raw):
+        tok = m.group()
+        if tok[:1] == b"%":
+            continue
+        is_op = tok[:1].isalpha() or tok[:1] in b"'\"*"
+        if in_text:
+            kept.append(tok)
+            if tok == b"ET":
+                in_text = False
+            continue
+        if not is_op:
+            pending.append(tok)
+            continue
+        if tok == b"BT":
+            kept.extend(pending)
+            pending = []
+            kept.append(tok)
+            in_text = True
+        elif tok in _PATH_OPS:
+            pending = []
+        else:
+            kept.extend(pending)
+            pending = []
+            kept.append(tok)
+    kept.extend(pending)
+    # 删除不含 BT/Do 的 q..Q 块（栈式匹配，嵌套安全）
+    out = []
+    stack = []  # 每层: [起始下标, 是否含文字]
+    for tok in kept:
+        if tok == b"q":
+            stack.append([len(out), False])
+            out.append(tok)
+        elif tok == b"Q":
+            if stack:
+                start, has_text = stack.pop()
+                if has_text:
+                    out.append(tok)
+                else:
+                    del out[start:]
+                    # 外层块的起始下标不受影响（删除区在栈顶之后）
+            # 无匹配 q 的 Q 直接丢弃
+        else:
+            if tok in (b"BT", b"Do"):
+                for frame in stack:
+                    frame[1] = True
+            out.append(tok)
+    return b" ".join(out)
 
 
 def _normalize_ncolor(ncolor):
@@ -89,16 +168,16 @@ def _extract_page_chars_fast(pdf_path, page_index=0):
         def do_W_a(self): pass
 
         def execute(self, streams):
-            filtered = []
-            for s in streams:
-                st = stream_value(s)
-                raw = st.get_data()
-                if b"BT" in raw or b"Do" in raw or b"cm" in raw or b"q" in raw:
-                    st.data = _RE_PATH_ONLY_LINE.sub(b"", raw)
-                    st.rawdata = None
-                    filtered.append(s)
-            if filtered:
-                super().execute(filtered)
+            # 多内容流须合并后统一过滤：q/cm 与 BT 可能分属不同流，
+            # 分开过滤会丢图形状态导致坐标变换错误。
+            raws = [stream_value(s).get_data() for s in streams]
+            joined = b"\n".join(raws)
+            if b"BT" not in joined and b"Do" not in joined:
+                return
+            st = stream_value(streams[0])
+            st.data = _prune_content_stream_for_text(joined)
+            st.rawdata = None
+            super().execute([streams[0]])
 
     chars_out = []
     with open(pdf_path, "rb") as fp:

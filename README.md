@@ -42,7 +42,7 @@
 
 下图为澳大利亚昆士兰州交通与主干道部（Department of Transport and Main Roads）标准图 SD1307《现浇检查井》（直径 1050–2100 mm）的实际转换对比。该图文字已转曲、没有文本层，仍由 PDF2CAD 实际转换并经 ezdxf 回读：输出 9,588 个实体、29 个原生 `DIMENSION`、53 个 `TEXT`，出图比例由投票识别，审计 0 错误。
 
-<p align="center"><a href="./docs/showcase/queensland-sd1307-comparison-zh.jpg"><img src="./docs/showcase/queensland-sd1307-comparison-zh.jpg" width="820" alt="昆士兰 SD1307 检查井标准图原始 PDF 与 PDF2CAD 转换后 DXF 对比"></a></p>
+<p align="center"><a href="./docs/showcase/queensland-sd1307-comparison-zh.svg"><img src="./docs/showcase/queensland-sd1307-comparison-zh.svg" width="820" alt="昆士兰 SD1307 检查井标准图原始 PDF 与 PDF2CAD 转换后 DXF 对比"></a></p>
 
 原图 © The State of Queensland (Department of Transport and Main Roads)，依 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 许可使用，[原图来源](https://www.tmr.qld.gov.au/_/media/busind/techstdpubs/specifications-and-drawings/standard-drawings-roads/roadworks-drainage-culverts-and-geotechnical/sd1307.pdf?rev=43d9ac4c58a8496aaaff330851327dd3&sc_lang=en&extension=pdf&size=459052&hash=82F2D02D4FBEFD700B9EC5893A0F360C)。转换效果因图纸类型而异：文字转曲、混合位图、扫描图等情况结果会有差异，应用于工程前请人工复核尺寸与文字。
 

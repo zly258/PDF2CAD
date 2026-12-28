@@ -38,6 +38,14 @@ Actual engineering drawings from [Diego Víctor Saavedra Ravier’s open-hardwar
 
 Both DXF audits reported zero errors. Some annotations are shifted or incomplete, tables were not reconstructed as native table objects, and the embedded raster preview of the part was excluded. Audit is not proof of dimensional or manufacturing accuracy.
 
+## Standard drawing conversion: Queensland access chamber (outlined text)
+
+Below is an actual conversion of standard drawing SD1307 "Cast in situ details for 1050 to 2100 diameter roadway type access chamber" from the Queensland Department of Transport and Main Roads, Australia. The drawing's text is outlined (no text layer); PDF2CAD converted it and ezdxf read it back with 9,588 entities, 29 native `DIMENSION` entities and 53 `TEXT` entities, plot scale detected by voting, zero audit errors.
+
+<p align="center"><a href="./docs/showcase/queensland-sd1307-comparison-en.jpg"><img src="./docs/showcase/queensland-sd1307-comparison-en.jpg" width="820" alt="Queensland SD1307 access chamber standard drawing: original PDF versus DXF converted by PDF2CAD"></a></p>
+
+Original drawing © The State of Queensland (Department of Transport and Main Roads), used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); [source](https://www.tmr.qld.gov.au/_/media/busind/techstdpubs/specifications-and-drawings/standard-drawings-roads/roadworks-drainage-culverts-and-geotechnical/sd1307.pdf?rev=43d9ac4c58a8496aaaff330851327dd3&sc_lang=en&extension=pdf&size=459052&hash=82F2D02D4FBEFD700B9EC5893A0F360C). Results vary by drawing type: outlined text, mixed raster/vector and scanned drawings behave differently. Always review dimensions and text before engineering use.
+
 ## Desktop interface
 
 | Main window | Conversion settings |

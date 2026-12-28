@@ -52,13 +52,27 @@ def merge_collinear_lines(lines_list, angle_tol_sin=0.012, perp_tol=0.08, gap_to
                 out_lines.append(with_style((layer, aci, p1, p2), ltype=ltype, ltscale=ltscale, lineweight=lineweight))
             continue
 
-        # 按量化角度桶分桶，避免跨方向 O(N^2) 全量扫描
+        # 按量化角度桶 + 法向偏移桶二维分桶：候选仅来自相邻角度/法向桶，
+        # 避免同方向大量平行线（如剖面线/栅格）时种子逐个全桶扫描的 O(N^2)。
         ang_step = max(angle_tol_sin * 2.0, 0.02)
         n_ang_bins = max(1, int(math.ceil(math.pi / ang_step)))
+        perp_step = max(perp_tol, 1e-6)
         ang_buckets = defaultdict(list)
-        for idx_it, (ang_it, _, _, _) in enumerate(items):
+        for idx_it, (ang_it, q1_it, q2_it, _) in enumerate(items):
             b_idx = int(ang_it / ang_step) % n_ang_bins
-            ang_buckets[b_idx].append(idx_it)
+            # 角度接近桶边界时同时入相邻桶，避免跨桶共线漏合并
+            frac = (ang_it / ang_step) - int(ang_it / ang_step)
+            bins_it = [b_idx]
+            if frac < 0.25:
+                bins_it.append((b_idx - 1) % n_ang_bins)
+            elif frac > 0.75:
+                bins_it.append((b_idx + 1) % n_ang_bins)
+            for b_it in bins_it:
+                # 用角度桶中心方向的法向计算偏移：中点在线上，偏移与线长/角度误差无关
+                _ac = (b_it + 0.5) * ang_step
+                nx_it, ny_it = -math.sin(_ac), math.cos(_ac)
+                perp_it = 0.5 * ((q1_it[0] * nx_it + q1_it[1] * ny_it) + (q2_it[0] * nx_it + q2_it[1] * ny_it))
+                ang_buckets[(b_it, int(math.floor(perp_it / perp_step)))].append(idx_it)
 
         used = [False] * len(items)
         for i in range(len(items)):
@@ -75,9 +89,21 @@ def merge_collinear_lines(lines_list, angle_tol_sin=0.012, perp_tol=0.08, gap_to
             collinear_intervals = [(min(u1, u2), max(u1, u2), p1_i if u1 <= u2 else p2_i, p2_i if u1 <= u2 else p1_i, sc_i)]
 
             b_center = int(ang_i / ang_step) % n_ang_bins
-            cand_bins = {(b_center - 1) % n_ang_bins, b_center, (b_center + 1) % n_ang_bins}
-            for b_id in cand_bins:
-                for j in ang_buckets.get(b_id, ()):
+            _ac = (b_center + 0.5) * ang_step
+            _mid_n = 0.5 * ((p1_i[0] + p2_i[0]) * -math.sin(_ac) + (p1_i[1] + p2_i[1]) * math.cos(_ac))
+            perp_center = int(math.floor(_mid_n / perp_step))
+            cand_keys = [
+                ((b_center + db) % n_ang_bins, perp_center + dp)
+                for db in (-1, 0, 1) for dp in (-4, -3, -2, -1, 0, 1, 2, 3, 4)
+            ]
+            # 角度跨 0/pi 边界时法向符号翻转，补查负法向桶
+            if b_center <= 1 or b_center >= n_ang_bins - 2:
+                cand_keys += [
+                    ((b_center + db) % n_ang_bins, -perp_center + dp)
+                    for db in (-1, 0, 1) for dp in (-4, -3, -2, -1, 0, 1, 2, 3, 4)
+                ]
+            for b_key in cand_keys:
+                for j in ang_buckets.get(b_key, ()):
                     if j <= i or used[j]:
                         continue
                     ang_j, q1, q2, sc_j = items[j]

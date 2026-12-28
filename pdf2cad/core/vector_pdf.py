@@ -698,6 +698,11 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
             pdf_texts_pt = clean_texts
 
     page_warnings = []
+    if corrupted_cid_groups_skipped:
+        page_warnings.append(
+            f"{corrupted_cid_groups_skipped} 组 CID 文字因 ToUnicode 损坏/错位且内嵌字形不可用被跳过"
+            "（中文内容未恢复，非静默丢失）：建议索取源 DWG/正常导出 PDF，或对该页做 OCR 后人工补字。"
+        )
     recognizer = recognizer if recognizer is not None else UniversalTextRecognizer.get_shared(cfg)
 
     exact_shx_strokes_pt = []
@@ -732,6 +737,7 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
         typical_arrow_len_pt,
         auto_scale,
     ) = _safe_assemble_annotations()
+    page_warnings.extend(scale_info.get('scale_warnings') or [])
     if cid_consumed_stroke_indices:
         used_stroke_indices.update(cid_consumed_stroke_indices)
     if cid_fallback_clusters_pt:
@@ -1420,6 +1426,7 @@ def _finalize_and_write_dxf(
             "scale_confidence": (scale_info or {}).get("scale_confidence"),
             "scale_label_applied": (scale_info or {}).get("scale_label_applied"),
             "scale_ratio_samples": (scale_info or {}).get("scale_ratio_samples"),
+            "image_coverage": max([pf.get("image_coverage", 0) for pf in (preflight or [])] or [0]),
             "dropped": dropped or {},
             "warnings_count": len(warnings or []),
         },

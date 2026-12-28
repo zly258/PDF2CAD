@@ -429,12 +429,25 @@ def restore_english_spacing(s):
     """
     if not s or len(s) < 5:
         return s
+    _had_space = any(ch.isspace() for ch in s)
     s = _RE_RESTORE_1.sub(r'\1 ', s)
     s = _RE_RESTORE_2.sub('. ', s)
     s = _RE_RESTORE_3.sub(', ', s)
     s = _RE_RESTORE_4.sub(r'\1 \2', s)
     s = re.sub(r'(\d(?:ST|ND|RD|TH))(?=[A-Z]{3,})', r'\1 ', s)
-    s = _RE_RESTORE_5.sub(lambda m: segment_concatenated_english_token(m.group(1)), s)
+    # 词典 DP 分词仅对无空格长串生效：已有空格的正常文本（如
+    # "fabricator requirements"）再切分会误拆 fabricator/application 等
+    # 不在词典中的正常单词。无空格时也要求足够长（全大写粘连串 >=8，
+    # 大小写混合 >=16），避免把单个正常长单词误拆。
+    if not _had_space:
+        def _seg(m):
+            tok = m.group(1)
+            if tok.isupper() and len(tok) >= 8:
+                return segment_concatenated_english_token(tok)
+            if len(tok) >= 16:
+                return segment_concatenated_english_token(tok)
+            return tok
+        s = _RE_RESTORE_5.sub(_seg, s)
     return s
 
 

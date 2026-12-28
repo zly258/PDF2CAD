@@ -58,3 +58,17 @@ class TestQualityReport(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestImprovement2(unittest.TestCase):
+    def test_spacing_does_not_split_normal_words(self):
+        self.assertEqual(restore_english_spacing("fabricator"), "fabricator")
+        self.assertEqual(
+            restore_english_spacing("the fabricator shall submit application"),
+            "the fabricator shall submit application",
+        )
+        self.assertEqual(
+            restore_english_spacing("THESEDRAWINGSAREFREEFORYOUTOSHARE"),
+            "THESE DRAWINGS ARE FREE FOR YOU TO SHARE",
+        )
+        self.assertEqual(restore_english_spacing("1STFLOORPLAN"), "1ST FLOOR PLAN")

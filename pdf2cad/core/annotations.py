@@ -1569,27 +1569,55 @@ def assemble_all_annotations(
     scale_source = "dimension_ratios" if abs(auto_scale - paper_scale) > 1e-4 else "paper"
     if arch_plot_n is not None:
         scale_source = "arch_plot_scale_vote"
-    if (
-        arch_true_enabled
-        and abs(auto_scale - paper_scale) <= 1e-4
-        and scale_labels
-    ):
+    scale_warnings = []
+    valid_ratios = [float(r) for r in (scale_ratios or ()) if r and math.isfinite(r) and r > 1e-4]
+    if arch_true_enabled and scale_labels:
         top = scale_labels[0]
         second_count = scale_labels[1]["count"] if len(scale_labels) > 1 else 0
-        if top["count"] >= 2 * max(second_count, 1) or (top["count"] == 1 and second_count == 0):
-            factor = float(top["factor"])
-            if 0.05 <= factor <= 1000 and abs(factor - 1.0) > 1e-6:
-                auto_scale = paper_scale * factor
+        dominant = top["count"] >= 2 * max(second_count, 1) or (top["count"] == 1 and second_count == 0)
+        factor = float(top["factor"])
+        label_scale = paper_scale * factor
+        if not dominant:
+            # 多视口多比例：不套单一比例，明确警告（此前守卫静默生效）
+            labels_txt = "、".join(f"{v['label']}×{v['count']}" for v in scale_labels[:4])
+            scale_warnings.append(
+                f"检测到多个公制比例标注（{labels_txt}），疑似多视口多比例："
+                "未应用单一图面比例，整页按当前比例输出，请逐视口复核尺寸。"
+            )
+        elif 0.05 <= factor <= 1000 and abs(factor - 1.0) > 1e-6:
+            if abs(auto_scale - paper_scale) <= 1e-4:
+                auto_scale = label_scale
                 scale_label_applied = top["label"]
                 scale_source = "metric_scale_label"
                 if factor > 1 and float(factor).is_integer():
                     arch_plot_n = int(factor)
+            elif abs(auto_scale - label_scale) / label_scale > 0.20:
+                # 比例标注与尺寸反推冲突：反推样本少（<8）时建筑图易被家具/
+                # 轴测尺寸误导，优先图面标注；样本充足时保留反推。两种都警告。
+                if len(valid_ratios) < 8 and arch_plot_n is None:
+                    scale_warnings.append(
+                        f"比例冲突：图面标注 {top['label']}（{label_scale:.4f} mm/pt）与尺寸反推 "
+                        f"{auto_scale:.4f} mm/pt 不一致，反推样本仅 {len(valid_ratios)} 个，"
+                        "已优先采用图面标注，请复核。"
+                    )
+                    auto_scale = label_scale
+                    scale_label_applied = top["label"]
+                    scale_source = "metric_scale_label"
+                    if factor > 1 and float(factor).is_integer():
+                        arch_plot_n = int(factor)
+                else:
+                    scale_warnings.append(
+                        f"比例冲突：图面标注 {top['label']}（{label_scale:.4f} mm/pt）与尺寸反推 "
+                        f"{auto_scale:.4f} mm/pt 不一致，反推样本 {len(valid_ratios)} 个较充足，"
+                        "已保留尺寸反推比例，请复核图面标注是否为局部详图比例。"
+                    )
     # 比例置信度：标注样本数与内点一致性 / 标注来源
-    valid_ratios = [float(r) for r in (scale_ratios or ()) if r and math.isfinite(r) and r > 1e-4]
     if scale_source in ("metric_scale_label", "arch_plot_scale_vote"):
         scale_confidence = "medium"
-    elif scale_source == "dimension_ratios" and len(valid_ratios) >= 3:
+    elif scale_source == "dimension_ratios" and len(valid_ratios) >= 8:
         scale_confidence = "high"
+    elif scale_source == "dimension_ratios":
+        scale_confidence = "medium"
     elif dim_scale is not None:
         scale_confidence = "medium"
     else:
@@ -1604,6 +1632,7 @@ def assemble_all_annotations(
         scale_info_out["scale_source"] = scale_source
         scale_info_out["scale_confidence"] = scale_confidence
         scale_info_out["scale_ratio_samples"] = len(valid_ratios)
+        scale_info_out["scale_warnings"] = scale_warnings
     check_scale = auto_scale if arch_plot_n is not None else (dim_scale if dim_scale is not None else auto_scale)
 
     # 比例一致性过滤：尺寸文字数值与箭头距离的比值应与整页比例一致，

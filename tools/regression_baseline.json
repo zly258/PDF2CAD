@@ -1,0 +1,215 @@
+{
+ "01-mounting-plate": {
+  "sample": "01-mounting-plate",
+  "ok": true,
+  "auto_scale": 0.3528,
+  "warnings": 0,
+  "quality": {
+   "entities_total": 37,
+   "dimensions": 0,
+   "texts": 4,
+   "scale_mm_per_pt": 0.3528,
+   "scale_source": "paper",
+   "scale_confidence": "low",
+   "scale_label_applied": null,
+   "scale_ratio_samples": 0,
+   "dropped": {
+    "absorbed_strokes_solids": 0,
+    "cid_groups_skipped": 0,
+    "cid_outliers_removed": 0,
+    "overkill_removed": 0
+   },
+   "warnings_count": 0
+  },
+  "entities": {
+   "LINE": 12,
+   "CIRCLE": 9,
+   "ARC": 8,
+   "LWPOLYLINE": 4,
+   "TEXT": 4
+  },
+  "total": 37,
+  "audit_errors": 0,
+  "seconds": 0.07
+ },
+ "02-tensile-assembly": {
+  "sample": "02-tensile-assembly",
+  "ok": true,
+  "auto_scale": 0.7056,
+  "warnings": 2,
+  "quality": {
+   "entities_total": 4003,
+   "dimensions": 10,
+   "texts": 237,
+   "scale_mm_per_pt": 0.7056,
+   "scale_source": "metric_scale_label",
+   "scale_confidence": "medium",
+   "scale_label_applied": "1:2",
+   "scale_ratio_samples": 6,
+   "dropped": {
+    "absorbed_strokes_solids": 145,
+    "cid_groups_skipped": 0,
+    "cid_outliers_removed": 0,
+    "overkill_removed": 4
+   },
+   "warnings_count": 2
+  },
+  "entities": {
+   "DIMENSION": 10,
+   "INSERT": 41,
+   "LINE": 1688,
+   "CIRCLE": 173,
+   "ARC": 1157,
+   "LWPOLYLINE": 671,
+   "HATCH": 26,
+   "TEXT": 237
+  },
+  "total": 4003,
+  "audit_errors": 0,
+  "seconds": 24.53
+ },
+ "03-tensile-part": {
+  "sample": "03-tensile-part",
+  "ok": true,
+  "auto_scale": 0.1764,
+  "warnings": 2,
+  "quality": {
+   "entities_total": 1315,
+   "dimensions": 12,
+   "texts": 151,
+   "scale_mm_per_pt": 0.1764,
+   "scale_source": "dimension_ratios",
+   "scale_confidence": "high",
+   "scale_label_applied": null,
+   "scale_ratio_samples": 11,
+   "dropped": {
+    "absorbed_strokes_solids": 156,
+    "cid_groups_skipped": 0,
+    "cid_outliers_removed": 0,
+    "overkill_removed": 4
+   },
+   "warnings_count": 2
+  },
+  "entities": {
+   "DIMENSION": 12,
+   "INSERT": 2,
+   "LINE": 853,
+   "CIRCLE": 12,
+   "ARC": 73,
+   "LWPOLYLINE": 211,
+   "HATCH": 1,
+   "TEXT": 151
+  },
+  "total": 1315,
+  "audit_errors": 0,
+  "seconds": 6.15
+ },
+ "04-farmhouse": {
+  "sample": "04-farmhouse",
+  "ok": true,
+  "auto_scale": 0.3528,
+  "warnings": 0,
+  "quality": {
+   "entities_total": 1229,
+   "dimensions": 0,
+   "texts": 133,
+   "scale_mm_per_pt": 0.3528,
+   "scale_source": "paper",
+   "scale_confidence": "low",
+   "scale_label_applied": null,
+   "scale_ratio_samples": 0,
+   "dropped": {
+    "absorbed_strokes_solids": 9,
+    "cid_groups_skipped": 0,
+    "cid_outliers_removed": 0,
+    "overkill_removed": 3
+   },
+   "warnings_count": 0
+  },
+  "entities": {
+   "INSERT": 34,
+   "LINE": 642,
+   "CIRCLE": 39,
+   "ARC": 47,
+   "LWPOLYLINE": 120,
+   "HATCH": 214,
+   "TEXT": 133
+  },
+  "total": 1229,
+  "audit_errors": 0,
+  "seconds": 5.4
+ },
+ "05-gottlieb-house": {
+  "sample": "05-gottlieb-house",
+  "ok": true,
+  "auto_scale": 0.3528,
+  "warnings": 1,
+  "quality": {
+   "entities_total": 36,
+   "dimensions": 0,
+   "texts": 22,
+   "scale_mm_per_pt": 0.3528,
+   "scale_source": "paper",
+   "scale_confidence": "low",
+   "scale_label_applied": null,
+   "scale_ratio_samples": 0,
+   "dropped": {
+    "absorbed_strokes_solids": 0,
+    "cid_groups_skipped": 0,
+    "cid_outliers_removed": 0,
+    "overkill_removed": 0
+   },
+   "warnings_count": 1
+  },
+  "entities": {
+   "LINE": 1,
+   "ARC": 3,
+   "LWPOLYLINE": 10,
+   "TEXT": 22
+  },
+  "total": 36,
+  "audit_errors": 0,
+  "seconds": 0.06
+ },
+ "06-queensland-floorplans": {
+  "sample": "06-queensland-floorplans",
+  "ok": true,
+  "auto_scale": 50.8,
+  "warnings": 1,
+  "quality": {
+   "entities_total": 365,
+   "dimensions": 0,
+   "texts": 131,
+   "scale_mm_per_pt": 50.8,
+   "scale_source": "metric_scale_label",
+   "scale_confidence": "medium",
+   "scale_label_applied": "1:144",
+   "scale_ratio_samples": 0,
+   "dropped": {
+    "absorbed_strokes_solids": 3,
+    "cid_groups_skipped": 0,
+    "cid_outliers_removed": 0,
+    "overkill_removed": 23
+   },
+   "warnings_count": 1
+  },
+  "entities": {
+   "INSERT": 15,
+   "LINE": 109,
+   "CIRCLE": 2,
+   "ARC": 1,
+   "LWPOLYLINE": 95,
+   "HATCH": 4,
+   "TEXT": 131
+  },
+  "total": 357,
+  "audit_errors": 0,
+  "seconds": 1.5
+ },
+ "07-harlem-meer": {
+  "sample": "07-harlem-meer",
+  "ok": false,
+  "error": "ValueError: 第 1 页未检测到任何矢量内容，可能是扫描版 PDF。本程序仅支持打印版（矢量）PDF，不支持扫描版图纸。",
+  "seconds": 0.01
+ }
+}

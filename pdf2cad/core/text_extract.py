@@ -287,8 +287,12 @@ def extract_sorted_pdf_texts(pdf_path, bt_records, escaped_slashes=None, all_str
 
         for ch in raw_chars:
             txt_raw = auto_fix_pdf_mojibake(ch["text"])
-            if not txt_raw or not txt_raw.strip():
+            if not txt_raw:
                 continue
+            # 保留显式空格字符参与聚类：长文本词间空格丢失的主因是空格被提前过滤，
+            # 之后只能靠几何间隙猜测。空格以单空格归一化保留。
+            if not txt_raw.strip():
+                txt_raw = " "
             a, b, c_mat, d_mat, e, f_mat = ch["matrix"]
             raw_angle = math.degrees(math.atan2(b, a))
             if abs(raw_angle) < 1.5:
@@ -446,11 +450,14 @@ def extract_sorted_pdf_texts(pdf_path, bt_records, escaped_slashes=None, all_str
                             parts.append(" ")
                 parts.append(c["txt"])
             raw_str = "".join(parts)
+            raw_str = re.sub(r" {2,}", " ", raw_str).strip()
             if "()" in raw_str and len(raw_str) > 2:
                 inner = raw_str.replace("()", "").strip()
                 raw_str = f"({inner})"
             raw_str = _RE_RC_FRAC.sub(r'Rc \1/\2', raw_str)
             raw_str = restore_english_spacing(raw_str)
+            if not raw_str.strip():
+                continue
 
             sx, sy = cluster[0]["e"], cluster[0]["f"]
             ex = cluster[-1]["e"] + cluster[-1]["char_w"] * math.cos(seed["rad"])

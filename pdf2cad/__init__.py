@@ -20,12 +20,15 @@
 """
 from .core.config import EngineConfig
 from .core.converter import convert_any_to_dxf, convert_pdf_to_dxf
+from .core.preflight import format_quality_report, preflight_pdf
 from .version import APP_NAME, APP_TITLE, __author__, __copyright__, __version__
 
 __all__ = [
     "EngineConfig",
     "convert_any_to_dxf",
     "convert_pdf_to_dxf",
+    "preflight_pdf",
+    "format_quality_report",
     "APP_NAME",
     "APP_TITLE",
     "__version__",

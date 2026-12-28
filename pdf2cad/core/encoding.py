@@ -359,6 +359,36 @@ ENG_CAD_VOCAB = {
     "weight", "specialty", "category", "date", "rev", "revision", "contact", "tel",
     "dwg", "size", "title", "name", "unit", "mm", "kg", "ton", "note", "notes",
     "technical", "requirements", "general", "tolerances", "surface", "finish",
+    # 通用英文常用词（长文本说明空格恢复；PDF 未内嵌空格字符时靠词典 DP 分词）
+    "a", "an", "are", "as", "at", "available", "be", "been", "between", "but",
+    "can", "conditions", "constitute", "contractor", "copy", "creators", "damages",
+    "details", "disclaim", "do", "does", "drawings", "duplicate", "each", "floor",
+    "for", "free", "from", "have", "if", "information", "is", "it", "its",
+    "legal", "liability", "license", "long", "major", "makes", "may", "modify",
+    "mostly", "no", "not", "of", "on", "or", "organization", "person", "plan",
+    "provided", "represent", "result", "resulting", "rights", "same", "see",
+    "services", "share", "short", "so", "terms", "that", "the", "these", "this",
+    "to", "under", "use", "warranty", "work", "you", "your", "all", "also",
+    "and", "any", "apply", "architectural", "attribution", "cite", "commons",
+    "contributors", "creative", "freely", "improve", "names", "only", "other",
+    "permitted", "prior", "reserved", "some", "such", "than", "their", "them",
+    "then", "there", "they", "through", "unless", "upon", "used", "using",
+    "when", "where", "which", "while", "will", "with", "within", "without",
+    "above", "below", "before", "after", "during", "per", "via", "into",
+    "over", "under", "more", "most", "much", "many", "each", "both", "either",
+    "neither", "one", "two", "first", "second", "third", "new", "old", "high",
+    "low", "large", "small", "full", "open", "close", "left", "right", "front",
+    "back", "side", "top", "bottom", "center", "centre", "line", "lines",
+    "view", "views", "section", "detail", "details", "elevation", "roof",
+    "wall", "walls", "door", "doors", "window", "windows", "room", "rooms",
+    "kitchen", "living", "bath", "bed", "porch", "utility", "storage",
+    "foundation", "concrete", "wood", "beam", "column", "plate", "angle",
+    "channel", "pipe", "valve", "flange", "bolt", "nut", "washer", "hole",
+    "diameter", "radius", "length", "width", "height", "depth", "thickness",
+    "dimension", "dimensions", "tolerance", "angle", "degree", "degrees",
+    "assembly", "component", "components", "machine", "manufacturing",
+    "additive", "printing", "mounting", "doesnt", "dont", "cant", "wont", "parameters", "profile", "speed", "nozzle",
+    "layer", "support", "infill", "pattern", "temperature", "material",
 }
 
 
@@ -374,7 +404,7 @@ def segment_concatenated_english_token(token):
         if dp[i] is None:
             continue
         cost_i, words_i = dp[i]
-        for j in range(i + 2, min(n, i + 16) + 1):
+        for j in range(i + 1, min(n, i + 16) + 1):
             if low[i:j] in ENG_CAD_VOCAB:
                 new_cost = cost_i + 1
                 if dp[j] is None or new_cost < dp[j][0]:
@@ -403,6 +433,7 @@ def restore_english_spacing(s):
     s = _RE_RESTORE_2.sub('. ', s)
     s = _RE_RESTORE_3.sub(', ', s)
     s = _RE_RESTORE_4.sub(r'\1 \2', s)
+    s = re.sub(r'(\d(?:ST|ND|RD|TH))(?=[A-Z]{3,})', r'\1 ', s)
     s = _RE_RESTORE_5.sub(lambda m: segment_concatenated_english_token(m.group(1)), s)
     return s
 

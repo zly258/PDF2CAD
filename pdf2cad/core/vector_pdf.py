@@ -48,6 +48,7 @@ from .geometry import cubic_bezier, fit_circle_or_arc, merge_split_arrow_subpath
 from .text_extract import compute_adaptive_width_factor, extract_sorted_pdf_texts
 from ..ocr.recognizer import UniversalTextRecognizer
 from .config import EngineConfig, parse_page_selection, resolve_shx_fidelity
+from .preflight import preflight_pdf
 from ..version import __version__, __copyright__
 
 
@@ -696,11 +697,31 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
                     clean_texts.append(g)
             pdf_texts_pt = clean_texts
 
+    page_warnings = []
     recognizer = recognizer if recognizer is not None else UniversalTextRecognizer.get_shared(cfg)
 
     exact_shx_strokes_pt = []
     exact_shx_clusters_pt = []
     scale_info = {}
+    def _safe_assemble_annotations():
+        """标注语义重建异常隔离：失败时降级为原始几何+文字输出，不整图失败。"""
+        try:
+            return assemble_all_annotations(
+                solids_pt,
+                all_strokes_pt,
+                pdf_texts_pt,
+                recognizer,
+                page_size_pt=(mb_w, mb_h),
+                exact_shx_strokes_out=exact_shx_strokes_pt,
+                exact_shx_clusters_out=exact_shx_clusters_pt,
+                scale_info_out=scale_info,
+            )
+        except Exception as exc:  # noqa: BLE001 - 降级兜底
+            page_warnings.append(f"标注语义重建失败，已降级为原始几何输出：{type(exc).__name__}: {exc}")
+            scale_info.update({"auto_scale": 25.4 / 72.0, "scale_source": "paper_fallback",
+                               "scale_confidence": "low", "scale_ratio_samples": 0})
+            return set(), set(), set(), [], [], [], 10.0, 25.4 / 72.0
+
     (
         used_stroke_indices,
         used_solid_indices,
@@ -710,16 +731,7 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
         single_arrows_pt,
         typical_arrow_len_pt,
         auto_scale,
-    ) = assemble_all_annotations(
-        solids_pt,
-        all_strokes_pt,
-        pdf_texts_pt,
-        recognizer,
-        page_size_pt=(mb_w, mb_h),
-        exact_shx_strokes_out=exact_shx_strokes_pt,
-        exact_shx_clusters_out=exact_shx_clusters_pt,
-        scale_info_out=scale_info,
-    )
+    ) = _safe_assemble_annotations()
     if cid_consumed_stroke_indices:
         used_stroke_indices.update(cid_consumed_stroke_indices)
     if cid_fallback_clusters_pt:
@@ -834,7 +846,17 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
             'dimstyle': d.get('dimstyle', 'ARCH_TICK' if d.get('is_arch_tick') else 'STANDARD'),
         })
 
-    texts_out = list(standalone_shx_texts)
+    # 独立 SHX TEXT 在 annotations 中按 auto_scale 生成；手动比例与自动比例不一致时
+    # 必须按 scale_from_pt/auto_scale 同步缩放位置与字高（修复手动比例 SHX 文字不跟随 bug）
+    _auto_scale = float(scale_info.get("auto_scale") or auto_scale or scale_from_pt)
+    if _auto_scale > 1e-9 and abs(scale_from_pt / _auto_scale - 1.0) > 1e-9:
+        _k = scale_from_pt / _auto_scale
+        texts_out = [
+            (lay, aci, txt, tx * _k, ty * _k, th * _k, tang)
+            for lay, aci, txt, tx, ty, th, tang in standalone_shx_texts
+        ]
+    else:
+        texts_out = list(standalone_shx_texts)
     seen_texts = set()
     for t_idx, pt_item in enumerate(pdf_texts_pt):
         if t_idx in used_pdf_text_indices:
@@ -858,10 +880,14 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
             width_factor=wf,
         ))
 
-    lines_out, polylines_out, texts_out, sym_blocks_out = assemble_annotation_blocks(
-        lines_out, polylines_out, solids_pt, texts_out, single_arrows_pt, used_solid_indices, scale_from_pt, typical_arrow_len_pt,
-        circles_out=circles_out, dimensions_out=dimensions_out
-    )
+    try:
+        lines_out, polylines_out, texts_out, sym_blocks_out = assemble_annotation_blocks(
+            lines_out, polylines_out, solids_pt, texts_out, single_arrows_pt, used_solid_indices, scale_from_pt, typical_arrow_len_pt,
+            circles_out=circles_out, dimensions_out=dimensions_out
+        )
+    except Exception as exc:  # noqa: BLE001
+        page_warnings.append(f"标注块组装失败，已跳过该阶段：{type(exc).__name__}: {exc}")
+        sym_blocks_out = []
 
     solids_out = [
         (layer, aci, [(p[0] * scale_from_pt, p[1] * scale_from_pt) for p in pts])
@@ -869,25 +895,34 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
         if idx not in used_solid_indices
     ]
 
-    lines_out, polylines_out, solids_out, hatch_blocks = detect_and_assemble_hatch_regions(
-        lines_out, polylines_out, solids_out, typical_arrow_len_pt * scale_from_pt
-    )
-    sym_blocks_out.extend(hatch_blocks)
+    try:
+        lines_out, polylines_out, solids_out, hatch_blocks = detect_and_assemble_hatch_regions(
+            lines_out, polylines_out, solids_out, typical_arrow_len_pt * scale_from_pt
+        )
+        sym_blocks_out.extend(hatch_blocks)
+    except Exception as exc:  # noqa: BLE001
+        page_warnings.append(f"填充区域识别失败，已跳过该阶段：{type(exc).__name__}: {exc}")
     sym_blocks_out, _ = deduplicate_and_instantiate_block_references(sym_blocks_out)
 
     # 3) 轻量 OVERKILL 同层同几何去重 + 轮廓层度数=2 安全多段线重建（在 HATCH/标注块分离后、exact SHX 块之前运行，互不干扰）
     overkill_stats = {"removed_lines": 0, "removed_polylines": 0, "removed_solids": 0}
     if bool(getattr(cfg, "overkill_dedup", True)):
-        lines_out, polylines_out, solids_out, overkill_stats = overkill_deduplicate_entities(
-            lines_out, polylines_out, solids_out, tol=0.05
-        )
+        try:
+            lines_out, polylines_out, solids_out, overkill_stats = overkill_deduplicate_entities(
+                lines_out, polylines_out, solids_out, tol=0.05
+            )
+        except Exception as exc:  # noqa: BLE001
+            page_warnings.append(f"去重阶段失败，已跳过：{type(exc).__name__}: {exc}")
     contour_polys_rebuilt = 0
     if bool(getattr(cfg, "contour_polyline_rebuild", True)):
-        lines_out, rebuilt_contour_polys = rebuild_contour_polylines_deg2(
-            lines_out, scale_from_pt=scale_from_pt
-        )
-        contour_polys_rebuilt = len(rebuilt_contour_polys)
-        polylines_out.extend(rebuilt_contour_polys)
+        try:
+            lines_out, rebuilt_contour_polys = rebuild_contour_polylines_deg2(
+                lines_out, scale_from_pt=scale_from_pt
+            )
+            contour_polys_rebuilt = len(rebuilt_contour_polys)
+            polylines_out.extend(rebuilt_contour_polys)
+        except Exception as exc:  # noqa: BLE001
+            page_warnings.append(f"轮廓重建阶段失败，已跳过：{type(exc).__name__}: {exc}")
 
     hatches_out = [
         {
@@ -1011,6 +1046,14 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
         "absorbed": len(used_stroke_indices) + len(used_solid_indices),
         "contour_polylines_rebuilt": contour_polys_rebuilt,
         "overkill_stats": overkill_stats,
+        "warnings": page_warnings,
+        "scale_info": scale_info,
+        "dropped": {
+            "absorbed_strokes_solids": len(used_stroke_indices) + len(used_solid_indices),
+            "cid_groups_skipped": corrupted_cid_groups_skipped,
+            "cid_outliers_removed": cid_outlier_stats["outliers_removed"],
+            "overkill_removed": overkill_stats["removed_lines"] + overkill_stats["removed_polylines"] + overkill_stats["removed_solids"],
+        },
     }
 
 
@@ -1020,6 +1063,10 @@ def convert_vector_pdf_to_dxf(pdf_path, out_dxf_path, config: EngineConfig = Non
     reader = PdfReader(pdf_path)
     num_pages = len(reader.pages)
     selected_pages = parse_page_selection(getattr(cfg, "pages", None), num_pages)
+    preflight = preflight_pdf(pdf_path, pages=selected_pages)
+    all_warnings = [w for pf in preflight for w in pf.get("warnings", [])]
+    last_scale_info = {}
+    total_dropped = {}
 
     all_oc_layers = []
     lines_out, circles_out, arcs_out, polylines_out = [], [], [], []
@@ -1059,6 +1106,10 @@ def convert_vector_pdf_to_dxf(pdf_path, out_dxf_path, config: EngineConfig = Non
             global_dimlfac = page_res.get("dimlfac", global_dimlfac)
             if page_res.get("arch_plot_scale_n") is not None:
                 arch_plot_scale_n = page_res.get("arch_plot_scale_n")
+            all_warnings.extend(page_res.get("warnings", []))
+            last_scale_info = page_res.get("scale_info") or last_scale_info
+            for _k, _v in (page_res.get("dropped") or {}).items():
+                total_dropped[_k] = total_dropped.get(_k, 0) + int(_v)
             total_corrupted_cid_fallback += int(page_res.get("corrupted_cid_groups_fallback", 0))
             total_corrupted_cid_skipped += int(page_res.get("corrupted_cid_groups_skipped", 0))
             total_cid_outliers_removed += int(page_res.get("cid_outliers_removed", 0))
@@ -1164,6 +1215,10 @@ def convert_vector_pdf_to_dxf(pdf_path, out_dxf_path, config: EngineConfig = Non
         corrupted_cid_groups_skipped=total_corrupted_cid_skipped,
         cid_outliers_removed=total_cid_outliers_removed,
         cid_clusters_split=total_cid_clusters_split,
+        preflight=preflight,
+        warnings=all_warnings,
+        scale_info=last_scale_info,
+        dropped=total_dropped,
     )
 
 
@@ -1184,6 +1239,10 @@ def _finalize_and_write_dxf(
     corrupted_cid_groups_skipped=0,
     cid_outliers_removed=0,
     cid_clusters_split=0,
+    preflight=None,
+    warnings=None,
+    scale_info=None,
+    dropped=None,
 ):
     if not lines_out and not exact_shx_lines_out and not circles_out and not polylines_out and not exact_shx_polylines_out and not texts_out and not hatches_out and not sym_blocks_out:
         raise ValueError(
@@ -1346,6 +1405,24 @@ def _finalize_and_write_dxf(
         ),
         "standalone_editable_texts": len(texts_out),
         "total_scattered_entities_absorbed": total_absorbed,
+        "preflight": preflight or [],
+        "warnings": warnings or [],
+        "quality": {
+            "entities_total": (
+                len(lines_out) + len(circles_out) + len(arcs_out) + len(polylines_out)
+                + len(texts_out) + len(dimensions_out) + len(sym_blocks_out)
+                + len(solids_out) + len(hatches_out)
+            ),
+            "dimensions": len(dimensions_out),
+            "texts": len(texts_out),
+            "scale_mm_per_pt": round(scale_from_pt, 4),
+            "scale_source": (scale_info or {}).get("scale_source"),
+            "scale_confidence": (scale_info or {}).get("scale_confidence"),
+            "scale_label_applied": (scale_info or {}).get("scale_label_applied"),
+            "scale_ratio_samples": (scale_info or {}).get("scale_ratio_samples"),
+            "dropped": dropped or {},
+            "warnings_count": len(warnings or []),
+        },
     }
 
 

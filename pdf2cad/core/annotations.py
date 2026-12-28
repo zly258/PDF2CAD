@@ -18,6 +18,7 @@ import re
 import numpy as np
 
 from .config import resolve_shx_fidelity
+from .preflight import detect_metric_scale_labels
 from .encoding import (
     classify_standard_layer,
     is_annotation_layer,
@@ -1251,6 +1252,32 @@ def assemble_all_annotations(
                     if angle_ok and ((along <= 0.75 * dist_pt + alen * 6.0 and perp <= alen * 2.8) or near_extra):
                         matched_pdf_texts.append((t_idx, pt_item))
 
+        _spatial_fallback = False
+        if not matched_pdf_texts:
+            # 空间位置优先的回退匹配：内容流顺序（stream_pos）会因笔画拆分/出图软件
+            # 差异而漂移（实测尺寸文字比箭头早 9-24 个位置，超出 <=6 窗口导致
+            # DIMENSION 大面积丢失）。回退时以空间邻近为主、stream 距离为辅，
+            # 仅接受可解析数值的尺寸文字，避免把说明文字误配为尺寸。
+            _cands = []
+            for t_idx, pt_item in enumerate(pdf_texts_pt):
+                if t_idx in used_pdf_text_indices:
+                    continue
+                if parse_dimension_numeric_value(pt_item['text']) is None:
+                    continue
+                if abs(pt_item['angle'] - text_angle) > 15.0 and dist_pt > alen * 3.5:
+                    continue
+                tcx, tcy = pt_item['cx'], pt_item['cy']
+                along = abs((tcx - mx) * ux + (tcy - my) * uy)
+                perp = abs((tcx - mx) * nx + (tcy - my) * ny)
+                if along <= 0.75 * dist_pt + alen * 6.0 and perp <= alen * 1.8:
+                    d_stream = stream_dist_to_range(pt_item['stream_pos'], stream_start, stream_end)
+                    if d_stream <= 30:
+                        _cands.append((perp / max(alen, 1e-6) + d_stream * 0.01, t_idx, pt_item))
+            if _cands:
+                _cands.sort(key=lambda x: x[0])
+                matched_pdf_texts = [(_cands[0][1], _cands[0][2])]
+                _spatial_fallback = True
+
         txt = ""
         text_bbox = (mx - alen, my + 0.2 * alen, mx + alen, my + 1.2 * alen)
         extra_block_texts = []
@@ -1456,6 +1483,7 @@ def assemble_all_annotations(
             'arrow_len_pt': alen,
             'is_arch_tick': is_tick_pair,
             'dimstyle': 'ARCH_TICK' if is_tick_pair else 'STANDARD',
+            'spatial_fallback': _spatial_fallback,
         })
 
     # B. 组装所有 2-Arrow 角度尺寸标注
@@ -1531,12 +1559,66 @@ def assemble_all_annotations(
         arch_plot_n = est_plot_n
     else:
         arch_plot_n = None
+    # 公制比例标注识别（1:144 / 2:1 等）：标注反推未得到真实比例时，
+    # 采用图面标注的公制比例还原真实尺寸。英制比例不处理。
+    # 守卫：仅当当前仍为纸面比例、标注票数占优（单一标注或 >=2 倍于次选）时应用，
+    # 多视口多比例并存时不应用并在质量报告中警告。
+    paper_scale = 25.4 / 72.0
+    scale_labels = detect_metric_scale_labels(pdf_texts_pt)
+    scale_label_applied = None
+    scale_source = "dimension_ratios" if abs(auto_scale - paper_scale) > 1e-4 else "paper"
+    if arch_plot_n is not None:
+        scale_source = "arch_plot_scale_vote"
+    if (
+        arch_true_enabled
+        and abs(auto_scale - paper_scale) <= 1e-4
+        and scale_labels
+    ):
+        top = scale_labels[0]
+        second_count = scale_labels[1]["count"] if len(scale_labels) > 1 else 0
+        if top["count"] >= 2 * max(second_count, 1) or (top["count"] == 1 and second_count == 0):
+            factor = float(top["factor"])
+            if 0.05 <= factor <= 1000 and abs(factor - 1.0) > 1e-6:
+                auto_scale = paper_scale * factor
+                scale_label_applied = top["label"]
+                scale_source = "metric_scale_label"
+                if factor > 1 and float(factor).is_integer():
+                    arch_plot_n = int(factor)
+    # 比例置信度：标注样本数与内点一致性 / 标注来源
+    valid_ratios = [float(r) for r in (scale_ratios or ()) if r and math.isfinite(r) and r > 1e-4]
+    if scale_source in ("metric_scale_label", "arch_plot_scale_vote"):
+        scale_confidence = "medium"
+    elif scale_source == "dimension_ratios" and len(valid_ratios) >= 3:
+        scale_confidence = "high"
+    elif dim_scale is not None:
+        scale_confidence = "medium"
+    else:
+        scale_confidence = "low"
     if isinstance(scale_info_out, dict):
         scale_info_out["auto_scale"] = auto_scale
         scale_info_out["dim_scale"] = dim_scale if dim_scale is not None else (est_true_scale if est_plot_n is not None else None)
         scale_info_out["arch_plot_scale_n"] = arch_plot_n
         scale_info_out["arch_plot_scale_n_est"] = est_plot_n
+        scale_info_out["scale_labels"] = scale_labels
+        scale_info_out["scale_label_applied"] = scale_label_applied
+        scale_info_out["scale_source"] = scale_source
+        scale_info_out["scale_confidence"] = scale_confidence
+        scale_info_out["scale_ratio_samples"] = len(valid_ratios)
     check_scale = auto_scale if arch_plot_n is not None else (dim_scale if dim_scale is not None else auto_scale)
+
+    # 比例一致性过滤：尺寸文字数值与箭头距离的比值应与整页比例一致，
+    # 偏离中位数 >40% 的多为误配对（文字配错箭头），剔除并保留其文字为独立 TEXT
+    if len(scale_ratios) >= 5:
+        _med_ratio = float(np.median([r for r in scale_ratios if r and math.isfinite(r)]))
+        _kept = []
+        for d in assembled_dims_pt:
+            _v = parse_dimension_numeric_value(d.get('text') or '')
+            if d.get('spatial_fallback') and _v is not None and d.get('dist_pt', 0) > 1e-2:
+                _r = _v / d['dist_pt']
+                if abs(_r - _med_ratio) / _med_ratio > 0.40:
+                    continue
+            _kept.append(d)
+        assembled_dims_pt = _kept
 
     native_dimensions = []
     for d in assembled_dims_pt:

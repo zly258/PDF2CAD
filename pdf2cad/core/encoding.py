@@ -456,6 +456,8 @@ def _ensure_gb2312_symbol_chars(s):
     out_chars = []
     for ch in s:
         code = ord(ch)
+        if code == 0xFFFD:
+            continue
         if 32 <= code <= 126:
             out_chars.append(ch)
         elif code > 127:
@@ -505,6 +507,10 @@ def sanitize_block_name(name, allow_anonymous=False):
 @lru_cache(maxsize=2048)
 def _format_cad_text_cached(raw_str: str) -> str:
     s = auto_fix_pdf_mojibake(raw_str)
+    # U+FFFD（ToUnicode 缺失/损坏的替代符）无字形信息：直接剔除，
+    # 避免写成 \U+FFFD 在 CAD 中显示为 �� 乱码（如「��顶格栅」）
+    if "\ufffd" in s:
+        s = s.replace("\ufffd", "")
     # 剥离单行 TEXT 中非法的回车/换行符，防止破坏 DXF 组码行对结构
     s = s.replace("\r\n", " ").replace("\r", " ").replace("\n", " ")
     # 仅对真正的多字符重影串（如“制制图图”或长英文重影“DDAATTEE”）去重，

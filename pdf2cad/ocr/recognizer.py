@@ -216,24 +216,20 @@ class UniversalTextRecognizer:
             ax1 = np.asarray(seg_x1, dtype=np.float32)
             ay1 = np.asarray(seg_y1, dtype=np.float32)
             steps_arr = np.maximum(np.abs(ax1 - ax0), np.abs(ay1 - ay0))
-            max_steps = int(np.ceil(float(np.max(steps_arr)))) if steps_arr.size else 1
-            max_steps = max(1, min(max_steps, 4096))
 
-            # 对较短/中等线段按统一网格一次性矢量化采样，避免 Python 逐像素循环
-            xs_all = []
-            ys_all = []
-            for i in range(ax0.size):
-                n_st = max(1, int(math.ceil(float(steps_arr[i]))))
-                if n_st == 1:
-                    xs_all.append(np.array([int(round(float(ax0[i]))), int(round(float(ax1[i])))], dtype=np.int32))
-                    ys_all.append(np.array([int(round(float(ay0[i]))), int(round(float(ay1[i])))], dtype=np.int32))
-                else:
-                    t = np.linspace(0.0, 1.0, n_st + 1, dtype=np.float32)
-                    xs_all.append(np.rint(ax0[i] + (ax1[i] - ax0[i]) * t).astype(np.int32))
-                    ys_all.append(np.rint(ay0[i] + (ay1[i] - ay0[i]) * t).astype(np.int32))
-
-            px = np.concatenate(xs_all)
-            py = np.concatenate(ys_all)
+            # 全向量化采样（与逐线段 linspace 采样点一致，浮点舍入偶差 1px）：每段点数
+            # counts=max(2, ceil(steps)+1)，用 repeat+arange 构造全局 t。
+            # 高笔画页 render 是 OCR 前处理大头（profile 约 1.3s/87 簇）。
+            counts = np.maximum(2, np.ceil(steps_arr).astype(np.int64) + 1)
+            total = int(counts.sum())
+            seg_idx = np.repeat(np.arange(ax0.size), counts)
+            starts = np.zeros(ax0.size, dtype=np.int64)
+            if ax0.size > 1:
+                starts[1:] = np.cumsum(counts)[:-1]
+            local = np.arange(total, dtype=np.float32) - np.repeat(starts, counts)
+            t = local / np.repeat((counts - 1).astype(np.float32), counts)
+            px = np.rint(ax0[seg_idx] + (ax1[seg_idx] - ax0[seg_idx]) * t).astype(np.int32)
+            py = np.rint(ay0[seg_idx] + (ay1[seg_idx] - ay0[seg_idx]) * t).astype(np.int32)
             for oy in range(-half, half + 1):
                 py_o = py + oy
                 valid_y = (py_o >= 0) & (py_o < img_h)
@@ -474,13 +470,127 @@ class UniversalTextRecognizer:
         except Exception:
             return None
 
-    def run_rapid_on_image_detailed(self, arr_rgb):
+    @classmethod
+    def _parse_rapid_entries(cls, res):
+        """把 RapidOCR 各种返回形态统一为 [(box_bounds_or_None, txt, conf)]。
+
+        兼容 det+rec 的 [box, txt, conf] 与 rec-only 的 [txt, conf] 两种形态；
+        txt 中的 U+FFFD 替代符直接剔除。
+        """
+        entries = []
+        if not res:
+            return entries
+        if hasattr(res, "txts") and res.txts:
+            txts = list(res.txts)
+            scores = list(getattr(res, "scores", None) or [])
+            boxes = list(getattr(res, "boxes", None) or [])
+            for idx_t, t in enumerate(txts):
+                if not t:
+                    continue
+                sc = float(scores[idx_t]) if idx_t < len(scores) and scores[idx_t] is not None else None
+                bx = cls._parse_box_bounds(boxes[idx_t]) if idx_t < len(boxes) else None
+                entries.append((bx, str(t).replace("\ufffd", ""), sc))
+            return entries
+        for item in res:
+            if isinstance(item, (list, tuple)) and len(item) >= 2:
+                if isinstance(item[0], str):
+                    # rec-only: [txt, conf]
+                    sc = None
+                    try:
+                        sc = float(item[1]) if item[1] is not None else None
+                    except Exception:
+                        sc = None
+                    entries.append((None, item[0].replace("\ufffd", ""), sc))
+                    continue
+                bx = cls._parse_box_bounds(item[0])
+                t = str(item[1]).replace("\ufffd", "")
+                sc = None
+                if len(item) >= 3 and item[2] is not None:
+                    try:
+                        sc = float(item[2])
+                    except Exception:
+                        sc = None
+                entries.append((bx, t, sc))
+            elif isinstance(item, dict) and "txt" in item:
+                bx = cls._parse_box_bounds(item.get("box"))
+                sc = item.get("score")
+                try:
+                    sc = float(sc) if sc is not None else None
+                except Exception:
+                    sc = None
+                entries.append((bx, str(item["txt"]).replace("\ufffd", ""), sc))
+        return [e for e in entries if e[1].strip()]
+
+    @staticmethod
+    def _dedupe_overlapping_entries(entries):
+        """剔除检测框大面积重叠的重复读数（同一字形被读两次）。
+
+        典型故障：DBNet 把「期」拆框，得到重叠的「日其」+「期」拼接成
+        「日其期」。同行正常分箱框互不重叠；x 重叠 >45% 窄框宽且 y 重叠
+        >50% 时保留置信度高者（并列保留文本长者）。
+        """
+        if len(entries) < 2 or not all(e[0] is not None for e in entries):
+            return entries
+        kept = []
+        for e in sorted(entries, key=lambda v: v[0][0]):
+            bx = e[0]
+            dup_idx = None
+            for i, k in enumerate(kept):
+                kb = k[0]
+                ox = min(bx[1], kb[1]) - max(bx[0], kb[0])
+                oy = min(bx[3], kb[3]) - max(bx[2], kb[2])
+                min_w = max(min(bx[1] - bx[0], kb[1] - kb[0]), 1e-6)
+                min_h = max(min(bx[3] - bx[2], kb[3] - kb[2]), 1e-6)
+                if ox > 0.45 * min_w and oy > 0.50 * min_h:
+                    dup_idx = i
+                    break
+            if dup_idx is None:
+                kept.append(e)
+            else:
+                k = kept[dup_idx]
+                e_key = (e[2] if e[2] is not None else -1.0, len(e[1].strip()))
+                k_key = (k[2] if k[2] is not None else -1.0, len(k[1].strip()))
+                if e_key > k_key:
+                    kept[dup_idx] = e
+        return kept
+
+    @staticmethod
+    def _rec_only_plausible(txt, conf, cluster_aspect):
+        """整簇 rec-only 结果门禁：置信度 + 字宽/簇宽高比一致性。
+
+        簇已是单行裁剪图，rec 模型无需 det 分箱；但 rec 对噪声几何也总会
+        输出文字，故要求 conf>=0.88 且估算字宽单位与簇宽高比相符
+        （CJK=1 单位、ASCII=0.55、空格=0.3，比值应在 0.45~1.35）。
+        """
+        if not txt or conf is None or conf < 0.88:
+            return False
+        if cluster_aspect is None or cluster_aspect <= 0 or cluster_aspect > 14.0:
+            return False
+        units = 0.0
+        for ch in txt.strip():
+            if ch == " ":
+                units += 0.3
+            elif ord(ch) >= 0x2E80:
+                units += 1.0
+            else:
+                units += 0.55
+        if units <= 0:
+            return False
+        ratio = cluster_aspect / units
+        return 0.45 <= ratio <= 1.35
+
+    def run_rapid_on_image_detailed(self, arr_rgb, cluster_aspect=None):
         """调用 RapidOCR 并保留置信度与分箱像素坐标。
 
         返回 (full_txt, min_conf, segments)：
         - full_txt: 拼接后的整行文本
         - min_conf: 最小置信度（无分数时为 None）
         - segments: [(x_min_px, x_max_px, y_min_px, y_max_px, txt, conf), ...]（按 x_min_px 排序）
+
+        cluster_aspect（簇宽/高）给定时先走整簇 rec-only（跳过 DBNet 检测
+        与方向分类）：簇本身已是单行裁剪，det 分箱反而会把复合字拆框
+        重叠读数（如「日期」->「日其」+「期」），且 det+cls 是高笔画页
+        OCR 耗时大头。rec-only 未过门禁时回退完整 det+cls+rec 管线。
         """
         rapid_inst = self.get_rapid_ocr()
         if rapid_inst is None:
@@ -490,6 +600,21 @@ class UniversalTextRecognizer:
         try:
             if arr_rgb.ndim == 2:
                 arr_rgb = np.stack([arr_rgb] * 3, axis=-1)
+            if cluster_aspect is not None and cluster_aspect >= 1.4:
+                try:
+                    out = rapid_inst(arr_rgb, use_det=False, use_cls=False)
+                except TypeError:
+                    out = None  # 旧版/ mock 不支持 kwargs：走完整管线
+                if out is not None:
+                    res = out[0] if isinstance(out, tuple) else out
+                    entries = self._parse_rapid_entries(res)
+                    if len(entries) == 1:
+                        txt = entries[0][1].strip()
+                        conf = entries[0][2]
+                        if self.is_plausible_ocr_text(txt) and self._rec_only_plausible(
+                            txt, conf, cluster_aspect
+                        ):
+                            return txt, conf, []
             # 对超宽长句（如 25~40 字整行说明，宽 > 640px）临时按比例放宽 DBNet limit_side_len，
             # 避免 320px 上限将行高压扁至 <15px 导致漏检；短簇仍保持 320px 极速路径
             if det is not None and hasattr(det, "limit_side_len") and getattr(det, "limit_type", None) == "max":
@@ -502,42 +627,7 @@ class UniversalTextRecognizer:
                         det.limit_side_len = needed
             out = rapid_inst(arr_rgb)
             res = out[0] if isinstance(out, tuple) else out
-            if not res:
-                return "", None, []
-
-            raw_entries = []
-            if hasattr(res, "txts") and res.txts:
-                txts = list(res.txts)
-                scores = list(getattr(res, "scores", None) or [])
-                boxes = list(getattr(res, "boxes", None) or [])
-                for idx_t, t in enumerate(txts):
-                    if not t:
-                        continue
-                    sc = float(scores[idx_t]) if idx_t < len(scores) and scores[idx_t] is not None else None
-                    bx = self._parse_box_bounds(boxes[idx_t]) if idx_t < len(boxes) else None
-                    raw_entries.append((bx, str(t), sc))
-            else:
-                for item in res:
-                    if isinstance(item, (list, tuple)) and len(item) >= 2:
-                        bx = self._parse_box_bounds(item[0])
-                        t = str(item[1])
-                        sc = None
-                        if len(item) >= 3 and item[2] is not None:
-                            try:
-                                sc = float(item[2])
-                            except Exception:
-                                sc = None
-                        raw_entries.append((bx, t, sc))
-                    elif isinstance(item, dict) and "txt" in item:
-                        bx = self._parse_box_bounds(item.get("box"))
-                        t = str(item["txt"])
-                        sc = item.get("score")
-                        try:
-                            sc = float(sc) if sc is not None else None
-                        except Exception:
-                            sc = None
-                        raw_entries.append((bx, t, sc))
-
+            raw_entries = self._dedupe_overlapping_entries(self._parse_rapid_entries(res))
             if not raw_entries:
                 return "", None, []
 
@@ -622,7 +712,19 @@ class UniversalTextRecognizer:
             img, _ = self.render_strokes_to_pil(
                 strokes_pt, angle_deg=angle_deg, target_height=target_height, rot_strokes=rot_strokes
             )
-            txt, min_conf, segs_px = self.run_rapid_on_image_detailed(img)
+            _r_pts = [p for s in rot_strokes for p in s]
+            _aspect = None
+            # 仅纯未知多字形簇（拓扑全 ?，典型 CJK）走整簇 rec-only：
+            # 含 ASCII 已解码/单字形/噪声几何簇 rec 置信度普遍低或易误报
+            # （如方形符号读成「口」），直接走 det 管线更准且不浪费一次 rec。
+            if _r_pts and unk_ascii >= 2 and unk_ascii == len(char_boxes):
+                _rw = max(p[0] for p in _r_pts) - min(p[0] for p in _r_pts)
+                _rh = max(p[1] for p in _r_pts) - min(p[1] for p in _r_pts)
+                if _rh > 1e-3:
+                    _aspect = _rw / _rh
+            txt, min_conf, segs_px = self.run_rapid_on_image_detailed(
+                img, cluster_aspect=_aspect
+            )
             if txt and self.is_plausible_ocr_text(txt):
                 segments_pt = []
                 r_pts = [p for s in rot_strokes for p in s]

@@ -740,6 +740,14 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
         auto_scale,
     ) = _safe_assemble_annotations()
     page_warnings.extend(scale_info.get('scale_warnings') or [])
+    _fffd_cnt = sum(
+        str(t.get('text', '')).count('\ufffd') for t in pdf_texts_pt
+    ) + sum(str(t[2]).count('\ufffd') for t in standalone_shx_texts)
+    if _fffd_cnt:
+        page_warnings.append(
+            f"{_fffd_cnt} 个 U+FFFD 替代符（ToUnicode 缺失/损坏）已从输出文字中剔除，"
+            "对应字形信息不可恢复，请核对原图。"
+        )
     if cid_consumed_stroke_indices:
         used_stroke_indices.update(cid_consumed_stroke_indices)
     if cid_fallback_clusters_pt:
@@ -1478,6 +1486,8 @@ def _finalize_and_write_dxf(
             "scale_source": (scale_info or {}).get("scale_source"),
             "scale_confidence": (scale_info or {}).get("scale_confidence"),
             "scale_label_applied": (scale_info or {}).get("scale_label_applied"),
+            "scale_labels": (scale_info or {}).get("scale_labels") or [],
+            "scale_multi": bool((scale_info or {}).get("scale_multi")),
             "scale_ratio_samples": (scale_info or {}).get("scale_ratio_samples"),
             "image_coverage": max([pf.get("image_coverage", 0) for pf in (preflight or [])] or [0]),
             "dropped": dropped or {},
@@ -1549,6 +1559,9 @@ def convert_vector_pdf_pages_to_dxfs(pdf_path, page_output_pairs, config: Engine
             cid_ocr_conf_min=page_res.get("cid_ocr_conf_min"),
         cid_outliers_removed=int(page_res.get("cid_outliers_removed", 0)),
         cid_clusters_split=int(page_res.get("cid_clusters_split", 0)),
+            warnings=page_res.get("warnings") or [],
+            scale_info=page_res.get("scale_info") or {},
+            dropped=page_res.get("dropped") or {},
         )
         results.append({"input": pdf_path, "output": out_dxf_path, "stats": stats})
     return results

@@ -17,9 +17,13 @@ _RE_IMPERIAL_SCALE = re.compile(r"\d+\s*/\s*\d+\s*\"\s*=\s*\d+\s*'")
 
 
 def detect_metric_scale_labels(texts):
-    """从文本组列表中检测公制比例标注，返回 [(factor, label, count)] 按票数降序。
+    """从文本组列表中检测公制比例标注，按主导程度降序返回。
 
-    factor = b/a（图纸 a:b，真实尺寸 = 纸面尺寸 × factor）。
+    每项 {factor, label, count, font_area, max_font_h}：
+    factor = b/a（图纸 a:b，真实尺寸 = 纸面尺寸 × factor）；
+    font_area = Σ font_h²（文本组带 font_h 时），是视口重要性的代理——
+    主视图图名下的比例标注字高通常远大于局部详图（如主图 1:65 字高
+    17.5pt、详图 1:20 字高 6.9pt），多比例页据此选主导比例。
     仅接受独立成段或带比例关键词的标注，避免把时间/坐标误判为比例：
     - 文本整体即 "1:144" / "2:1" 形式；
     - 或含 比例/SCALE/ESCALA 关键词且含 a:b。
@@ -54,11 +58,90 @@ def detect_metric_scale_labels(texts):
             continue
         key = round(factor, 4)
         label = f"{m.group(1)}:{m.group(2)}"
+        font_h = 0.0
+        if isinstance(t, dict):
+            try:
+                font_h = max(float(t.get("font_h") or 0.0), 0.0)
+            except (TypeError, ValueError):
+                font_h = 0.0
         if key in votes:
             votes[key]["count"] += 1
+            votes[key]["font_area"] += font_h * font_h
+            votes[key]["max_font_h"] = max(votes[key]["max_font_h"], font_h)
         else:
-            votes[key] = {"factor": factor, "label": label, "count": 1}
-    return sorted(votes.values(), key=lambda v: -v["count"])
+            votes[key] = {
+                "factor": factor, "label": label, "count": 1,
+                "font_area": font_h * font_h, "max_font_h": font_h,
+            }
+    return sorted(
+        votes.values(),
+        key=lambda v: (-v["count"], -v["font_area"], -v["factor"]),
+    )
+
+
+def select_dominant_scale_label(scale_labels):
+    """多比例页选主导比例，返回 (chosen_or_None, reason)。
+
+    评分：有字高信息时以 font_area（Σ字高²，视口面积/重要性代理）为主、
+    出现次数为辅——主视图比例标注字高通常数倍于详图，单靠次数会与
+    详图并列（如 1:65×2 大字 vs 1:20×2 小字）；无字高信息时按次数，
+    并列时取 factor 大者（主视图比例通常小于局部详图，如 1:65 vs 1:20）。
+    """
+    labels = [v for v in (scale_labels or ()) if v and float(v.get("factor") or 0) > 0]
+    if not labels:
+        return None, ""
+    if len(labels) == 1:
+        return labels[0], "单一比例标注"
+    has_font = any(float(v.get("font_area") or 0.0) > 0 for v in labels)
+    if has_font:
+        chosen = max(
+            labels,
+            key=lambda v: (float(v.get("font_area") or 0.0), int(v.get("count") or 0),
+                           float(v.get("factor") or 0.0)),
+        )
+        reason = (
+            f"标注字高面积占优（{chosen['label']}×{chosen['count']}，"
+            f"最大字高 {float(chosen.get('max_font_h') or 0.0):.1f}pt）"
+        )
+    else:
+        chosen = max(
+            labels,
+            key=lambda v: (int(v.get("count") or 0), float(v.get("factor") or 0.0)),
+        )
+        reason = f"出现次数占优（{chosen['label']}×{chosen['count']}）"
+    return chosen, reason
+
+
+def _scale_labels_via_text_groups(pdf_path, page_index):
+    """用与转换阶段相同的文本组提取口径检测比例标注（CID 十六进制串文字）。
+
+    轻量预检只扫内容流字面串，AutoCAD SimSun/SimHei CID 文字是
+    <XXXX> 十六进制串、扫不到（如施工图 1:70 预检为空而转换可识别）。
+    仅在字面串扫描为空时回退到此路径，失败返回 []（预检不阻断转换）。
+    """
+    try:
+        from .text_extract import extract_sorted_pdf_texts
+
+        groups = extract_sorted_pdf_texts(pdf_path, [], page_index=page_index)
+        return detect_metric_scale_labels(groups)
+    except Exception:
+        return []
+
+
+def _scale_label_warning(scale_labels):
+    """比例标注预检提示：单比例简述，多比例显著提示主导比例与详图风险。"""
+    if not scale_labels:
+        return None
+    if len(scale_labels) == 1:
+        top = scale_labels[0]
+        return f"检测到公制比例标注 {top['label']}（{top['count']} 处）。"
+    chosen, reason = select_dominant_scale_label(scale_labels)
+    labels_txt = "、".join(f"{v['label']}×{v['count']}" for v in scale_labels[:4])
+    return (
+        f"⚠ 多比例页：检测到多个公制比例标注（{labels_txt}），疑似多视口多比例；"
+        f"转换将按主导比例 {chosen['label']}（{reason}）整页输出，"
+        "其余局部详图区域尺寸将偏离其标注比例，请逐视口复核。"
+    )
 
 
 def _font_kind(fontname):
@@ -116,6 +199,9 @@ def preflight_page(pdf_path, page_index=0, plumber_page=None):
         scale_labels = detect_metric_scale_labels(
             [{"text": s} for s in re.split(r"\s+", text_sample) if s.strip()]
         )
+        if not scale_labels and chars:
+            # extract_text 分词可能把比例粘连在图名后；与转换口径统一回退文本组检测
+            scale_labels = _scale_labels_via_text_groups(pdf_path, page_index)
         imperial = bool(_RE_IMPERIAL_SCALE.search(text_sample))
 
         warnings = []
@@ -150,9 +236,9 @@ def preflight_page(pdf_path, page_index=0, plumber_page=None):
             warnings.append("检测到 CID 字体：若 ToUnicode 损坏将走字形回退，文字可能不可编辑。")
         if imperial:
             warnings.append("检测到英制比例标注：本程序不处理英制比例/尺寸，比例将按纸面或公制标注处理。")
-        if scale_labels:
-            top = scale_labels[0]
-            warnings.append(f"检测到公制比例标注 {top['label']}（{top['count']} 处）。")
+        _sw = _scale_label_warning(scale_labels)
+        if _sw:
+            warnings.append(_sw)
 
         return {
             "page": page_index + 1,
@@ -252,6 +338,10 @@ def _lightweight_preflight_page(pdf_path, page_index):
             else:
                 merged[k] = dict(v)
         scale_labels = sorted(merged.values(), key=lambda v: -v["count"])
+        if not scale_labels and n_chars_est > 0:
+            # CID 文字（AutoCAD SimSun/SimHei）是十六进制串、字面串扫描必漏；
+            # 回退到与转换相同的文本组提取口径（实测施工图页约 +0.4~1.1s）
+            scale_labels = _scale_labels_via_text_groups(pdf_path, page_index)
         font_kinds = {}
         for fn in fonts:
             k = _font_kind(fn)
@@ -277,9 +367,9 @@ def _lightweight_preflight_page(pdf_path, page_index):
             if classification == "vector":
                 classification = "mixed"
                 expectation = "混合图：矢量部分正常转换，位图部分（图片/渲染/扫描背景）不会转换。"
-        if scale_labels:
-            top = scale_labels[0]
-            warnings.append(f"检测到公制比例标注 {top['label']}（{top['count']} 处）。")
+        _sw = _scale_label_warning(scale_labels)
+        if _sw:
+            warnings.append(_sw)
         return {
             "page": page_index + 1,
             "classification": classification,
@@ -342,6 +432,11 @@ def format_quality_report(stats):
             f"字符 {pf['chars']}，位图 {pf['images']} 个（覆盖 {pf['image_coverage']:.0%}）"
         )
         lines.append(f"  预期：{pf['expectation']}")
+        if pf.get("scale_labels"):
+            labels_txt = "、".join(
+                f"{v['label']}×{v['count']}" for v in pf["scale_labels"][:4]
+            )
+            lines.append(f"  预检比例标注：{labels_txt}")
     q = stats.get("quality") or {}
     if q:
         lines.append(
@@ -349,6 +444,15 @@ def format_quality_report(stats):
             f"TEXT {q.get('texts')}，比例 {q.get('scale_mm_per_pt')} mm/pt"
             f"（来源 {q.get('scale_source')}，置信度 {q.get('scale_confidence')}）"
         )
+        if q.get("scale_labels") and len(q["scale_labels"]) > 1:
+            labels_txt = "、".join(
+                f"{v['label']}×{v['count']}" for v in q["scale_labels"][:4]
+            )
+            lines.append(
+                f"  ⚠ 多比例页（{labels_txt}）：整页已按主导比例 "
+                f"{q.get('scale_label_applied') or '（尺寸反推）'} 输出，"
+                "局部详图区域尺寸偏离其标注比例，请逐视口复核！"
+            )
         dropped = q.get("dropped") or {}
         if any(dropped.values()):
             lines.append(f"  丢弃/吸收计数：{dropped}")

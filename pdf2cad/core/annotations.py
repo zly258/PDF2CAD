@@ -18,7 +18,7 @@ import re
 import numpy as np
 
 from .config import resolve_shx_fidelity
-from .preflight import detect_metric_scale_labels
+from .preflight import detect_metric_scale_labels, select_dominant_scale_label
 from .encoding import (
     classify_standard_layer,
     is_annotation_layer,
@@ -384,14 +384,61 @@ def _is_non_dimension_prose_text(txt):
     return True
 
 
+def _is_tick_candidate_layer(layer_name):
+    """建筑斜线尺寸候选图层：标注/文字/默认 '0' 层，以及天正等软件把尺寸链放在
+    AXIS/轴线层的情况（易门医院图实测：斜线三角、尺寸线、界线、SHX 数字均在
+    AXIS 层 aci=3/7）。图框/标题层始终排除；剖面/墙体等几何层仍排除防假阳性。"""
+    if is_title_or_frame_layer(layer_name):
+        return False
+    if is_annotation_layer(layer_name):
+        return True
+    lu = str(layer_name).upper()
+    return "AXIS" in lu or "轴线" in lu
+
+
+def _thin_triangle_tick_axis(pts):
+    """闭合细长三角形斜线（建筑尺寸端点短划的线宽轮廓）→ 轴线段 (apex, base_mid)。
+
+    国内建筑图（僧寮/配殿/易门实测）斜线不是 2 点直线，而是 3 点闭合细长
+    等腰三角形：底边约 0.55~1.3pt、腰长 2.0~5.0pt、轴线与水平约 37°。
+    返回 (apex, base_mid, axis_len) 或 None（非细长/轴线近水平或近竖直时）。
+    """
+    if len(pts) != 3:
+        return None
+    ds = [
+        math.hypot(pts[(k + 1) % 3][0] - pts[k][0], pts[(k + 1) % 3][1] - pts[k][1])
+        for k in range(3)
+    ]
+    base = min(ds)
+    side = max(ds)
+    if side < 1.6 or side > 18.0 or base > 0.42 * side:
+        return None
+    bi = ds.index(base)
+    apex = pts[(bi + 2) % 3]
+    b1, b2 = pts[bi], pts[(bi + 1) % 3]
+    base_mid = (0.5 * (b1[0] + b2[0]), 0.5 * (b1[1] + b2[1]))
+    dx, dy = base_mid[0] - apex[0], base_mid[1] - apex[1]
+    axis_len = math.hypot(dx, dy)
+    if axis_len < 1.6 or axis_len > 18.0:
+        return None
+    # 斜线轴线必须明显倾斜（约 17°~73°），排除水平/竖直箭头轮廓与字形三角
+    if abs(dx) < 0.28 * axis_len or abs(dy) < 0.28 * axis_len:
+        return None
+    return apex, base_mid, axis_len
+
+
 def _detect_architectural_tick_pairs(two_pt_lines, used_stroke_indices):
     """识别建筑/给排水工程图常用的 45° 斜线（短划）尺寸端点对，并绑定其连接的尺寸线。
 
     防假阳性约束：
-    1) 仅在标注/文字/默认 '0' 层检测，严格排除几何轮廓/剖面线/中心线/图框/标题栏层；
+    1) 仅在标注/文字/默认 '0'/AXIS 层检测（见 _is_tick_candidate_layer），
+       严格排除几何轮廓/剖面线/中心线/图框/标题栏层；
     2) 两端斜线长度相近（1.6..18pt，差 <= 25%）、同色同层且方向平行（|dot| >= 0.94）；
     3) 斜线与两端中点连线（尺寸线方向）夹角必须在约 30°~60°（|dot| in [0.48, 0.88]）；
-    4) 必须存在至少一条同色、位于标注/默认层、与中点连线共线且覆盖 >= 65% 跨距的连接尺寸线。
+    4) 必须存在至少一条同色、与中点连线共线且覆盖 >= 65% 跨距的连接尺寸线。
+    斜线本体可以是 2 点直线，也可以是闭合细长三角形轮廓（轴线段已由
+    assemble_all_annotations 提取，原始三角轮廓保存在 tick['outline'] 中，
+    写回 DIMENSION 匿名块时以 SOLID 保留原几何）。
     """
     ticks = []
     dim_lines_pool = []
@@ -399,7 +446,7 @@ def _detect_architectural_tick_pairs(two_pt_lines, used_stroke_indices):
         if l_idx in used_stroke_indices:
             continue
         lay = l_info['layer']
-        if is_title_or_frame_layer(lay) or not is_annotation_layer(lay):
+        if not _is_tick_candidate_layer(lay):
             continue
         dx, dy = p1[0] - p0[0], p1[1] - p0[1]
         seg_len = math.hypot(dx, dy)
@@ -418,6 +465,11 @@ def _detect_architectural_tick_pairs(two_pt_lines, used_stroke_indices):
                 'mid': (0.5 * (p0[0] + p1[0]), 0.5 * (p0[1] + p1[1])),
                 'dir': (vx, vy),
                 'len': seg_len,
+                'outline': (
+                    list(l_info['pts'])
+                    if l_info.get('closed') and len(l_info.get('pts') or []) == 3
+                    else None
+                ),
             })
         if seg_len >= 4.0:
             dim_lines_pool.append((l_idx, p0, p1, seg_len, vx, vy, lay, l_info['aci']))
@@ -504,6 +556,41 @@ def _detect_architectural_tick_pairs(two_pt_lines, used_stroke_indices):
     tick_pairs = []
     used_tick_pos = set()
 
+    # 中间斜线抑制：跨段配对的尺寸线上若还有同层同色平行斜线落在两端之间，
+    # 说明这是链式尺寸的多段合并假尺寸，应只配相邻段（总尺寸线与链式线
+    # 错行时中间斜线不在总尺寸线上，不受影响）
+    _tick_mid_grid = SpatialGrid2D(cell_size=40.0)
+    for _ti, _tk in enumerate(ticks):
+        _tick_mid_grid.insert_bbox(
+            _tk['mid'][0] - 1.0, _tk['mid'][1] - 1.0,
+            _tk['mid'][0] + 1.0, _tk['mid'][1] + 1.0, _ti,
+        )
+
+    def _has_intermediate_tick(tk_a, tk_b):
+        ax, ay = tk_a['mid']
+        bx, by = tk_b['mid']
+        span = math.hypot(bx - ax, by - ay)
+        if span < 4.0 * tk_a['len']:
+            return False
+        ux, uy = (bx - ax) / span, (by - ay) / span
+        nx, ny = -uy, ux
+        for ti in _tick_mid_grid.query_bbox(
+            min(ax, bx) - 2.0, min(ay, by) - 2.0,
+            max(ax, bx) + 2.0, max(ay, by) + 2.0,
+        ):
+            tk = ticks[ti]
+            if tk is tk_a or tk is tk_b:
+                continue
+            if tk['layer'] != tk_a['layer'] or tk['aci'] != tk_a['aci']:
+                continue
+            if abs(tk['dir'][0] * tk_a['dir'][0] + tk['dir'][1] * tk_a['dir'][1]) < 0.94:
+                continue
+            proj = (tk['mid'][0] - ax) * ux + (tk['mid'][1] - ay) * uy
+            perp = abs((tk['mid'][0] - ax) * nx + (tk['mid'][1] - ay) * ny)
+            if 0.12 * span <= proj <= 0.88 * span and perp <= 0.6 * tk_a['len']:
+                return True
+        return False
+
     # Pass 1: 流顺序相邻配对（AutoCAD 打印 PDF 同一标注的两端斜线通常紧邻输出）
     n_tk = len(ticks)
     for i in range(n_tk):
@@ -512,6 +599,7 @@ def _detect_architectural_tick_pairs(two_pt_lines, used_stroke_indices):
         tk1 = ticks[i]
         best_j = None
         best_res = None
+        best_span = float('inf')
         for j in range(i + 1, min(n_tk, i + 7)):
             if j in used_tick_pos:
                 continue
@@ -524,11 +612,19 @@ def _detect_architectural_tick_pairs(two_pt_lines, used_stroke_indices):
                 continue
             if abs(tk1['dir'][0] * tk2['dir'][0] + tk1['dir'][1] * tk2['dir'][1]) < 0.94:
                 continue
+            if _has_intermediate_tick(tk1, tk2):
+                continue
             res = _find_connecting_dim_line(tk1, tk2)
             if res is not None:
-                best_j = j
-                best_res = res
-                break
+                # 链式/连续尺寸中同一尺寸线可连接跨多段的斜线对，必须选
+                # 中点距最近者，否则会拼出跨 2~3 段的假尺寸并吞掉中间段
+                span = math.hypot(
+                    tk2['mid'][0] - tk1['mid'][0], tk2['mid'][1] - tk1['mid'][1]
+                )
+                if best_j is None or span < best_span:
+                    best_j = j
+                    best_res = res
+                    best_span = span
         if best_j is not None:
             used_tick_pos.add(i)
             used_tick_pos.add(best_j)
@@ -543,7 +639,7 @@ def _detect_architectural_tick_pairs(two_pt_lines, used_stroke_indices):
                 'aci': tk1['aci'],
                 'tip': tk1['mid'],
                 'base_mid': tk1['mid'],
-                'pts': [tk1['p0'], tk1['p1']],
+                'pts': tk1.get('outline') or [tk1['p0'], tk1['p1']],
                 'dir': (-ux, -uy),
                 'length': tk1['len'],
                 'is_tick': True,
@@ -557,7 +653,7 @@ def _detect_architectural_tick_pairs(two_pt_lines, used_stroke_indices):
                 'aci': tk2['aci'],
                 'tip': tk2['mid'],
                 'base_mid': tk2['mid'],
-                'pts': [tk2['p0'], tk2['p1']],
+                'pts': tk2.get('outline') or [tk2['p0'], tk2['p1']],
                 'dir': (ux, uy),
                 'length': tk2['len'],
                 'is_tick': True,
@@ -615,6 +711,8 @@ def _detect_architectural_tick_pairs(two_pt_lines, used_stroke_indices):
                         continue
                     if abs(tk1['dir'][0] * tk2['dir'][0] + tk1['dir'][1] * tk2['dir'][1]) < 0.94:
                         continue
+                    if _has_intermediate_tick(tk1, tk2):
+                        continue
                     res = _find_connecting_dim_line(tk1, tk2)
                     if res is not None:
                         used_tick_pos.add(i0)
@@ -629,7 +727,7 @@ def _detect_architectural_tick_pairs(two_pt_lines, used_stroke_indices):
                             'aci': tk1['aci'],
                             'tip': tk1['mid'],
                             'base_mid': tk1['mid'],
-                            'pts': [tk1['p0'], tk1['p1']],
+                            'pts': tk1.get('outline') or [tk1['p0'], tk1['p1']],
                             'dir': (-ux, -uy),
                             'length': tk1['len'],
                             'is_tick': True,
@@ -643,7 +741,7 @@ def _detect_architectural_tick_pairs(two_pt_lines, used_stroke_indices):
                             'aci': tk2['aci'],
                             'tip': tk2['mid'],
                             'base_mid': tk2['mid'],
-                            'pts': [tk2['p0'], tk2['p1']],
+                            'pts': tk2.get('outline') or [tk2['p0'], tk2['p1']],
                             'dir': (ux, uy),
                             'length': tk2['len'],
                             'is_tick': True,
@@ -653,6 +751,114 @@ def _detect_architectural_tick_pairs(two_pt_lines, used_stroke_indices):
                         break
                 if found:
                     break
+
+    # Pass 3: 链式尺寸配对（天正/易门实测：一条多点共线尺寸线串联全部轴线，
+    # 相邻两段共享同一条斜线；Pass 1/2 的独占配对会漏掉中间段）。
+    # 以分解后的尺寸线段为单位：段两端各有一条同层同色、平行、与段夹角
+    # 30°~60° 的斜线即成对，斜线可被相邻段复用，按端点坐标去重。
+    def _pair_key(tk_a, tk_b):
+        ka = (round(tk_a['mid'][0], 1), round(tk_a['mid'][1], 1))
+        kb = (round(tk_b['mid'][0], 1), round(tk_b['mid'][1], 1))
+        return (ka, kb) if ka <= kb else (kb, ka)
+
+    seen_pair_keys = {_pair_key(ep_a, ep_b) for ep_a, ep_b in
+                      [({'mid': a['tip']}, {'mid': b['tip']}) for a, b in tick_pairs]}
+    all_tick_grid = SpatialGrid2D(cell_size=25.0)
+    for ti, tk in enumerate(ticks):
+        mx, my = tk['mid']
+        r = max(tk['len'] * 1.8, 6.0)
+        all_tick_grid.insert_bbox(mx - r, my - r, mx + r, my + r, ti)
+
+    for l_idx, p0, p1, seg_len, vx, vy, lay, aci in dim_lines_pool:
+        if seg_len < 6.0:
+            continue
+        # 链式尺寸线段为水平/竖直；斜向段（引线/剖面）不参与
+        if abs(vx) > 0.02 and abs(vy) > 0.02:
+            continue
+        end_cands = []
+        for ep_pt in (p0, p1):
+            cands = []
+            for ti in all_tick_grid.query_bbox(
+                ep_pt[0] - 12.0, ep_pt[1] - 12.0, ep_pt[0] + 12.0, ep_pt[1] + 12.0
+            ):
+                tk = ticks[ti]
+                if tk['s_idx'] == l_idx or tk['aci'] != aci:
+                    continue
+                if tk['layer'] != lay and tk['layer'] != '0' and lay != '0':
+                    continue
+                d_end = math.hypot(tk['mid'][0] - ep_pt[0], tk['mid'][1] - ep_pt[1])
+                if d_end <= 1.7 * tk['len']:
+                    dot_seg = abs(tk['dir'][0] * vx + tk['dir'][1] * vy)
+                    if 0.48 <= dot_seg <= 0.88:
+                        cands.append((d_end, ti))
+            cands.sort()
+            end_cands.append(cands)
+        if not end_cands[0] or not end_cands[1]:
+            continue
+        for _d0, i0 in end_cands[0][:3]:
+            tk1 = ticks[i0]
+            done = False
+            for _d1, i1 in end_cands[1][:3]:
+                if i1 == i0:
+                    continue
+                tk2 = ticks[i1]
+                if tk2['layer'] != tk1['layer'] or tk2['aci'] != tk1['aci']:
+                    continue
+                if abs(tk1['len'] - tk2['len']) > 0.25 * max(tk1['len'], tk2['len']):
+                    continue
+                if abs(tk1['dir'][0] * tk2['dir'][0] + tk1['dir'][1] * tk2['dir'][1]) < 0.94:
+                    continue
+                key = _pair_key(tk1, tk2)
+                if key in seen_pair_keys:
+                    done = True
+                    break
+                # 段长须与斜线中点距基本一致（排除界线段误配：界线远端无斜线
+                # 时已在 end_cands 落选；此处再挡跨段长线）
+                mid_dist = math.hypot(
+                    tk2['mid'][0] - tk1['mid'][0], tk2['mid'][1] - tk1['mid'][1]
+                )
+                if mid_dist < max(1.2 * tk1['len'], 4.0) or abs(mid_dist - seg_len) > 2.2 * tk1['len']:
+                    continue
+                if _has_intermediate_tick(tk1, tk2):
+                    continue
+                seen_pair_keys.add(key)
+                ux, uy = vx, vy
+                if (tk2['mid'][0] - tk1['mid'][0]) * ux + (tk2['mid'][1] - tk1['mid'][1]) * uy < 0:
+                    ux, uy = -ux, -uy
+                dim_layer = lay if lay != '0' else tk1['layer']
+                ep1 = {
+                    'solid_id': -1 - tk1['s_idx'],
+                    'stream_pos': tk1['s_idx'],
+                    'layer': dim_layer,
+                    'tick_layer': tk1['layer'],
+                    'tick_s_idx': tk1['s_idx'],
+                    'aci': tk1['aci'],
+                    'tip': tk1['mid'],
+                    'base_mid': tk1['mid'],
+                    'pts': tk1.get('outline') or [tk1['p0'], tk1['p1']],
+                    'dir': (-ux, -uy),
+                    'length': tk1['len'],
+                    'is_tick': True,
+                }
+                ep2 = {
+                    'solid_id': -1 - tk2['s_idx'],
+                    'stream_pos': tk2['s_idx'],
+                    'layer': dim_layer,
+                    'tick_layer': tk2['layer'],
+                    'tick_s_idx': tk2['s_idx'],
+                    'aci': tk2['aci'],
+                    'tip': tk2['mid'],
+                    'base_mid': tk2['mid'],
+                    'pts': tk2.get('outline') or [tk2['p0'], tk2['p1']],
+                    'dir': (ux, uy),
+                    'length': tk2['len'],
+                    'is_tick': True,
+                }
+                tick_pairs.append((ep1, ep2))
+                done = True
+                break
+            if done:
+                break
 
     return tick_pairs
 
@@ -1038,10 +1244,50 @@ def assemble_all_annotations(
             if len(pts) == 2:
                 two_pt_lines.append((s_idx, pts[0], pts[1], box_size, s_info))
                 two_pt_line_ids.append(s_idx)
-            elif 3 <= len(pts) <= 6 and box_size > typical_arrow_len * 0.8:
-                simp = simplify_collinear_pts(pts, tol=1e-2)
-                if len(simp) == 2:
-                    two_pt_lines.append((s_idx, simp[0], simp[1], box_size, s_info))
+            elif 3 <= len(pts) <= 40:
+                # 建筑尺寸的两种折线形态（国内样本实测）：
+                # 1) U 形 4 点：界线+尺寸线+界线（僧寮/配殿，层 '0'）；
+                # 2) 多点共线链式尺寸线：一条折线串联全部轴线（易门，AXIS 层，
+                #    最多 32 点），相邻段共享斜线。
+                # 两者均为全水平/竖直分段，分解为线段入池后斜线配对与
+                # 尺寸线/界线吸收才能命中；同一 s_idx 的多段吸收时整笔划入
+                # DIMENSION 匿名块，几何不丢失。要求至少一段 >= 8.5pt，
+                # 排除 SHX 字形等小折线被分解污染候选池。
+                seg_entries = []
+                max_seg = 0.0
+                all_axis_aligned = True
+                for k in range(len(pts) - 1):
+                    sdx = pts[k + 1][0] - pts[k][0]
+                    sdy = pts[k + 1][1] - pts[k][1]
+                    seg_len = math.hypot(sdx, sdy)
+                    if seg_len < 0.8:
+                        continue
+                    if abs(sdx) > 0.05 and abs(sdy) > 0.05:
+                        all_axis_aligned = False
+                        break
+                    max_seg = max(max_seg, seg_len)
+                    seg_entries.append((pts[k], pts[k + 1], seg_len))
+                if all_axis_aligned and seg_entries and max_seg >= 8.5:
+                    for sp0, sp1, seg_len in seg_entries:
+                        two_pt_lines.append((s_idx, sp0, sp1, seg_len, s_info))
+                        two_pt_line_ids.append(s_idx)
+                elif len(pts) <= 6 and box_size > typical_arrow_len * 0.8:
+                    simp = simplify_collinear_pts(pts, tol=1e-2)
+                    if len(simp) == 2:
+                        two_pt_lines.append((s_idx, simp[0], simp[1], box_size, s_info))
+                        two_pt_line_ids.append(s_idx)
+        elif len(pts) == 3 and _is_tick_candidate_layer(s_info['layer']):
+            # 建筑斜线端点：闭合细长三角形轮廓 → 轴线段入池（原轮廓由
+            # tick['outline'] 保留，写回匿名块为 SOLID）
+            tick_axis = _thin_triangle_tick_axis(pts)
+            if tick_axis is not None:
+                apex, base_mid, axis_len = tick_axis
+                two_pt_lines.append((s_idx, apex, base_mid, axis_len, s_info))
+                two_pt_line_ids.append(s_idx)
+            elif box_size > typical_arrow_len * 0.35:
+                col_pair = is_degenerate_collinear_loop(pts, tol=max(0.025 * typical_arrow_len, 0.04))
+                if col_pair is not None:
+                    two_pt_lines.append((s_idx, col_pair[0], col_pair[1], box_size, s_info))
                     two_pt_line_ids.append(s_idx)
         elif 3 <= len(pts) <= 6 and box_size > typical_arrow_len * 0.35:
             col_pair = is_degenerate_collinear_loop(pts, tol=max(0.025 * typical_arrow_len, 0.04))
@@ -1115,7 +1361,9 @@ def assemble_all_annotations(
 
         is_tick_pair = bool(a1.get('is_tick') and a2.get('is_tick'))
         tick_s_ids = {a1.get('tick_s_idx'), a2.get('tick_s_idx')} if is_tick_pair else set()
-        line_win = 14 if is_tick_pair else 10
+        # 斜线尺寸放宽流窗口：链式尺寸线整条折线只出现一次，流位置可离
+        # 后续段斜线数十个笔画（易门实测链长 30~60）
+        line_win = 90 if is_tick_pair else 10
 
         dim_line_segs = []
         ext1_candidates = []
@@ -1124,13 +1372,52 @@ def assemble_all_annotations(
         lo_l = bisect_left(two_pt_line_ids, stream_start - line_win)
         hi_l = bisect_right(two_pt_line_ids, stream_end + line_win)
         for l_idx, p0, p1, l_len, l_info in two_pt_lines[lo_l:hi_l]:
-            if l_idx in used_stroke_indices or l_idx in tick_s_ids or l_len < 1e-3:
+            if l_idx in tick_s_ids or l_len < 1e-3:
                 continue
+            if l_idx in used_stroke_indices:
+                # 链式尺寸线是整条多点共线折线、被相邻段共享：首段吸收后
+                # 其余段仍须能引用同一笔画的对应分段，否则整链只剩一段。
+                # 仅放行斜线尺寸引用已吸收的水平/竖直分解分段，几何在各
+                # DIMENSION 匿名块中各保留一份（与原图每段都有尺寸线一致）。
+                if not (
+                    is_tick_pair
+                    and len(l_info.get('pts') or []) >= 3
+                    and (abs(p1[0] - p0[0]) <= 0.05 or abs(p1[1] - p0[1]) <= 0.05)
+                ):
+                    continue
             if l_info['layer'] != a1['layer'] and not (is_tick_pair and l_info['layer'] == '0' and l_info['aci'] == a1['aci']):
                 continue
             d_curr = stream_dist_to_range(l_idx, stream_start, stream_end)
             if d_curr > line_win:
                 continue
+            # 共享分解分段（链式尺寸线/U 形界线）几何精确匹配时豁免流竞争：
+            # 其流位置天然更靠近链首段，按流距离归属会误杀后续段
+            shared_seg = False
+            if is_tick_pair and len(l_info.get('pts') or []) >= 3 and (
+                abs(p1[0] - p0[0]) <= 0.05 or abs(p1[1] - p0[1]) <= 0.05
+            ):
+                _vx, _vy = (p1[0] - p0[0]) / l_len, (p1[1] - p0[1]) / l_len
+                _dot = abs(_vx * ux + _vy * uy)
+                if _dot > 0.99:
+                    _perp = abs((p0[0] - t1[0]) * nx + (p0[1] - t1[1]) * ny)
+                    _pr0 = (p0[0] - t1[0]) * ux + (p0[1] - t1[1]) * uy
+                    _pr1 = (p1[0] - t1[0]) * ux + (p1[1] - t1[1]) * uy
+                    shared_seg = (
+                        _perp <= alen * 0.35
+                        and min(_pr0, _pr1) >= -alen * 1.5
+                        and max(_pr0, _pr1) <= dist_pt + alen * 1.5
+                    )
+                elif _dot < 0.1:
+                    _upos = 0.5 * (
+                        (p0[0] - t1[0]) * ux + (p0[1] - t1[1]) * uy
+                        + (p1[0] - t1[0]) * ux + (p1[1] - t1[1]) * uy
+                    )
+                    _n0 = (p0[0] - t1[0]) * nx + (p0[1] - t1[1]) * ny
+                    _n1 = (p1[0] - t1[0]) * nx + (p1[1] - t1[1]) * ny
+                    shared_seg = (
+                        min(_n0, _n1) - alen * 0.6 <= 0.0 <= max(_n0, _n1) + alen * 0.6
+                        and (abs(_upos) <= alen * 0.45 or abs(_upos - dist_pt) <= alen * 0.45)
+                    )
             l_mid = (0.5 * (p0[0] + p1[0]), 0.5 * (p0[1] + p1[1]))
             d_prev = (
                 stream_dist_to_range(l_idx, prev_s_start, prev_s_end)
@@ -1144,7 +1431,7 @@ def assemble_all_annotations(
                     and is_spatially_near_pair(l_mid, dim_pairs[p_idx + 1], alen * 8.0))
                 else 999999
             )
-            if d_curr > d_prev or d_curr >= d_next:
+            if not shared_seg and (d_curr > d_prev or d_curr >= d_next):
                 continue
 
             vx, vy = (p1[0] - p0[0]) / l_len, (p1[1] - p0[1]) / l_len
@@ -1325,6 +1612,15 @@ def assemble_all_annotations(
             for s_idx, sx0, sy0, sx1, sy1, s_info in short_strokes[lo_s:hi_s]:
                 if s_idx in used_stroke_indices or s_idx in pending_stroke_indices or s_info['layer'] != a1['layer']:
                     continue
+                # 斜线三角（含链式共享/重复绘制的斜线）不是字形，禁止进入
+                # 尺寸文字簇，否则会被识别成 '7'/'L' 并吞掉真实数字
+                if (
+                    is_tick_pair
+                    and s_info.get('closed')
+                    and len(s_info.get('pts') or []) == 3
+                    and _thin_triangle_tick_axis(s_info['pts']) is not None
+                ):
+                    continue
                 d_curr = stream_dist_to_range(s_idx, stream_start, stream_end)
                 if d_curr > 14:
                     continue
@@ -1332,6 +1628,16 @@ def assemble_all_annotations(
                 along = abs((scx - mx) * ux + (scy - my) * uy)
                 perp = abs((scx - mx) * nx + (scy - my) * ny)
                 near_extra = any(math.hypot(scx - ep[0], scy - ep[1]) <= alen * 6.0 for ep in extra_shelf_pts)
+                if is_tick_pair:
+                    # 建筑尺寸数字居中于中点上方/侧方，空间范围收紧；
+                    # 流竞争会误杀尾数字（'3900'→'39'），斜线尺寸不参与
+                    if not (along <= 0.55 * dist_pt + alen * 2.5 and perp <= alen * 3.2):
+                        continue
+                    if len(s_info['pts']) >= 3:
+                        local_multi_pt_strokes.append((s_idx, sx0, sy0, sx1, sy1, s_info))
+                    else:
+                        local_two_pt_strokes.append((s_idx, sx0, sy0, sx1, sy1, s_info))
+                    continue
                 if near_extra or (along <= 0.75 * dist_pt + alen * 9.5 and perp <= alen * 5.0):
                     d_prev = (
                         stream_dist_to_range(s_idx, prev_s_start, prev_s_end)
@@ -1354,9 +1660,19 @@ def assemble_all_annotations(
             cluster = []
             if local_multi_pt_strokes:
                 # 若存在引出横架（如 24XØ30 / 20XØ25 / 150），优先选离标注中点或引出架最近的笔画作为种子并沿同行传递聚合
-                seed = local_multi_pt_strokes[0]
+                if is_tick_pair:
+                    # 建筑尺寸数字居中于尺寸线中点附近；流顺序首笔画常是
+                    # 相邻段数字/符号，种子取离中点最近者
+                    seed = min(
+                        local_multi_pt_strokes,
+                        key=lambda c: math.hypot(
+                            0.5 * (c[1] + c[3]) - mx, 0.5 * (c[2] + c[4]) - my
+                        ),
+                    )
+                else:
+                    seed = local_multi_pt_strokes[0]
                 cluster = [seed]
-                remaining_m = list(local_multi_pt_strokes[1:])
+                remaining_m = [c for c in local_multi_pt_strokes if c is not seed]
                 changed = True
                 while changed:
                     changed = False
@@ -1484,6 +1800,8 @@ def assemble_all_annotations(
             'is_arch_tick': is_tick_pair,
             'dimstyle': 'ARCH_TICK' if is_tick_pair else 'STANDARD',
             'spatial_fallback': _spatial_fallback,
+            '_pending_strokes': sorted(pending_stroke_indices),
+            '_pending_texts': sorted(pending_pdf_text_indices),
         })
 
     # B. 组装所有 2-Arrow 角度尺寸标注
@@ -1561,8 +1879,9 @@ def assemble_all_annotations(
         arch_plot_n = None
     # 公制比例标注识别（1:144 / 2:1 等）：标注反推未得到真实比例时，
     # 采用图面标注的公制比例还原真实尺寸。英制比例不处理。
-    # 守卫：仅当当前仍为纸面比例、标注票数占优（单一标注或 >=2 倍于次选）时应用，
-    # 多视口多比例并存时不应用并在质量报告中警告。
+    # 多视口多比例页：按主导比例（标注字高面积/出现次数占优者，通常为主视图）
+    # 整页输出，与单比例页的真实毫米口径一致，并显著警告局部详图区域
+    # 尺寸偏离其标注比例（此前整页按 paper 比例输出、与单比例页不一致）。
     paper_scale = 25.4 / 72.0
     scale_labels = detect_metric_scale_labels(pdf_texts_pt)
     scale_label_applied = None
@@ -1570,20 +1889,36 @@ def assemble_all_annotations(
     if arch_plot_n is not None:
         scale_source = "arch_plot_scale_vote"
     scale_warnings = []
+    scale_multi = len(scale_labels) > 1
     valid_ratios = [float(r) for r in (scale_ratios or ()) if r and math.isfinite(r) and r > 1e-4]
     if arch_true_enabled and scale_labels:
-        top = scale_labels[0]
-        second_count = scale_labels[1]["count"] if len(scale_labels) > 1 else 0
-        dominant = top["count"] >= 2 * max(second_count, 1) or (top["count"] == 1 and second_count == 0)
+        top, dominant_reason = select_dominant_scale_label(scale_labels)
         factor = float(top["factor"])
         label_scale = paper_scale * factor
-        if not dominant:
-            # 多视口多比例：不套单一比例，明确警告（此前守卫静默生效）
+        if scale_multi:
             labels_txt = "、".join(f"{v['label']}×{v['count']}" for v in scale_labels[:4])
-            scale_warnings.append(
-                f"检测到多个公制比例标注（{labels_txt}），疑似多视口多比例："
-                "未应用单一图面比例，整页按当前比例输出，请逐视口复核尺寸。"
-            )
+            if (
+                abs(auto_scale - paper_scale) <= 1e-4
+                and 0.05 <= factor <= 1000
+                and abs(factor - 1.0) > 1e-6
+            ):
+                auto_scale = label_scale
+                scale_label_applied = top["label"]
+                scale_source = "metric_scale_label_dominant_multi"
+                if factor > 1 and float(factor).is_integer():
+                    arch_plot_n = int(factor)
+                scale_warnings.append(
+                    f"⚠ 多比例页：检测到多个公制比例标注（{labels_txt}），疑似多视口多比例；"
+                    f"已按主导比例 {top['label']}（{dominant_reason}）整页输出"
+                    f"（{label_scale:.4f} mm/pt），其余局部详图区域尺寸将偏离其标注比例，"
+                    "请逐视口复核尺寸。"
+                )
+            else:
+                scale_warnings.append(
+                    f"⚠ 多比例页：检测到多个公制比例标注（{labels_txt}），疑似多视口多比例；"
+                    f"整页保留当前比例 {auto_scale:.4f} mm/pt（来源 {scale_source}），"
+                    "局部详图区域尺寸可能偏离其标注比例，请逐视口复核尺寸。"
+                )
         elif 0.05 <= factor <= 1000 and abs(factor - 1.0) > 1e-6:
             if abs(auto_scale - paper_scale) <= 1e-4:
                 auto_scale = label_scale
@@ -1611,8 +1946,10 @@ def assemble_all_annotations(
                         f"{auto_scale:.4f} mm/pt 不一致，反推样本 {len(valid_ratios)} 个较充足，"
                         "已保留尺寸反推比例，请复核图面标注是否为局部详图比例。"
                     )
-    # 比例置信度：标注样本数与内点一致性 / 标注来源
-    if scale_source in ("metric_scale_label", "arch_plot_scale_vote"):
+    # 比例置信度：标注样本数与内点一致性 / 标注来源（多比例主导应用标 low 提示复核）
+    if scale_source == "metric_scale_label_dominant_multi":
+        scale_confidence = "low"
+    elif scale_source in ("metric_scale_label", "arch_plot_scale_vote"):
         scale_confidence = "medium"
     elif scale_source == "dimension_ratios" and len(valid_ratios) >= 8:
         scale_confidence = "high"
@@ -1633,6 +1970,7 @@ def assemble_all_annotations(
         scale_info_out["scale_confidence"] = scale_confidence
         scale_info_out["scale_ratio_samples"] = len(valid_ratios)
         scale_info_out["scale_warnings"] = scale_warnings
+        scale_info_out["scale_multi"] = bool(scale_multi)
     check_scale = auto_scale if arch_plot_n is not None else (dim_scale if dim_scale is not None else auto_scale)
 
     # 比例一致性过滤：尺寸文字数值与箭头距离的比值应与整页比例一致，
@@ -1649,9 +1987,127 @@ def assemble_all_annotations(
             _kept.append(d)
         assembled_dims_pt = _kept
 
+    # 建筑斜线尺寸比例一致性处理：斜线配对在复杂平面图上会产生跨段/误配
+    # 假尺寸（文字与跨距比值偏离整页主导比例数倍）。
+    # 1) 与已保留的同线子段尺寸重叠的跨段大尺寸、端点重复尺寸剔除，
+    #    并释放其吸收的笔画/文字——几何回落为散线与独立 TEXT，不丢失；
+    # 2) 其余偏离 >18% 且不属于另一标准出图比例簇（局部详图 1:30 等，
+    #    >=4 个同簇样本）的斜线尺寸多为真实跨距但文字截断/误绑
+    #    （'3900'→'39'），清空误绑文字，由测量值回填，保留可编辑几何。
+    if check_scale and check_scale > 1e-6:
+        def _dim_ratio(d):
+            _v = parse_dimension_numeric_value(d.get('text') or '')
+            if _v is None or d.get('dist_pt', 0) <= 1e-2:
+                return None
+            return _v / d['dist_pt']
+
+        _tick_dims = [d for d in assembled_dims_pt if d.get('is_arch_tick')]
+        _support = sum(
+            1 for d in _tick_dims
+            if (_r := _dim_ratio(d)) is not None
+            and abs(_r - check_scale) / check_scale <= 0.06
+        )
+        # 激活条件：斜线尺寸自身有一致簇，或整页已有可靠主导比例
+        # （机械图上剖面/中心线斜线误配的假尺寸靠后者剔除）
+        if _support >= 8 or (scale_source != "paper" and len(valid_ratios) >= 5):
+            _other_scale_support = {}
+            for _n in _STANDARD_ARCH_PLOT_SCALES:
+                _target = _n * paper_scale
+                if abs(_target - check_scale) / check_scale <= 0.06:
+                    continue
+                _other_scale_support[_n] = sum(
+                    1 for d in _tick_dims
+                    if (_r := _dim_ratio(d)) is not None
+                    and abs(_r - _target) / _target <= 0.04
+                )
+
+            def _ratio_plausible(d):
+                _txt = d.get('text') or ''
+                if "'" in _txt or '"' in _txt:
+                    return True  # 英制尺寸文字（16' / 3'-1"）不按公制比例校验
+                _r = _dim_ratio(d)
+                if _r is None:
+                    # 无数值文字（空/符号）但有界线几何：保留，文字由测量值回填
+                    return not _txt.strip()
+                if abs(_r - check_scale) / check_scale <= 0.18:
+                    return True
+                for _n, _cnt in _other_scale_support.items():
+                    if _cnt >= 4 and abs(_r - _n * paper_scale) / (_n * paper_scale) <= 0.04:
+                        return True
+                return False
+
+            # 跨段/重复抑制：按跨距升序保留，剔除端点重复者与包含同线
+            # 子段尺寸的大跨距者（总尺寸与链式尺寸错行，不会被误剔）
+            _tick_sorted = sorted(_tick_dims, key=lambda d: d.get('dist_pt', 0.0))
+            _suppressed = set()
+            _kept_tick = []
+            for d in _tick_sorted:
+                _key = tuple(sorted([
+                    (round(d['t1'][0], 1), round(d['t1'][1], 1)),
+                    (round(d['t2'][0], 1), round(d['t2'][1], 1)),
+                ]))
+                if any(
+                    tuple(sorted([
+                        (round(k['t1'][0], 1), round(k['t1'][1], 1)),
+                        (round(k['t2'][0], 1), round(k['t2'][1], 1)),
+                    ])) == _key
+                    for k in _kept_tick
+                ):
+                    _suppressed.add(id(d))
+                    continue
+                _dx = d['t2'][0] - d['t1'][0]
+                _dy = d['t2'][1] - d['t1'][1]
+                _span = math.hypot(_dx, _dy)
+                if _span > 1e-6:
+                    _ux, _uy = _dx / _span, _dy / _span
+                    _nx, _ny = -_uy, _ux
+                    for k in _kept_tick:
+                        if k.get('dist_pt', 0.0) >= 0.8 * _span:
+                            continue
+                        _perp = abs(
+                            (k['t1'][0] - d['t1'][0]) * _nx
+                            + (k['t1'][1] - d['t1'][1]) * _ny
+                        )
+                        if _perp > 0.6 * d.get('arrow_len_pt', 5.0):
+                            continue
+                        _p0 = (k['t1'][0] - d['t1'][0]) * _ux + (k['t1'][1] - d['t1'][1]) * _uy
+                        _p1 = (k['t2'][0] - d['t1'][0]) * _ux + (k['t2'][1] - d['t1'][1]) * _uy
+                        if min(_p0, _p1) >= -1.0 and max(_p0, _p1) <= _span + 1.0:
+                            _suppressed.add(id(d))
+                            break
+                if id(d) not in _suppressed:
+                    _kept_tick.append(d)
+
+            _kept_dims = []
+            _dropped_dims = []
+            for d in assembled_dims_pt:
+                if d.get('is_arch_tick') and id(d) in _suppressed:
+                    _dropped_dims.append(d)
+                else:
+                    if d.get('is_arch_tick') and not _ratio_plausible(d):
+                        d['text'] = ''
+                    _kept_dims.append(d)
+            if _dropped_dims:
+                _kept_strokes = set()
+                _kept_texts = set()
+                for d in _kept_dims:
+                    _kept_strokes.update(d.get('_pending_strokes') or ())
+                    _kept_texts.update(d.get('_pending_texts') or ())
+                for d in _dropped_dims:
+                    for _si in d.get('_pending_strokes') or ():
+                        if _si not in _kept_strokes:
+                            used_stroke_indices.discard(_si)
+                    for _ti in d.get('_pending_texts') or ():
+                        if _ti not in _kept_texts:
+                            used_pdf_text_indices.discard(_ti)
+                assembled_dims_pt = _kept_dims
+    for d in assembled_dims_pt:
+        d.pop('_pending_strokes', None)
+        d.pop('_pending_texts', None)
+
     native_dimensions = []
     for d in assembled_dims_pt:
-        if d['kind'] == 'LINEAR' and d['text_pos_direct'] is None:
+        if d['kind'] == 'LINEAR' and (d['text_pos_direct'] is None or not d['text']):
             txt = d['text']
             dist_mm = d['dist_pt'] * check_scale
             if txt and txt.isdigit() and dim_scale is not None:

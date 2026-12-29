@@ -1,0 +1,171 @@
+# -*- coding: utf-8 -*-
+"""常用建筑符号识别集成测试（轴线编号 / 标高 / 剖切标签）。
+
+背景：原型在 22 页中文建筑样本上验证了图层无关、按文字高度归一化的
+规则（轴线 312 / 标高 252 / 剖切 12），而旧 blocks.py 因图层门控
+只认英文 DIM/TXT 层、标高只认带符号文字，几乎全部漏检。
+本文件锁定集成后的行为：中文图层放行、无符号正标高 + 三角判定、
+块文字改 ATTDEF/ATTRIB 属性、剖切标签需剖切线证据。
+"""
+import os
+import tempfile
+import unittest
+
+from pdf2cad.core.blocks import (
+    assemble_annotation_blocks,
+    deduplicate_and_instantiate_block_references,
+)
+from pdf2cad.core.dxf_writer import write_standard_dxf
+
+
+def _assemble(lines=None, polys=None, texts=None, circles=None):
+    circles = list(circles or [])
+    rem_lines, rem_polys, rem_texts, blocks = assemble_annotation_blocks(
+        list(lines or []), list(polys or []), [], list(texts or []),
+        [], set(), 1.0, 3.0, circles_out=circles, dimensions_out=[],
+    )
+    return rem_lines, rem_polys, rem_texts, blocks, circles
+
+
+def _axis_scene():
+    circles = [("轮廓", 7, float(x), 0.0, 4.0) for x in (0, 100, 200)]
+    texts = [
+        ("文字", 7, label, x - len(label) * 4.0 * 0.3, -4.0 * 0.35, 4.0, 0.0)
+        for x, label in ((0, "1"), (100, "2"), (200, "A"))
+    ]
+    return texts, circles
+
+
+class TestAxisBubbleChineseLayers(unittest.TestCase):
+    def test_aligned_axis_on_contour_layer_becomes_attribute_block(self):
+        texts, circles = _axis_scene()
+        _, _, rem_texts, blocks, rem_circles = _assemble(texts=texts, circles=circles)
+        axis = [b for b in blocks if b["block_name"].startswith("AXIS_BUBBLE")]
+        self.assertEqual(len(axis), 3)
+        self.assertEqual(
+            sorted(b["attributes"][0]["value"] for b in axis), ["1", "2", "A"])
+        self.assertTrue(all(b["attributes"][0]["tag"] == "LABEL" for b in axis))
+        self.assertTrue(all(b["texts"] == [] for b in axis))
+        self.assertEqual(rem_texts, [])
+        self.assertEqual(rem_circles, [])
+        # 不同轴号共享同一块定义（属性值由 ATTRIB 携带）
+        deduped, n_defs = deduplicate_and_instantiate_block_references(axis)
+        self.assertEqual(n_defs, 1)
+        self.assertEqual(len({b["block_name"] for b in deduped}), 1)
+
+    def test_isolated_circle_label_not_axis(self):
+        circles = [("轮廓", 7, 0.0, 500.0, 4.0)]
+        texts = [("文字", 7, "9", -1.2, 500.0 - 1.4, 4.0, 0.0)]
+        _, _, rem_texts, blocks, rem_circles = _assemble(texts=texts, circles=circles)
+        self.assertEqual([b for b in blocks if b["block_name"].startswith("AXIS")], [])
+        self.assertEqual(len(rem_texts), 1)
+        self.assertEqual(len(rem_circles), 1)
+
+
+class TestElevationMark(unittest.TestCase):
+    def test_unsigned_value_with_tianzheng_long_triangle(self):
+        # 天正画法：长横线 + 右端三角，文字基线贴上边，图层为中文层
+        texts = [("文字", 7, "4.550", 10.0, 10.0, 4.0, 0.0)]
+        polys = [("轮廓", 7, [(-20.0, 10.0), (16.0, 10.0), (10.0, 4.0), (-20.0, 10.0)], True)]
+        _, rem_polys, rem_texts, blocks, _ = _assemble(texts=texts, polys=polys)
+        elev = [b for b in blocks if b["block_name"].startswith("ELEV_MARK")]
+        self.assertEqual(len(elev), 1)
+        self.assertEqual(elev[0]["attributes"][0]["tag"], "VALUE")
+        self.assertEqual(elev[0]["attributes"][0]["value"], "4.550")
+        self.assertEqual(elev[0]["ins_pt"], (10.0, 4.0))
+        self.assertEqual(rem_texts, [])
+        self.assertEqual(rem_polys, [])
+
+    def test_unsigned_value_with_line_triangle(self):
+        # 流水线阶段三角是三条独立 LINE（天正报建图），同样应检出
+        texts = [("文字", 7, "14.100", 10.0, 10.0, 4.0, 0.0)]
+        lines = [
+            ("轮廓", 7, (-20.0, 10.0), (16.0, 10.0)),
+            ("轮廓", 7, (16.0, 10.0), (10.0, 4.0)),
+            ("轮廓", 7, (10.0, 4.0), (4.0, 10.0)),
+        ]
+        rem_lines, _, rem_texts, blocks, _ = _assemble(texts=texts, lines=lines)
+        elev = [b for b in blocks if b["block_name"].startswith("ELEV_MARK")]
+        self.assertEqual(len(elev), 1)
+        self.assertEqual(elev[0]["attributes"][0]["value"], "14.100")
+        self.assertEqual(len(elev[0]["lines"]), 3)
+        self.assertEqual(rem_lines, [])
+        self.assertEqual(rem_texts, [])
+
+    def test_unsigned_value_without_triangle_not_elevation(self):
+        texts = [("文字", 7, "7.200", 10.0, 10.0, 4.0, 0.0)]
+        lines = [("轮廓", 7, (0.0, 0.0), (50.0, 0.0))]
+        _, _, rem_texts, blocks, _ = _assemble(texts=texts, lines=lines)
+        self.assertEqual([b for b in blocks if b["block_name"].startswith("ELEV")], [])
+        self.assertEqual(len(rem_texts), 1)
+
+    def test_signed_value_fallback_kept(self):
+        texts = [("标注", 7, "+3.600", 0.0, 2.0, 4.0, 0.0)]
+        polys = [("标注", 7, [(0.0, 0.0), (8.0, 0.0), (8.0, -4.0), (0.0, -4.0)], True)]
+        _, _, _, blocks, _ = _assemble(texts=texts, polys=polys)
+        elev = [b for b in blocks if b["block_name"].startswith("ELEV_MARK")]
+        self.assertEqual(len(elev), 1)
+        self.assertEqual(elev[0]["attributes"][0]["value"], "+3.600")
+
+
+class TestSectionLabel(unittest.TestCase):
+    def test_label_with_cut_line_evidence(self):
+        texts = [("文字", 7, "1-1", 0.0, 0.0, 4.0, 0.0)]
+        lines = [("轮廓", 7, (10.0, 0.0), (100.0, 0.0))]
+        rem_lines, _, rem_texts, blocks, _ = _assemble(texts=texts, lines=lines)
+        section = [b for b in blocks if b["block_name"].startswith("SECTION_MARK")]
+        self.assertEqual(len(section), 1)
+        self.assertEqual(section[0]["attributes"][0]["value"], "1-1")
+        self.assertEqual(rem_texts, [])
+        self.assertEqual(len(rem_lines), 1)  # 剖切线不吸收，留在模型空间
+
+    def test_label_without_evidence_not_section(self):
+        texts = [("文字", 7, "2-2", 0.0, 0.0, 4.0, 0.0)]
+        _, _, rem_texts, blocks, _ = _assemble(texts=texts)
+        self.assertEqual([b for b in blocks if b["block_name"].startswith("SECTION")], [])
+        self.assertEqual(len(rem_texts), 1)
+
+
+class TestAttributeDxfRoundTrip(unittest.TestCase):
+    def _scene_blocks(self):
+        texts, circles = _axis_scene()
+        texts.append(("文字", 7, "4.550", 10.0, 110.0, 4.0, 0.0))
+        texts.append(("文字", 7, "1-1", 300.0, 0.0, 4.0, 0.0))
+        polys = [("轮廓", 7, [(-20.0, 110.0), (16.0, 110.0), (10.0, 104.0), (-20.0, 110.0)], True)]
+        lines = [("轮廓", 7, (310.0, 0.0), (400.0, 0.0))]
+        rem_lines, rem_polys, rem_texts, blocks, rem_circles = _assemble(
+            lines=lines, polys=polys, texts=texts, circles=circles)
+        blocks, _ = deduplicate_and_instantiate_block_references(blocks)
+        return rem_lines, rem_polys, rem_texts, blocks, rem_circles
+
+    def test_attdef_attrib_round_trip_modern_and_r12(self):
+        try:
+            import ezdxf
+        except ImportError:
+            self.skipTest("ezdxf not available")
+        rem_lines, rem_polys, rem_texts, blocks, rem_circles = self._scene_blocks()
+        for version in ("AC1032", "AC1009"):
+            with tempfile.TemporaryDirectory() as tmp:
+                out = os.path.join(tmp, f"sym-{version}.dxf")
+                write_standard_dxf(
+                    out, ["0", "文字", "标注", "轮廓"], rem_lines, rem_circles,
+                    [], rem_polys, [], rem_texts, [], blocks, dxf_version=version,
+                )
+                doc = ezdxf.readfile(out)
+                auditor = doc.audit()
+                self.assertEqual(len(auditor.errors), 0, f"{version}: {auditor.errors}")
+                inserts = list(doc.modelspace().query("INSERT"))
+                values = sorted(
+                    attrib.dxf.text
+                    for ins in inserts for attrib in ins.attribs
+                )
+                self.assertEqual(values, ["1", "1-1", "2", "4.550", "A"], version)
+                tags = sorted(
+                    attdef.dxf.tag
+                    for blk in doc.blocks for attdef in blk.query("ATTDEF")
+                )
+                self.assertEqual(tags, ["LABEL", "LABEL", "VALUE"], version)
+
+
+if __name__ == "__main__":
+    unittest.main()

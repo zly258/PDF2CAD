@@ -144,6 +144,8 @@ def _collect_block_sub_layers(sym_blocks_out):
         for h_item in sb.get("hatches", []):
             if h_item:
                 out.append(h_item.get("layer", "0"))
+        for attr in sb.get("attributes", []):
+            out.append(attr.get("layer", "0"))
     return out
 
 
@@ -1375,6 +1377,8 @@ def _finalize_and_write_dxf(
                 sb[key] = remapped
             for h_item in sb.get("hatches", []):
                 h_item["layer"] = remap_to_standard_layer(h_item.get("layer", "0"), naming, is_text=is_shx_blk)
+            for attr in sb.get("attributes", []):
+                attr["layer"] = remap_to_standard_layer(attr.get("layer", "0"), naming, is_text=True)
         all_layers = sorted(set(
             [l[0] for l in lines_out]
             + [c[0] for c in circles_out]

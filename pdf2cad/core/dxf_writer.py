@@ -131,6 +131,8 @@ def _collect_all_sanitized_layers(
         for h_sub in sb.get("hatches", []):
             if h_sub:
                 raw_layers.append(h_sub.get("layer", "0"))
+        for attr in sb.get("attributes", []):
+            raw_layers.append(attr.get("layer", "0"))
 
     seen = set()
     ordered = []
@@ -518,6 +520,62 @@ def _write_text(wp, lay, aci, txt, x_mm, y_mm, h_mm, angle, handle_gen=None, own
         wp(73, 0)
 
 
+def _write_attribute_entity(wp, kind, attr, x_mm, y_mm, handle_gen=None, owner_handle=None):
+    """写出 ATTDEF（块定义内）或 ATTRIB（INSERT 后）属性实体。
+
+    kind='ATTDEF' 时 group 1 为默认值、另写 prompt(3)；kind='ATTRIB'
+    时 group 1 为该引用实例的实际值。标签 tag 写入 group 2。
+    """
+    tag = str(attr.get("tag", "LABEL")).strip().upper() or "LABEL"
+    lay = sanitize_layer_name(attr.get("layer", "0"))
+    h_val = max(float(attr.get("height", 2.5) or 2.5), 0.1)
+    angle = float(attr.get("angle", 0.0) or 0.0)
+    wp(0, kind)
+    if handle_gen is not None:
+        wp(5, handle_gen())
+        wp(330, owner_handle)
+        wp(100, "AcDbEntity")
+    wp(8, lay)
+    wp(62, _safe_aci(attr.get("aci", 7)))
+    if handle_gen is not None:
+        wp(100, "AcDbText")
+    wp(10, f"{float(x_mm):.4f}")
+    wp(20, f"{float(y_mm):.4f}")
+    wp(30, "0.0")
+    wp(40, f"{h_val:.4f}")
+    wp(1, format_cad_text(attr.get("value", "")))
+    wp(50, f"{angle % 360.0:.2f}")
+    wp(41, "1.0000")
+    wp(7, "STANDARD")
+    if handle_gen is not None:
+        wp(100, "AcDbAttributeDefinition" if kind == "ATTDEF" else "AcDbAttribute")
+    if kind == "ATTDEF":
+        wp(3, tag)
+    wp(2, tag)
+    wp(70, 0)
+    wp(71, 0)
+    wp(72, 0)
+
+
+def _write_insert_attributes(wp, sb, ins_pt, handle_gen=None, owner_handle=None, insert_handle=None):
+    """INSERT 之后写出 ATTRIB 序列并以 SEQEND 收尾（无属性时不写）。"""
+    attrs = sb.get("attributes", []) or []
+    if not attrs:
+        return
+    for attr in attrs:
+        rel = attr.get("pos", (0.0, 0.0))
+        _write_attribute_entity(
+            wp, "ATTRIB", attr, ins_pt[0] + float(rel[0]), ins_pt[1] + float(rel[1]),
+            handle_gen=handle_gen, owner_handle=owner_handle,
+        )
+    wp(0, "SEQEND")
+    if handle_gen is not None:
+        wp(5, handle_gen())
+        wp(330, insert_handle)
+        wp(100, "AcDbEntity")
+    wp(8, sanitize_layer_name(sb.get("layer", "0")))
+
+
 def _write_dimension(wp, bname, d, handle_gen=None, owner_handle=None, dxf_version="AC1032"):
     """按 d['kind'] 写出符合 AutoCAD 规范的 DIMENSION 实体（支持 LINEAR / ALIGNED / ANGULAR / DIAMETER / RADIUS）。"""
     lay = sanitize_layer_name(d.get("layer", "0"))
@@ -794,6 +852,12 @@ def _write_sym_block_contents(wp, sb, use_lwpolyline, handle_gen=None, owner_han
             handle_gen=handle_gen, owner_handle=owner_handle,
             width_factor=get_text_width_factor(t_item),
         )
+    for attr in sb.get('attributes', []):
+        rel = attr.get('pos', (0.0, 0.0))
+        _write_attribute_entity(
+            wp, 'ATTDEF', attr, float(rel[0]), float(rel[1]),
+            handle_gen=handle_gen, owner_handle=owner_handle,
+        )
 
 
 def _write_r12_dxf(
@@ -956,7 +1020,7 @@ def _write_r12_dxf(
         wp(0, "BLOCK")
         wp(8, "0")
         wp(2, bname)
-        wp(70, 0)
+        wp(70, 2 if sb.get("attributes") else 0)
         wp(10, "0.0")
         wp(20, "0.0")
         wp(30, "0.0")
@@ -979,10 +1043,13 @@ def _write_r12_dxf(
             continue
         wp(0, "INSERT")
         wp(8, sanitize_layer_name(sb['layer']))
+        if sb.get("attributes"):
+            wp(66, 1)
         wp(2, bname)
         wp(10, f"{ins_pt[0]:.4f}")
         wp(20, f"{ins_pt[1]:.4f}")
         wp(30, "0.0")
+        _write_insert_attributes(wp, sb, ins_pt)
 
     for l_item in lines_out:
         layer, aci, p1, p2 = l_item
@@ -1354,7 +1421,7 @@ def _write_modern_dxf(
         wp(8, "0")
         wp(100, "AcDbBlockBegin")
         wp(2, bname)
-        wp(70, 0)
+        wp(70, 2 if sb.get("attributes") else 0)
         wp(10, "0.0")
         wp(20, "0.0")
         wp(30, "0.0")
@@ -1381,16 +1448,23 @@ def _write_modern_dxf(
         ins_pt = sb['ins_pt']
         if not _is_finite_pt(ins_pt):
             continue
+        ins_handle = next_handle()
         wp(0, "INSERT")
-        wp(5, next_handle())
+        wp(5, ins_handle)
         wp(330, h_ms_blkrec)
         wp(100, "AcDbEntity")
         wp(8, sanitize_layer_name(sb['layer']))
         wp(100, "AcDbBlockReference")
+        if sb.get("attributes"):
+            wp(66, 1)
         wp(2, bname)
         wp(10, f"{ins_pt[0]:.4f}")
         wp(20, f"{ins_pt[1]:.4f}")
         wp(30, "0.0")
+        _write_insert_attributes(
+            wp, sb, ins_pt, handle_gen=next_handle,
+            owner_handle=h_ms_blkrec, insert_handle=ins_handle,
+        )
 
     for l_item in lines_out:
         layer, aci, p1, p2 = l_item

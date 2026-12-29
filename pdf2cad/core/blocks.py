@@ -27,6 +27,52 @@ from .encoding import (
 )
 from .geometry import SpatialGrid2D, simplify_collinear_pts
 
+# 常用建筑符号（轴线编号 / 标高 / 剖切标签）识别规则。
+# 阈值全部按标注文字高度归一化，纸面比例页与真实毫米页共用一套；
+# 判定与图层名无关——中文建筑图转换后图层常为「文字/标注/轮廓/轴线」，
+# 其中「轮廓/轴线」会被 is_pure_dim_or_text_layer 的几何关键字优先拦截，
+# 若仍按图层门控，这三类符号在中文图上几乎全部漏检（原型 22 页实测）。
+_AXIS_LABEL_RE = re.compile(r"^([A-Z]|\d{1,2})$")
+_ELEV_VALUE_RE = re.compile(r"^[±+\-]?\d{1,3}\.\d{2,3}$")
+_SECTION_LABEL_RE = re.compile(r"^(\d{1,2}|[A-Z])-\1$")
+
+
+def _symbol_attribute(tag, value, layer, aci, rel_pos, height, angle=0.0):
+    """块属性（ATTDEF/ATTRIB）数据：pos 为相对块插入点的文字位置。"""
+    return {
+        'tag': tag,
+        'value': str(value).strip(),
+        'layer': layer,
+        'aci': aci,
+        'pos': (float(rel_pos[0]), float(rel_pos[1])),
+        'height': float(height),
+        'angle': float(angle),
+    }
+
+
+def _elevation_triangle_shape(pts):
+    """标高三角折线形状判定（原型规则）：唯一低点为顶点、上边水平。
+
+    返回 (width, height, apex, top_y) 或 None。天正画法为长横线 + 右端
+    三角，宽高比可达约 6.5，故上限放宽到 14；唯一低点要求可排除
+    屋面轮廓等有两个低点的折线。
+    """
+    if not (3 <= len(pts) <= 5):
+        return None
+    xs = [p[0] for p in pts]
+    ys = [p[1] for p in pts]
+    w, h = max(xs) - min(xs), max(ys) - min(ys)
+    if w <= 0 or h <= 0 or not (1.2 < w / h < 14):
+        return None
+    apex = min(pts, key=lambda p: p[1])
+    top_y = max(ys)
+    top = [p for p in pts if abs(p[1] - top_y) < h * 0.1]
+    if len(top) < 2 or not (min(xs) + w * 0.1 < apex[0] < max(xs) - w * 0.1):
+        return None
+    if sum(1 for p in pts if p[1] < top_y - h * 0.5) != 1:
+        return None
+    return w, h, apex, top_y
+
 
 def _weld_leader_geometry(polylines_rel, lines_rel, tol=0.6):
     """
@@ -595,6 +641,12 @@ def deduplicate_and_instantiate_block_references(sym_blocks_out):
         for (s1, h1, a1), (s2, h2, a2) in zip(t1, t2):
             if s1 != s2 or abs(h1 - h2) > max(0.5, 0.15 * max(h1, h2)) or abs((a1 - a2 + 180.0) % 360.0 - 180.0) > 3.0:
                 return False
+        # 属性只比对 ATTDEF 标签集合，不比对各 INSERT 的属性值：
+        # 轴号 1/2/3、标高 3.600/7.200 应共享同一块定义，值由 ATTRIB 携带。
+        tags1 = sorted(str(a.get('tag', '')).upper() for a in sb1.get('attributes', []))
+        tags2 = sorted(str(a.get('tag', '')).upper() for a in sb2.get('attributes', []))
+        if tags1 != tags2:
+            return False
         polys1 = sb1.get('polylines', [])
         polys2 = sb2.get('polylines', [])
         lines1 = sb1.get('lines', [])
@@ -622,6 +674,10 @@ def deduplicate_and_instantiate_block_references(sym_blocks_out):
             d_ok = (math.hypot(a0[0] - b0[0], a0[1] - b0[1]) <= tol and math.hypot(a1[0] - b1[0], a1[1] - b1[1]) <= tol)
             r_ok = (math.hypot(a0[0] - b1[0], a0[1] - b1[1]) <= tol and math.hypot(a1[0] - b0[0], a1[1] - b0[1]) <= tol)
             if not (d_ok or r_ok):
+                return False
+        # 圆必须比对圆心与半径：否则不同半径的轴线圆圈会被误合并为同一定义。
+        for (_, _, cx1, cy1, cr1), (_, _, cx2, cy2, cr2) in zip(circs1, circs2):
+            if math.hypot(cx1 - cx2, cy1 - cy2) > tol or abs(cr1 - cr2) > max(tol, 0.05 * max(cr1, cr2)):
                 return False
         return True
 
@@ -1063,24 +1119,61 @@ def assemble_annotation_blocks(
         })
 
     # 0D. 识别建筑定位轴线圆圈轴号块 (AXIS_BUBBLE) 与机械 BOM 序号引出球标块 (BALLOON_MARK)
+    # 轴线候选先按原型规则图层无关地收集：圆内居中单字/1–2 位数字、
+    # 半径 0.6h–1.6h，且与同半径圆同行或同列对齐（轴线成排出现，
+    # 借此滤掉孤立圆圈编号）。中文图轴线圆常在「轮廓/轴线」层，
+    # 不能再用 is_pure_dim_or_text_layer 做门控。
+    axis_candidates = {}
     if circles_out is not None:
+        _axis_raw = []
+        for c_idx, (c_lay, c_aci, cx, cy, cr) in enumerate(circles_out):
+            if c_idx in used_circle_ids or is_title_or_frame_layer(c_lay) or cr <= 0:
+                continue
+            best_t = None
+            for t_idx, (t_lay, t_aci, txt, tx, ty, th, tang) in enumerate(texts_out):
+                label = txt.strip()
+                if t_idx in used_text_ids or is_title_or_frame_layer(t_lay) or th <= 0:
+                    continue
+                if not _AXIS_LABEL_RE.match(label) or not (0.6 < cr / th < 1.6):
+                    continue
+                d_center = math.hypot(tx + len(label) * th * 0.3 - cx, ty + th * 0.35 - cy)
+                if d_center < cr * 0.6 and (best_t is None or d_center < best_t[0]):
+                    best_t = (d_center, t_idx)
+            if best_t is not None:
+                _axis_raw.append((c_idx, best_t[1], cx, cy, cr))
+        for c_idx, t_idx, cx, cy, cr in _axis_raw:
+            aligned = any(
+                oc != c_idx and abs(ocr - cr) < cr * 0.15
+                and (abs(ocx - cx) < cr * 0.5 or abs(ocy - cy) < cr * 0.5)
+                for oc, _ot, ocx, ocy, ocr in _axis_raw
+            )
+            if aligned:
+                axis_candidates[c_idx] = t_idx
         for c_idx, (c_lay, c_aci, cx, cy, cr) in enumerate(circles_out):
             if c_idx in used_circle_ids or is_title_or_frame_layer(c_lay):
                 continue
-            if not (alen_mm * 0.8 <= cr <= alen_mm * 4.5):
+            is_axis = c_idx in axis_candidates
+            if not is_axis and not (alen_mm * 0.8 <= cr <= alen_mm * 4.5):
                 continue
-            in_c_texts = [
-                t_idx for t_idx, (t_lay, t_aci, txt, tx, ty, th, tang) in enumerate(texts_out)
-                if t_idx not in used_text_ids and not is_title_or_frame_layer(t_lay)
-                and 1 <= len(txt.strip()) <= 4 and re.match(r'^[A-Za-z0-9\-]+$', txt.strip())
-                and math.hypot(tx + len(txt.strip()) * th * 0.25 - cx, ty + th * 0.35 - cy) <= cr * 1.15
-            ]
-            if len(in_c_texts) != 1:
-                continue
+            if is_axis:
+                in_c_texts = [axis_candidates[c_idx]]
+                if in_c_texts[0] in used_text_ids:
+                    continue
+            else:
+                in_c_texts = [
+                    t_idx for t_idx, (t_lay, t_aci, txt, tx, ty, th, tang) in enumerate(texts_out)
+                    if t_idx not in used_text_ids and not is_title_or_frame_layer(t_lay)
+                    and 1 <= len(txt.strip()) <= 4 and re.match(r'^[A-Za-z0-9\-]+$', txt.strip())
+                    and math.hypot(tx + len(txt.strip()) * th * 0.25 - cx, ty + th * 0.35 - cy) <= cr * 1.15
+                ]
+                if len(in_c_texts) != 1:
+                    continue
             # 检查圆周外侧是否连接单箭头引线 (BALLOON_MARK) 或轴线引线 (AXIS_BUBBLE)
             balloon_polys = []
             balloon_solids = []
-            for p_idx, (p_lay, p_aci, pts, is_cl) in enumerate(polylines_out):
+            # 已确认的轴线圆圈不吸收外侧引线：轴线本身应留在模型空间，
+            # 只把圆圈与轴号封装成块；球标引线吸收仅用于非轴线候选。
+            for p_idx, (p_lay, p_aci, pts, is_cl) in enumerate([] if is_axis else polylines_out):
                 if p_idx not in used_poly_ids and not is_cl and is_pure_dim_or_text_layer(p_lay):
                     d0 = abs(math.hypot(pts[0][0] - cx, pts[0][1] - cy) - cr)
                     d1 = abs(math.hypot(pts[-1][0] - cx, pts[-1][1] - cy) - cr)
@@ -1096,7 +1189,7 @@ def assemble_annotation_blocks(
                                     used_solid_indices.add(a['solid_id'])
                                     balloon_solids.append((a['layer'], a['aci'], [(p[0] * scale_from_pt, p[1] * scale_from_pt) for p in a['pts']]))
                                     break
-            if balloon_polys or is_pure_dim_or_text_layer(c_lay):
+            if balloon_polys or is_axis or is_pure_dim_or_text_layer(c_lay):
                 t_i = in_c_texts[0]
                 used_circle_ids.add(c_idx)
                 used_text_ids.add(t_i)
@@ -1118,52 +1211,154 @@ def assemble_annotation_blocks(
                         for sl, sa, spts in balloon_solids
                     ],
                     'circles': [(c_lay, c_aci, 0.0, 0.0, cr)],
-                    'texts': [
-                        (texts_out[t_i][0], texts_out[t_i][1], texts_out[t_i][2],
-                         (texts_out[t_i][3] - cx, texts_out[t_i][4] - cy),
-                         texts_out[t_i][5], texts_out[t_i][6])
-                    ],
+                    'texts': [],
+                    'attributes': [_symbol_attribute(
+                        'LABEL', texts_out[t_i][2], texts_out[t_i][0], texts_out[t_i][1],
+                        (texts_out[t_i][3] - cx, texts_out[t_i][4] - cy),
+                        texts_out[t_i][5], texts_out[t_i][6],
+                    )],
                 })
 
     # 1. 标高符号块 (ELEV_MARK)
-    for t_idx, (t_lay, t_aci, txt, tx, ty, th, tang) in enumerate(texts_out):
-        if t_idx in used_text_ids:
+    # 图层无关 + 三角形状判定：无符号正标高（4.550、14.100）同样放行，
+    # 但必须有唯一低点顶点的三角折线作证据，避免把表格数值误认成标高；
+    # 天正长横线画法（宽可达约 6.5h）由 _elevation_triangle_shape 覆盖。
+    _elev_tris = []
+    for p_idx, (p_lay, p_aci, pts, is_closed) in enumerate(polylines_out):
+        if p_idx in used_poly_ids or is_title_or_frame_layer(p_lay):
             continue
-        if not (txt.startswith('+') or txt.startswith('±') or (txt.startswith('-') and txt[1:].replace('.', '').isdigit())):
+        if "HATCH" in str(p_lay).upper() or "剖面" in str(p_lay):
+            continue
+        shape = _elevation_triangle_shape(pts)
+        if shape is not None:
+            _elev_tris.append((p_idx, shape))
+    for t_idx, (t_lay, t_aci, txt, tx, ty, th, tang) in enumerate(texts_out):
+        if t_idx in used_text_ids or is_title_or_frame_layer(t_lay) or th <= 0:
+            continue
+        value = txt.strip()
+        is_signed = value.startswith(('+', '±')) or (
+            value.startswith('-') and value[1:].replace('.', '').isdigit()
+        )
+        is_elev_value = bool(_ELEV_VALUE_RE.match(value)) and abs(float(value.replace('±', ''))) < 200
+        if not is_elev_value and not is_signed:
             continue
         best_p_idx = None
-        best_score = (999, float('inf'))
-        search_r = th * 4.8
-        for p_idx, (p_lay, p_aci, pts, is_closed) in enumerate(polylines_out):
-            if p_idx in used_poly_ids or not (3 <= len(pts) <= 6) or not is_pure_dim_or_text_layer(p_lay):
-                continue
-            pxs = [p[0] for p in pts]
-            pys = [p[1] for p in pts]
-            pw, ph = max(pxs) - min(pxs), max(pys) - min(pys)
-            if max(pw, ph) > th * 4.2 or max(pw, ph) < th * 0.4:
-                continue
-            d = math.hypot(0.5 * (min(pxs) + max(pxs)) - tx, 0.5 * (min(pys) + max(pys)) - ty)
-            if d < search_r:
-                layer_penalty = 0 if p_lay == t_lay else 1
-                score = (layer_penalty, d)
-                if score < best_score:
-                    best_score = score
-                    best_p_idx = p_idx
-
-        if best_p_idx is not None:
+        best_line_ids = []
+        base_pt = None
+        if is_elev_value:
+            best_score = float('inf')
+            for p_idx, (tri_w, tri_h, apex, top_y) in _elev_tris:
+                if p_idx in used_poly_ids:
+                    continue
+                if not (0.8 * th < tri_w < 14 * th and 0.3 * th < tri_h < 3 * th):
+                    continue
+                dy = abs(ty - top_y)
+                dx = tx - apex[0]
+                if dy < 1.3 * th and -9 * th < dx < 7 * th:
+                    score = dy + abs(dx) * 0.3
+                    if score < best_score:
+                        best_score = score
+                        best_p_idx = p_idx
+                        base_pt = apex
+        if best_p_idx is None and is_elev_value:
+            # 流水线阶段三角可能还是三条独立 LINE（后段轮廓重建才拼成
+            # 折线，如天正报建图）：在文字附近找三条线段，其端点集构成
+            # 同一三角形状且顶点有两条边相连时，同样判定为标高三角。
+            near_lines = []
+            for l_idx, (l_lay, l_aci, lp0, lp1) in enumerate(lines_out):
+                if l_idx in used_line_ids or is_title_or_frame_layer(l_lay):
+                    continue
+                if "HATCH" in str(l_lay).upper() or "剖面" in str(l_lay):
+                    continue
+                if math.hypot(lp1[0] - lp0[0], lp1[1] - lp0[1]) > 15 * th:
+                    continue
+                if all(tx - 10 * th <= px <= tx + 8 * th and ty - 3.5 * th <= py <= ty + 1.5 * th
+                       for px, py in (lp0, lp1)):
+                    d_mid = math.hypot(0.5 * (lp0[0] + lp1[0]) - tx, 0.5 * (lp0[1] + lp1[1]) - ty)
+                    near_lines.append((d_mid, l_idx))
+            near_lines = [l_idx for _d, l_idx in sorted(near_lines)[:24]]
+            best_score = float('inf')
+            for a_i in range(len(near_lines)):
+                for b_i in range(a_i + 1, len(near_lines)):
+                    for c_i in range(b_i + 1, len(near_lines)):
+                        trio = (near_lines[a_i], near_lines[b_i], near_lines[c_i])
+                        raw_pts = [pt for li in trio for pt in (lines_out[li][2], lines_out[li][3])]
+                        uniq_pts = []
+                        for pt in raw_pts:
+                            if not any(math.hypot(pt[0] - q[0], pt[1] - q[1]) <= 0.05 * th for q in uniq_pts):
+                                uniq_pts.append(pt)
+                        shape = _elevation_triangle_shape(uniq_pts)
+                        if shape is None:
+                            continue
+                        tri_w, tri_h, apex, top_y = shape
+                        if not (0.8 * th < tri_w < 14 * th and 0.3 * th < tri_h < 3 * th):
+                            continue
+                        dy = abs(ty - top_y)
+                        dx = tx - apex[0]
+                        if not (dy < 1.3 * th and -9 * th < dx < 7 * th):
+                            continue
+                        apex_edges = sum(
+                            1 for li in trio
+                            if min(math.hypot(lines_out[li][2][0] - apex[0], lines_out[li][2][1] - apex[1]),
+                                   math.hypot(lines_out[li][3][0] - apex[0], lines_out[li][3][1] - apex[1])) <= 0.05 * th
+                        )
+                        if apex_edges < 2:
+                            continue
+                        score = dy + abs(dx) * 0.3
+                        if score < best_score:
+                            best_score = score
+                            best_line_ids = list(trio)
+                            base_pt = apex
+        if best_p_idx is None and is_signed:
+            # 带符号标高的旧兜底：三角折线形态不标准时，仍按标注层内
+            # 近距离小折线匹配，保留既有机械/建筑图的检出行为。
+            best_score = (999, float('inf'))
+            for p_idx, (p_lay, p_aci, pts, is_closed) in enumerate(polylines_out):
+                if p_idx in used_poly_ids or not (3 <= len(pts) <= 6) or not is_pure_dim_or_text_layer(p_lay):
+                    continue
+                pxs = [pt[0] for pt in pts]
+                pys = [pt[1] for pt in pts]
+                pw, ph = max(pxs) - min(pxs), max(pys) - min(pys)
+                if max(pw, ph) > th * 4.2 or max(pw, ph) < th * 0.4:
+                    continue
+                d = math.hypot(0.5 * (min(pxs) + max(pxs)) - tx, 0.5 * (min(pys) + max(pys)) - ty)
+                if d < th * 4.8:
+                    score = (0 if p_lay == t_lay else 1, d)
+                    if score < best_score:
+                        best_score = score
+                        best_p_idx = p_idx
+                        base_pt = pts[0]
+        if best_p_idx is not None or best_line_ids:
             used_text_ids.add(t_idx)
-            used_poly_ids.add(best_p_idx)
-            p_lay, p_aci, pts, is_closed = polylines_out[best_p_idx]
-            base_x, base_y = pts[0]
+            base_x, base_y = base_pt
+            if best_p_idx is not None:
+                used_poly_ids.add(best_p_idx)
+                p_lay, p_aci, pts, is_closed = polylines_out[best_p_idx]
+                elev_polys = [(p_lay, p_aci, [(pt[0] - base_x, pt[1] - base_y) for pt in pts], is_closed)]
+                elev_lines = []
+            else:
+                used_line_ids.update(best_line_ids)
+                elev_polys = []
+                elev_lines = [
+                    (lines_out[li][0], lines_out[li][1],
+                     (lines_out[li][2][0] - base_x, lines_out[li][2][1] - base_y),
+                     (lines_out[li][3][0] - base_x, lines_out[li][3][1] - base_y))
+                    for li in best_line_ids
+                ]
             bname = f"ELEV_MARK_{len(blocks_out) + 1}"
             blocks_out.append({
                 'block_name': bname,
                 'layer': t_lay,
                 'ins_pt': (base_x, base_y),
-                'polylines': [(p_lay, p_aci, [(p[0] - base_x, p[1] - base_y) for p in pts], is_closed)],
-                'lines': [],
+                'polylines': elev_polys,
+                'lines': elev_lines,
                 'solids': [],
-                'texts': [(t_lay, t_aci, txt, (tx - base_x, ty - base_y), th, tang)],
+                'circles': [],
+                'texts': [],
+                'attributes': [_symbol_attribute(
+                    'VALUE', value, t_lay, t_aci,
+                    (tx - base_x, ty - base_y), th, tang,
+                )],
             })
 
     # 2. 表面粗糙度符号块 (ROUGH_MARK)
@@ -1218,6 +1413,48 @@ def assemble_annotation_blocks(
                 'solids': [],
                 'texts': r_texts,
             })
+
+    # 2B. 剖切标签块 (SECTION_MARK)：1-1 / A-A 形式标签 + 附近剖切线证据。
+    # 只封装标签本身为带 LABEL 属性的块，剖切线/箭头不吸收、留在模型空间
+    # （完整剖切符号吸收是后续工作）；无剖切线证据的同形文字（如表格编号）
+    # 不封装。图层无关，中文图「文字/标注/轮廓」层均可。
+    for t_idx, (t_lay, t_aci, txt, tx, ty, th, tang) in enumerate(texts_out):
+        if t_idx in used_text_ids or is_title_or_frame_layer(t_lay) or th <= 0:
+            continue
+        label = txt.strip()
+        if not _SECTION_LABEL_RE.match(label):
+            continue
+        cx_s, cy_s = tx + th, ty + th * 0.35
+        evidence = 0
+        for p_idx, (p_lay, p_aci, pts, is_cl) in enumerate(polylines_out):
+            if p_idx in used_poly_ids or is_title_or_frame_layer(p_lay):
+                continue
+            if any(math.hypot(px - cx_s, py - cy_s) < 6 * th for px, py in pts):
+                evidence += 1
+                break
+        if not evidence:
+            for l_idx, (l_lay, l_aci, lp0, lp1) in enumerate(lines_out):
+                if l_idx in used_line_ids or is_title_or_frame_layer(l_lay):
+                    continue
+                if min(math.hypot(lp0[0] - cx_s, lp0[1] - cy_s),
+                       math.hypot(lp1[0] - cx_s, lp1[1] - cy_s)) < 6 * th:
+                    evidence += 1
+                    break
+        if not evidence:
+            continue
+        used_text_ids.add(t_idx)
+        bname = f"SECTION_MARK_{len(blocks_out) + 1}"
+        blocks_out.append({
+            'block_name': bname,
+            'layer': t_lay,
+            'ins_pt': (tx, ty),
+            'polylines': [],
+            'lines': [],
+            'solids': [],
+            'circles': [],
+            'texts': [],
+            'attributes': [_symbol_attribute('LABEL', label, t_lay, t_aci, (0.0, 0.0), th, tang)],
+        })
 
     # 3. 单箭头引出标注块 (LEADER_MARK) — 采用 1 对 1 最近箭头引线绑定 + 全局最近台面文本分配，杜绝相邻引线互抢折线或互抢文本
     active_arrows = [a for a in single_arrows_pt if a['solid_id'] not in used_solid_indices]

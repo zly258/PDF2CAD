@@ -302,14 +302,27 @@ def fit_circle_or_arc(pts, rel_tol=0.022, layer_name="", scale_Hint=1.0, is_clos
         else:
             return None
 
-    if len(pts) >= 6:
+    if len(pts) >= 3:
         diffs = np.diff(arr, axis=0)
         seg_lens = np.hypot(diffs[:, 0], diffs[:, 1])
         valid_segs = seg_lens > 1e-4
-        if np.sum(valid_segs) < 4:
+        if len(pts) >= 6 and np.sum(valid_segs) < 4:
             return None
         if np.max(seg_lens) > r * 1.25:
             return None
+        if not is_closed_loop:
+            # 真圆弧的弦与弦中点径向严格垂直；矩形/折线轮廓的长边与径向
+            # 夹角明显偏离。曾有 5 点矩形图框折线因径向残差容差随大半径
+            # 放大而被误拟合为跨整幅图的异常大弧，此处按切向一致性拦截。
+            mids = (arr[:-1] + arr[1:]) / 2.0
+            radial = mids - np.array([cx, cy])
+            radial_lens = np.hypot(radial[:, 0], radial[:, 1])
+            ok = valid_segs & (seg_lens > 0.03 * r) & (radial_lens > 1e-6)
+            if np.any(ok):
+                dots = np.abs(np.sum(diffs[ok] * radial[ok], axis=1)
+                              / (seg_lens[ok] * radial_lens[ok]))
+                if float(np.max(dots)) > 0.35:
+                    return None
 
     angles = np.degrees(np.arctan2(y - cy, x - cx)) % 360.0
     if is_closed_loop and np.ptp(angles) > 235.0:

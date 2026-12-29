@@ -72,15 +72,29 @@ def _estimate_typical_arrow_len(dim_pairs, angular_pairs, arrows, pdf_texts_pt, 
         [a['length'] for a1, a2 in dim_pairs for a in (a1, a2)]
         + [a['length'] for a1, a2, _ in angular_pairs for a in (a1, a2)]
     )
+    font_hs_all = [t['font_h'] for t in (pdf_texts_pt or ()) if t.get('font_h', 0.0) >= 2.0]
+    font_anchor = None
+    if font_hs_all:
+        font_anchor = max(4.5, min(12.0, float(np.median(font_hs_all)) * 0.65))
+
+    def _guarded(median_len):
+        # 建筑斜线尺寸的成对「箭头」实为细长三角斜线，长度中位数可
+        # 异常小（甘肃样本 1.62pt，而字高 8.7pt）；锚点过小会使
+        # max_char_size 把 SHX 字形笔画整批过滤（轴号全漏检）。
+        # 与字高交叉校验：锚点远小于字高时改用字高锚点。
+        if font_anchor is not None and median_len < max(2.5, 0.35 * float(np.median(font_hs_all))):
+            return font_anchor
+        return float(median_len)
+
     if paired_lens:
-        return float(np.median(paired_lens))
+        return _guarded(float(np.median(paired_lens)))
 
     dim_layer_lens = [
         a['length'] for a in arrows
         if a['length'] >= 2.5 and is_pure_dim_or_text_layer(a['layer'])
     ]
     if dim_layer_lens:
-        return float(np.median(dim_layer_lens))
+        return _guarded(float(np.median(dim_layer_lens)))
 
     # 动态虚拟尺度锚点：无可靠尺寸箭头时，以内嵌文本字高或 SHX 候选笔画尺寸推断
     font_hs = [t['font_h'] for t in (pdf_texts_pt or ()) if t.get('font_h', 0.0) >= 2.0]
@@ -333,8 +347,12 @@ def _is_plausible_shx_cluster(cx0, cy0, cx1, cy1, items, typical_arrow_len, near
     if long_dim / short_dim > 80.0:
         return False
 
-    # 2. 笔画数上下限（防止 1~2 条笔画构成的粗糙度勾号/引线折角，或 >1200 条笔画的密集几何填充）
-    if n_items < 3 or n_items > 1200:
+    # 2. 笔画数上下限（防止单笔画粗糙度勾号/引线折角，或 >1200 条笔画的密集几何填充）。
+    # 2 笔画字形（如轴号 1/7 的多点折线笔画）尺寸合理时放行，
+    # 甘肃轴号实测 2 笔画簇被此门控整批漏检。
+    if n_items < 2 or n_items > 1200:
+        return False
+    if n_items == 2 and all(len(it[5]['pts']) == 2 for it in items):
         return False
 
     # 3. 拦截纯 2 点直线段极端密集堆叠的几何/阀门填充图块（正常 SHX 文字单字平均仅 3~8 笔画）

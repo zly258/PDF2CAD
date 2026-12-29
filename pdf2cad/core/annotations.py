@@ -396,6 +396,17 @@ def _is_tick_candidate_layer(layer_name):
     return "AXIS" in lu or "轴线" in lu
 
 
+def _layers_compatible_for_tick(lay_a, lay_b):
+    """斜线与尺寸线图层兼容：同层、任一为 '0'，或同为标注类图层。
+
+    天正/报建图常把斜线放 DIM_SYMB、尺寸线放 PUB_DIM/尺寸线图层，
+    跨标注层拒绝会使整页 DIMENSION 重建为 0（郑州厂房实测）。
+    """
+    if lay_a == lay_b or lay_a == '0' or lay_b == '0':
+        return True
+    return is_annotation_layer(lay_a) and is_annotation_layer(lay_b)
+
+
 def _thin_triangle_tick_axis(pts):
     """闭合细长三角形斜线（建筑尺寸端点短划的线宽轮廓）→ 轴线段 (apex, base_mid)。
 
@@ -425,6 +436,38 @@ def _thin_triangle_tick_axis(pts):
     if abs(dx) < 0.28 * axis_len or abs(dy) < 0.28 * axis_len:
         return None
     return apex, base_mid, axis_len
+
+
+def _parallelogram_tick_axis(pts):
+    """4 点平行四边形斜线轮廓（天正报建图实测：长边约 5pt、短边约 1.4pt、
+    轴线 45°）→ 轴线段 (短边中点, 短边中点, 长边长) 或 None。"""
+    if len(pts) != 4:
+        return None
+    edges = []
+    for k in range(4):
+        a, b = pts[k], pts[(k + 1) % 4]
+        edges.append((math.hypot(b[0] - a[0], b[1] - a[1]), a, b))
+    lens = [e[0] for e in edges]
+    long_len, short_len = max(lens), min(lens)
+    if long_len < 1.6 or long_len > 18.0 or short_len > 0.45 * long_len:
+        return None
+    # 对边应近等长（平行四边形），排除一般四边形/梯形填充
+    if abs(lens[0] - lens[2]) > 0.2 * long_len or abs(lens[1] - lens[3]) > 0.2 * long_len:
+        return None
+    short_idx = [k for k in range(4) if lens[k] <= 0.45 * long_len]
+    if len(short_idx) != 2:
+        return None
+    mids = []
+    for k in short_idx:
+        _l, a, b = edges[k]
+        mids.append((0.5 * (a[0] + b[0]), 0.5 * (a[1] + b[1])))
+    dx, dy = mids[1][0] - mids[0][0], mids[1][1] - mids[0][1]
+    axis_len = math.hypot(dx, dy)
+    if axis_len < 1.6 or axis_len > 18.0:
+        return None
+    if abs(dx) < 0.28 * axis_len or abs(dy) < 0.28 * axis_len:
+        return None
+    return mids[0], mids[1], axis_len
 
 
 def _detect_architectural_tick_pairs(two_pt_lines, used_stroke_indices):
@@ -467,7 +510,7 @@ def _detect_architectural_tick_pairs(two_pt_lines, used_stroke_indices):
                 'len': seg_len,
                 'outline': (
                     list(l_info['pts'])
-                    if l_info.get('closed') and len(l_info.get('pts') or []) == 3
+                    if l_info.get('closed') and len(l_info.get('pts') or []) in (3, 4)
                     else None
                 ),
             })
@@ -512,7 +555,7 @@ def _detect_architectural_tick_pairs(two_pt_lines, used_stroke_indices):
                 continue
             if aci != tk1['aci']:
                 continue
-            if lay != tk1['layer'] and tk1['layer'] != '0' and lay != '0':
+            if not _layers_compatible_for_tick(lay, tk1['layer']):
                 continue
             if abs(vx * ux + vy * uy) < 0.985:
                 continue
@@ -680,7 +723,7 @@ def _detect_architectural_tick_pairs(two_pt_lines, used_stroke_indices):
                 tk = ticks[ti]
                 if tk['aci'] != aci:
                     continue
-                if tk['layer'] != lay and tk['layer'] != '0' and lay != '0':
+                if not _layers_compatible_for_tick(tk['layer'], lay):
                     continue
                 if math.hypot(tk['mid'][0] - p0[0], tk['mid'][1] - p0[1]) <= 1.6 * tk['len']:
                     cands0.append(ti)
@@ -692,7 +735,7 @@ def _detect_architectural_tick_pairs(two_pt_lines, used_stroke_indices):
                 tk = ticks[ti]
                 if tk['aci'] != aci:
                     continue
-                if tk['layer'] != lay and tk['layer'] != '0' and lay != '0':
+                if not _layers_compatible_for_tick(tk['layer'], lay):
                     continue
                 if math.hypot(tk['mid'][0] - p1[0], tk['mid'][1] - p1[1]) <= 1.6 * tk['len']:
                     cands1.append(ti)
@@ -784,7 +827,7 @@ def _detect_architectural_tick_pairs(two_pt_lines, used_stroke_indices):
                 tk = ticks[ti]
                 if tk['s_idx'] == l_idx or tk['aci'] != aci:
                     continue
-                if tk['layer'] != lay and tk['layer'] != '0' and lay != '0':
+                if not _layers_compatible_for_tick(tk['layer'], lay):
                     continue
                 d_end = math.hypot(tk['mid'][0] - ep_pt[0], tk['mid'][1] - ep_pt[1])
                 if d_end <= 1.7 * tk['len']:
@@ -1303,6 +1346,18 @@ def assemble_all_annotations(
                 short_stroke_ids.append(s_idx)
         elif box_size > max_char_size:
             long_segments.append((s_idx, s_info))
+
+    # 平行四边形实心斜线（solids_pt 中，郑州厂房报建图实测）入池
+    for _layer, _aci, _pts, _spos in solids_pt:
+        if len(_pts) == 4 and _is_tick_candidate_layer(_layer):
+            _axis = _parallelogram_tick_axis(_pts)
+            if _axis is not None:
+                two_pt_lines.append((_spos, _axis[0], _axis[1], _axis[2],
+                                     {'layer': _layer, 'aci': _aci, 'pts': list(_pts), 'closed': True}))
+                two_pt_line_ids.append(_spos)
+    _order = sorted(range(len(two_pt_lines)), key=lambda i: two_pt_lines[i][0])
+    two_pt_lines = [two_pt_lines[i] for i in _order]
+    two_pt_line_ids = [two_pt_line_ids[i] for i in _order]
 
     # 识别建筑/给排水斜线（45° 短划）尺寸端点对，并纳入统一尺寸组装管线
     tick_pairs = _detect_architectural_tick_pairs(two_pt_lines, used_stroke_indices)

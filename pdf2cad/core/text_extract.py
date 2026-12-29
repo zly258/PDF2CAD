@@ -279,6 +279,23 @@ def _extract_page_chars_fast(pdf_path, page_index=0):
     return chars_out
 
 
+def _digit_gap_breaks_cluster(prev_txt, next_txt, gap, base_h):
+    """嵌入文字聚类时数字-数字大间隙应断开（链式尺寸相邻标签防粘连）。
+
+    正常数字字内间隙远小于字高（TrueType 数字前进宽约 0.55 字高、
+    字形宽约 0.5 字高，间隙约 0.05 字高）；链式尺寸相邻标签间隙
+    可达 0.4 字高以上。仅数字与数字直接相邻时判断，小数点、空格、
+    字母参与的正常数字（如 '315.5'、'100 200'）不受影响。
+    """
+    if not prev_txt or not next_txt or base_h <= 0:
+        return False
+    return (
+        prev_txt[-1].isascii() and prev_txt[-1].isdigit()
+        and next_txt[0].isascii() and next_txt[0].isdigit()
+        and gap > 0.30 * base_h
+    )
+
+
 def extract_sorted_pdf_texts(pdf_path, bt_records, escaped_slashes=None, all_strokes_pt=None, page_index=0, plumber_doc=None):
     escaped_slashes = escaped_slashes or []
     all_strokes_pt = all_strokes_pt or []
@@ -512,6 +529,10 @@ def extract_sorted_pdf_texts(pdf_path, bt_records, escaped_slashes=None, all_str
                                     nearest_c["along"] - (cand["along"] + cand["char_w"]),
                                 )
                                 if char_gap > base_h * 0.08 and crosses_vertical_barrier(nearest_c, cand):
+                                    continue
+                                if _digit_gap_breaks_cluster(
+                                        nearest_c["txt"], cand["txt"],
+                                        char_gap, base_h):
                                     continue
                                 cluster.append(cand)
                                 used[j] = True

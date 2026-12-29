@@ -384,12 +384,33 @@ def _is_non_dimension_prose_text(txt):
     return True
 
 
+_RE_ZERO_COPY_LAYER = re.compile(r'^0(?:_CAD)?_COPY\d*$')
+_EXPLICIT_DIM_LAYER_KEYWORDS = ("DIM", "尺寸", "标注")
+
+
+def _is_zero_copy_layer(layer_name):
+    """'0' 层的复制层（如甘肃基础详图的 '0_cad_copy'，整层均为斜线三角）。"""
+    return bool(_RE_ZERO_COPY_LAYER.match(str(layer_name).upper()))
+
+
+def _has_explicit_dim_keyword(layer_name):
+    lu = str(layer_name).upper()
+    return any(k in lu for k in _EXPLICIT_DIM_LAYER_KEYWORDS)
+
+
 def _is_tick_candidate_layer(layer_name):
     """建筑斜线尺寸候选图层：标注/文字/默认 '0' 层，以及天正等软件把尺寸链放在
     AXIS/轴线层的情况（易门医院图实测：斜线三角、尺寸线、界线、SHX 数字均在
-    AXIS 层 aci=3/7）。图框/标题层始终排除；剖面/墙体等几何层仍排除防假阳性。"""
+    AXIS 层 aci=3/7）。图框/标题层始终排除；剖面/墙体等几何层仍排除防假阳性。
+
+    例外（甘肃基础平面 p29 实测）：详图斜线整层落在 '0_cad_copy'，尺寸线与
+    数字在 'BASE_SING_XT_DIM'/'剖面图尺寸标注' 层——后者因含'剖面'被几何层
+    判定覆盖，但图层名已明示尺寸标注，应按标注层处理。
+    """
     if is_title_or_frame_layer(layer_name):
         return False
+    if _is_zero_copy_layer(layer_name) or _has_explicit_dim_keyword(layer_name):
+        return True
     if is_annotation_layer(layer_name):
         return True
     lu = str(layer_name).upper()
@@ -397,14 +418,76 @@ def _is_tick_candidate_layer(layer_name):
 
 
 def _layers_compatible_for_tick(lay_a, lay_b):
-    """斜线与尺寸线图层兼容：同层、任一为 '0'，或同为标注类图层。
+    """斜线与尺寸线图层兼容：同层、任一为 '0'（含其复制层），或同为标注类图层。
 
     天正/报建图常把斜线放 DIM_SYMB、尺寸线放 PUB_DIM/尺寸线图层，
     跨标注层拒绝会使整页 DIMENSION 重建为 0（郑州厂房实测）。
     """
     if lay_a == lay_b or lay_a == '0' or lay_b == '0':
         return True
+    if _is_zero_copy_layer(lay_a) or _is_zero_copy_layer(lay_b):
+        return True
+    if _has_explicit_dim_keyword(lay_a) and _has_explicit_dim_keyword(lay_b):
+        return True
     return is_annotation_layer(lay_a) and is_annotation_layer(lay_b)
+
+
+def _stroke_crosses_chain_boundary(item, t1, ux, uy, dist_pt,
+                                   shared_left, shared_right, tol=0.35):
+    """笔画投影区间是否越过链式尺寸的共享端点边界。
+
+    item 为 (s_idx, x0, y0, x1, y1, s_info)。仅共享端点一侧设界：
+    本段数字即使标签宽于段距、字形部分越界，其投影区间仍与段区间
+    相交而保留；相邻段数字区间完全落在界外（p29 实测最近者距界
+    0.57pt）被排除。tol 容忍标签整体微偏移。
+    """
+    if not (shared_left or shared_right):
+        return False
+    projs = [
+        (x - t1[0]) * ux + (y - t1[1]) * uy
+        for x in (item[1], item[3]) for y in (item[2], item[4])
+    ]
+    if shared_left and max(projs) < -tol:
+        return True
+    if shared_right and min(projs) > dist_pt + tol:
+        return True
+    return False
+
+
+def _split_long_digit_chain_items(items, is_vert, raw_h_pt):
+    """独立纯数字长串按异常大字距拆组（链式尺寸未重建为 DIMENSION 时）。
+
+    items 为 (s_idx, x0, y0, x1, y1, s_info) 列表。仅当段间间隙同时
+    > 0.45*字高且 > 2.4*字内间隙中位数时拆分（p29 实测字内 1.38pt、
+    段间 >=4.74pt、字高 6.84pt）；字距均匀的正常长数字、整体字距
+    放宽的数字均不拆。返回分组列表，无拆分点时返回 None。
+    """
+    if len(items) < 4 or raw_h_pt <= 0:
+        return None
+    ordered = sorted(items, key=lambda it: it[2] if is_vert else it[1])
+    gaps = []  # (gap, split_index) split_index 为后一组起始下标
+    run_end = ordered[0][4] if is_vert else ordered[0][3]
+    for k in range(1, len(ordered)):
+        start = ordered[k][2] if is_vert else ordered[k][1]
+        end = ordered[k][4] if is_vert else ordered[k][3]
+        gaps.append((start - run_end, k))
+        run_end = max(run_end, end)
+    positive = sorted(g for g, _ in gaps if g > 0.05)
+    if len(positive) < 3:
+        return None
+    median_gap = positive[len(positive) // 2]
+    threshold = max(0.45 * raw_h_pt, 2.4 * median_gap)
+    split_at = [k for g, k in gaps if g > threshold]
+    if not split_at:
+        return None
+    groups = []
+    prev = 0
+    for k in split_at + [len(ordered)]:
+        groups.append(ordered[prev:k])
+        prev = k
+    if len(groups) < 2 or any(len(g) < 2 for g in groups):
+        return None
+    return groups
 
 
 def _thin_triangle_tick_axis(pts):
@@ -1416,6 +1499,29 @@ def assemble_all_annotations(
 
         is_tick_pair = bool(a1.get('is_tick') and a2.get('is_tick'))
         tick_s_ids = {a1.get('tick_s_idx'), a2.get('tick_s_idx')} if is_tick_pair else set()
+        # 链式尺寸共享端点：同层相邻段与本段共用一个斜线/箭头端点且共线，
+        # 该端点即文字簇边界（防跨段吞数字粘连，如 '4006006'）；孤立尺寸
+        # 无共享端点，标签宽于段距时不设界、不截断。
+        chain_shared_left = False
+        chain_shared_right = False
+        if dist_pt > 1e-6:
+            for q_idx, (q1, q2) in enumerate(dim_pairs):
+                if q_idx == p_idx or q1['layer'] != a1['layer']:
+                    continue
+                for q_tip, q_other in ((q1['tip'], q2['tip']),
+                                       (q2['tip'], q1['tip'])):
+                    perp_q = abs((q_other[0] - t1[0]) * nx
+                                 + (q_other[1] - t1[1]) * ny)
+                    if perp_q > max(1.0, 0.2 * alen):
+                        continue
+                    proj_q = ((q_other[0] - t1[0]) * ux
+                              + (q_other[1] - t1[1]) * uy)
+                    if (math.hypot(q_tip[0] - t1[0], q_tip[1] - t1[1]) <= 1.2
+                            and proj_q < -1.0):
+                        chain_shared_left = True
+                    elif (math.hypot(q_tip[0] - t2[0], q_tip[1] - t2[1]) <= 1.2
+                            and proj_q > dist_pt + 1.0):
+                        chain_shared_right = True
         # 斜线尺寸放宽流窗口：链式尺寸线整条折线只出现一次，流位置可离
         # 后续段斜线数十个笔画（易门实测链长 30~60）
         line_win = 90 if is_tick_pair else 10
@@ -1726,9 +1832,16 @@ def assemble_all_annotations(
                     )
                 else:
                     seed = local_multi_pt_strokes[0]
-                cluster = [seed]
-                remaining_m = [c for c in local_multi_pt_strokes if c is not seed]
-                changed = True
+                # 种子落在链式边界外说明本段无居中标签（邻段数字更靠近
+                # 中点），宁可无文字由测量值回填，也不误绑邻段数字
+                if _stroke_crosses_chain_boundary(
+                        seed, t1, ux, uy, dist_pt,
+                        chain_shared_left, chain_shared_right):
+                    seed = None
+                cluster = [seed] if seed is not None else []
+                remaining_m = [c for c in local_multi_pt_strokes if c is not seed] \
+                    if seed is not None else []
+                changed = bool(cluster)
                 while changed:
                     changed = False
                     c_x0 = min(c[1] for c in cluster)
@@ -1740,17 +1853,27 @@ def assemble_all_annotations(
                         base_diff = abs(item[2] - seed[2]) if is_horiz else abs(item[1] - seed[1])
                         gap = max(0.0, max(item[1], c_x0) - min(item[3], c_x1)) if is_horiz else \
                               max(0.0, max(item[2], c_y0) - min(item[4], c_y1))
-                        if base_diff <= alen * 0.55 and gap <= alen * 1.6:
+                        if base_diff <= alen * 0.55 and gap <= alen * 1.6 and not \
+                                _stroke_crosses_chain_boundary(
+                                    item, t1, ux, uy, dist_pt,
+                                    chain_shared_left, chain_shared_right):
                             cluster.append(item)
                             changed = True
                         else:
                             next_rem.append(item)
                     remaining_m = next_rem
 
-                c_x0, c_y0 = min(c[1] for c in cluster), min(c[2] for c in cluster)
-                c_x1, c_y1 = max(c[3] for c in cluster), max(c[4] for c in cluster)
-                c_h = (c_y1 - c_y0) if is_horiz else (c_x1 - c_x0)
-                for item in local_two_pt_strokes:
+                if cluster:
+                    c_x0, c_y0 = min(c[1] for c in cluster), min(c[2] for c in cluster)
+                    c_x1, c_y1 = max(c[3] for c in cluster), max(c[4] for c in cluster)
+                    c_h = (c_y1 - c_y0) if is_horiz else (c_x1 - c_x0)
+                else:
+                    c_x0 = c_y0 = c_x1 = c_y1 = c_h = 0.0
+                for item in local_two_pt_strokes if cluster else []:
+                    if _stroke_crosses_chain_boundary(
+                            item, t1, ux, uy, dist_pt,
+                            chain_shared_left, chain_shared_right):
+                        continue
                     iw, ih = item[3] - item[1], item[4] - item[2]
                     if max(iw, ih) <= max(c_h * 1.65, alen * 1.5):
                         if is_horiz and abs(0.5 * (item[2] + item[4]) - 0.5 * (c_y0 + c_y1)) <= c_h * 0.6 and \
@@ -1765,6 +1888,12 @@ def assemble_all_annotations(
                 best_sc = None
                 best_d = float('inf')
                 for scx0, scy0, scx1, scy1, sc_items in sub_clusters:
+                    sc_items = [
+                        it for it in sc_items
+                        if not _stroke_crosses_chain_boundary(
+                            it, t1, ux, uy, dist_pt,
+                            chain_shared_left, chain_shared_right)
+                    ]
                     if len(sc_items) >= 2:
                         d_m = math.hypot(0.5 * (scx0 + scx1) - mx, 0.5 * (scy0 + scy1) - my)
                         if d_m < best_d:
@@ -2001,6 +2130,32 @@ def assemble_all_annotations(
                         f"{auto_scale:.4f} mm/pt 不一致，反推样本 {len(valid_ratios)} 个较充足，"
                         "已保留尺寸反推比例，请复核图面标注是否为局部详图比例。"
                     )
+    # 无比例标注文字、靠尺寸反推主导比例时，若另有 >=4 个尺寸符合另一
+    # 标准比例（局部详图，如基础平面 1:100 + 剖面详图 1:30），同样警告
+    # 多比例，避免详图尺寸测量值与文字不一致却无提示
+    if arch_plot_n is not None and not scale_multi and valid_ratios:
+        other_clusters = []
+        for _n in _STANDARD_ARCH_PLOT_SCALES:
+            if _n == arch_plot_n:
+                continue
+            _target = _n * paper_scale
+            _cnt = sum(
+                1 for r in valid_ratios
+                if abs(r - _target) / _target <= 0.035
+            )
+            if _cnt >= 4:
+                other_clusters.append((_cnt, _n))
+        if other_clusters:
+            other_clusters.sort(reverse=True)
+            scale_multi = True
+            clusters_txt = "、".join(
+                f"1:{_n}×{_cnt}" for _cnt, _n in other_clusters[:3])
+            scale_warnings.append(
+                f"⚠ 多比例页：尺寸反推主导比例 1:{arch_plot_n}，另有尺寸"
+                f"符合 {clusters_txt}，疑似局部详图多比例；已按主导比例"
+                "整页输出，局部详图区域尺寸测量值将偏离其标注文字，"
+                "请逐视口复核尺寸。"
+            )
     # 比例置信度：标注样本数与内点一致性 / 标注来源（多比例主导应用标 low 提示复核）
     if scale_source == "metric_scale_label_dominant_multi":
         scale_confidence = "low"
@@ -2366,7 +2521,40 @@ def assemble_all_annotations(
                     for k in range(len(segments_pt) - 1)
                 )
             )
-            if has_gapped_segs:
+            # 链式尺寸未重建为 DIMENSION 时的独立数字长串（如
+            # '350500500350'）：按异常大字距拆组、逐组识别校验后分别
+            # 输出；任一组不是 >=2 位纯数字则整串保留，防误拆正常数字
+            digit_chain_groups = None
+            if full_txt.isdigit() and len(full_txt) >= 6 and unk_cnt == 0:
+                digit_chain_groups = _split_long_digit_chain_items(
+                    items, is_vert, raw_h_pt)
+            split_texts = []
+            if digit_chain_groups:
+                for grp in digit_chain_groups:
+                    grp_strokes = [
+                        it[5]['pts']
+                        for it in sorted(grp, key=lambda x: x[2] if is_vert else x[1])
+                    ]
+                    grp_info = recognizer.recognize_cluster_with_fidelity(
+                        grp_strokes, angle_deg=ang)
+                    grp_txt = (grp_info["text"] or "").strip()
+                    if not (grp_txt.isdigit() and len(grp_txt) >= 2
+                            and grp_info["unk_cnt"] == 0):
+                        split_texts = []
+                        break
+                    gx0 = min(it[1] for it in grp)
+                    gy0 = min(it[2] for it in grp)
+                    gx1 = max(it[3] for it in grp)
+                    split_texts.append((grp_txt, gx0, gy0, gx1))
+                if split_texts and sum(len(t[0]) for t in split_texts) != len(full_txt):
+                    split_texts = []
+            if split_texts:
+                for grp_txt, gx0, gy0, gx1 in split_texts:
+                    ins_x = (gx1 if is_vert else gx0) * auto_scale
+                    ins_y = gy0 * auto_scale
+                    standalone_shx_texts.append(
+                        (lay_out, aci_out, grp_txt, ins_x, ins_y, h_mm, ang))
+            elif has_gapped_segs:
                 for seg_x0_off, _, seg_txt, _ in segments_pt:
                     if not seg_txt:
                         continue

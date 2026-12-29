@@ -74,6 +74,300 @@ def _elevation_triangle_shape(pts):
     return w, h, apex, top_y
 
 
+def _dist_pt_seg(pt, a, b):
+    """点到线段距离。"""
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    seg2 = dx * dx + dy * dy
+    if seg2 <= 0:
+        return math.hypot(pt[0] - a[0], pt[1] - a[1])
+    t = max(0.0, min(1.0, ((pt[0] - a[0]) * dx + (pt[1] - a[1]) * dy) / seg2))
+    return math.hypot(pt[0] - (a[0] + t * dx), pt[1] - (a[1] + t * dy))
+
+
+# 剖切吸收时不碰的建筑构件图层：剖切线端段常与墙线端点相接，
+# 若按连通性无条件吸收会把墙体碎片吞进 SECTION_MARK。
+_SECTION_EXCLUDE_LAYER_KEYWORDS = (
+    "WALL", "墙", "柱", "梁", "门窗", "楼梯", "台基", "屋面", "基础", "PUB_TITLE",
+)
+
+
+def _is_section_absorbable_layer(layer):
+    lu = str(layer).upper()
+    if is_title_or_frame_layer(lu):
+        return False
+    return not any(k in lu for k in _SECTION_EXCLUDE_LAYER_KEYWORDS)
+
+
+def _absorb_section_marker(tx, ty, th, lines_out, polylines_out, solids_out,
+                           used_line_ids, used_poly_ids, used_solid_indices,
+                           scale_from_pt):
+    """剖切符号完整吸收：箭头 chevron + 填充碎片 + 剖切线/方向线端段。
+
+    天正剖切符号由大箭头（两条等长斜边构成的 chevron，边长约 3.1h、
+    夹角约 90°，编号在箭头内侧）、方向线与剖切位置线端段（约 9h）
+    组成；流水线阶段箭头描边还碎成小三角填充片（polyline/solid）。
+    先按 chevron 几何定位箭头，再吸收其所在实体、箭头带内碎片，
+    最后沿端点连通性吸收与箭头轴线/底边平行的端段（限深、限距、
+    排除建筑构件图层，防止吞墙）。超长线段在界内截断吸收、界外
+    部分留回模型空间，几何不丢失。找不到 chevron 时返回 None，
+    调用方退回只封装标签的旧行为。
+    返回相对标签插入点的 (polylines, lines, solids)。
+    """
+    cx, cy = tx + 0.9 * th, ty + 0.35 * th
+    # 1) chevron 斜边候选：长度 1.8h–4.5h、端点在标签 5h 内的线段
+    edges = []  # (kind, idx, a, b)
+    for l_idx, (l_lay, _aci, lp0, lp1) in enumerate(lines_out):
+        if l_idx in used_line_ids or not _is_section_absorbable_layer(l_lay):
+            continue
+        if 1.8 * th < math.hypot(lp1[0] - lp0[0], lp1[1] - lp0[1]) < 4.5 * th \
+                and math.hypot(lp0[0] - cx, lp0[1] - cy) < 5 * th \
+                and math.hypot(lp1[0] - cx, lp1[1] - cy) < 5 * th:
+            edges.append(('line', l_idx, lp0, lp1))
+    for p_idx, (p_lay, _aci, pts, is_closed) in enumerate(polylines_out):
+        if p_idx in used_poly_ids or not _is_section_absorbable_layer(p_lay) \
+                or not (2 <= len(pts) <= 12):
+            continue
+        if min(p[0] for p in pts) > cx + 5 * th or max(p[0] for p in pts) < cx - 5 * th \
+                or min(p[1] for p in pts) > cy + 5 * th \
+                or max(p[1] for p in pts) < cy - 5 * th:
+            continue
+        seq = list(pts) + ([pts[0]] if is_closed and len(pts) > 2 else [])
+        for a, b in zip(seq, seq[1:]):
+            if 1.8 * th < math.hypot(b[0] - a[0], b[1] - a[1]) < 4.5 * th \
+                    and math.hypot(a[0] - cx, a[1] - cy) < 5 * th \
+                    and math.hypot(b[0] - cx, b[1] - cy) < 5 * th:
+                edges.append(('poly', p_idx, a, b))
+    best = None
+    for i, e1 in enumerate(edges):
+        for e2 in edges[i + 1:]:
+            for tip, b1 in ((e1[2], e1[3]), (e1[3], e1[2])):
+                for tip2, b2 in ((e2[2], e2[3]), (e2[3], e2[2])):
+                    if math.hypot(tip[0] - tip2[0], tip[1] - tip2[1]) > 0.06 * th:
+                        continue
+                    l1 = math.hypot(b1[0] - tip[0], b1[1] - tip[1])
+                    l2 = math.hypot(b2[0] - tip[0], b2[1] - tip[1])
+                    if max(l1, l2) > 1.7 * min(l1, l2):
+                        continue
+                    cosang = ((b1[0] - tip[0]) * (b2[0] - tip[0])
+                              + (b1[1] - tip[1]) * (b2[1] - tip[1])) / (l1 * l2)
+                    if not (-0.57 < cosang < 0.57):  # 夹角 55°–125°
+                        continue
+                    mx, my = 0.5 * (b1[0] + b2[0]), 0.5 * (b1[1] + b2[1])
+                    axis_len = math.hypot(tip[0] - mx, tip[1] - my)
+                    if not (1.0 * th < axis_len < 3.5 * th):
+                        continue
+                    if math.hypot(mx - cx, my - cy) > 2.2 * th:
+                        continue
+                    ux, uy = (tip[0] - mx) / axis_len, (tip[1] - my) / axis_len
+                    proj = (cx - mx) * ux + (cy - my) * uy
+                    perp = abs((cx - mx) * uy - (cy - my) * ux)
+                    if not (-1.3 * th < proj < axis_len + 0.3 * th) or perp > 1.3 * th:
+                        continue
+                    score = (math.hypot(mx - cx, my - cy) / th
+                             + abs(l1 - l2) / th + abs(cosang))
+                    if best is None or score < best[0]:
+                        best = (score, tip, b1, b2, (ux, uy),
+                                {(e1[0], e1[1]), (e2[0], e2[1])})
+    if best is None:
+        return None
+    _score, tip, b1, b2, (ux, uy), seed_entities = best
+    vx, vy = -uy, ux  # 底边方向
+
+    block_polys, block_lines, block_solids = [], [], []
+    absorbed_vertices = []
+    absorbed_segments = []
+    excluded = set()  # 截断后留回模型空间的余段，不得再次吸收
+
+    def _rel(pt):
+        return (pt[0] - tx, pt[1] - ty)
+
+    def _register(pts):
+        absorbed_vertices.extend(pts)
+        absorbed_segments.extend(zip(pts, pts[1:]))
+
+    def absorb_line(idx, p0=None, p1=None):
+        l_lay, l_aci, lp0, lp1 = lines_out[idx]
+        p0 = lp0 if p0 is None else p0
+        p1 = lp1 if p1 is None else p1
+        used_line_ids.add(idx)
+        block_lines.append((l_lay, l_aci, _rel(p0), _rel(p1)))
+        _register([p0, p1])
+
+    def absorb_poly(idx, pts=None, is_closed=None):
+        p_lay, p_aci, orig_pts, orig_closed = polylines_out[idx]
+        pts = list(orig_pts) if pts is None else list(pts)
+        is_closed = orig_closed if is_closed is None else is_closed
+        used_poly_ids.add(idx)
+        block_polys.append((p_lay, p_aci, [_rel(p) for p in pts], is_closed))
+        _register(pts + ([pts[0]] if is_closed and len(pts) > 2 else []))
+
+    def _radius(pt):
+        return math.hypot(pt[0] - tx, pt[1] - ty)
+
+    # 2) 吸收 chevron 所在实体；超界折线只吸收含箭尖的界内子链
+    for kind, idx in sorted(seed_entities):
+        if kind == 'line':
+            absorb_line(idx)
+            continue
+        _lay, _aci, pts, is_closed = polylines_out[idx]
+        if all(_radius(p) <= 16 * th for p in pts):
+            absorb_poly(idx)
+            continue
+        tip_i = min(range(len(pts)),
+                    key=lambda i: math.hypot(pts[i][0] - tip[0], pts[i][1] - tip[1]))
+        lo = tip_i
+        while lo > 0 and _radius(pts[lo - 1]) <= 16 * th:
+            lo -= 1
+        hi = tip_i
+        while hi < len(pts) - 1 and _radius(pts[hi + 1]) <= 16 * th:
+            hi += 1
+        absorb_poly(idx, pts[lo:hi + 1], False)
+        for rem in (pts[:lo + 1], pts[hi:]):
+            if len(rem) >= 2:
+                polylines_out.append((_lay, _aci, list(rem), False))
+                excluded.add(('poly', len(polylines_out) - 1))
+
+    # 3) 箭头带内填充碎片：小闭合三角 polyline / solid / 短线
+    def _in_arrow_band(pts):
+        return all(min(_dist_pt_seg(p, tip, b1), _dist_pt_seg(p, tip, b2)) <= 0.8 * th
+                   and math.hypot(p[0] - cx, p[1] - cy) <= 5 * th for p in pts)
+
+    for p_idx, (p_lay, _aci, pts, is_closed) in enumerate(polylines_out):
+        if p_idx in used_poly_ids or not is_closed or not (3 <= len(pts) <= 6):
+            continue
+        if _is_section_absorbable_layer(p_lay) and _in_arrow_band(pts):
+            absorb_poly(p_idx)
+    for l_idx, (l_lay, _aci, lp0, lp1) in enumerate(lines_out):
+        if l_idx in used_line_ids or not _is_section_absorbable_layer(l_lay):
+            continue
+        if math.hypot(lp1[0] - lp0[0], lp1[1] - lp0[1]) <= 2 * th \
+                and _in_arrow_band([lp0, lp1]):
+            absorb_line(l_idx)
+    for s_idx, s_item in enumerate(solids_out or []):
+        if s_idx in used_solid_indices or len(s_item) < 3:
+            continue
+        s_lay, s_aci, s_pts = s_item[0], s_item[1], s_item[2]
+        if not _is_section_absorbable_layer(s_lay):
+            continue
+        pts_mm = [(p[0] * scale_from_pt, p[1] * scale_from_pt) for p in s_pts]
+        if pts_mm and _in_arrow_band(pts_mm):
+            used_solid_indices.add(s_idx)
+            block_solids.append((s_lay, s_aci, [_rel(p) for p in pts_mm]))
+            _register(pts_mm)
+
+    # 4) 连通端段 BFS：与轴线/底边平行、端点与已吸收顶点相接、限距限长。
+    # 只认端点-顶点相接，不认 T 型接头：墙线/尺寸线端点落在剖切位置
+    # 线上很常见（配殿 1-1 实测误吞 10.8h 横线），而方向线/位置线/
+    # 底边之间均为端点相接。
+    _vertex_grid = {}
+
+    def _rebuild_vertex_grid():
+        _vertex_grid.clear()
+        for v in absorbed_vertices:
+            key = (int(v[0] // th), int(v[1] // th))
+            _vertex_grid.setdefault(key, []).append(v)
+
+    def _touching(endpoints):
+        for ep in endpoints:
+            gx, gy = int(ep[0] // th), int(ep[1] // th)
+            for dx in (-1, 0, 1):
+                for dy in (-1, 0, 1):
+                    for v in _vertex_grid.get((gx + dx, gy + dy), ()):
+                        if math.hypot(ep[0] - v[0], ep[1] - v[1]) <= 0.4 * th:
+                            return ep
+        return None
+
+    def _parallel_edges(pts):
+        for a, b in zip(pts, pts[1:]):
+            elen = math.hypot(b[0] - a[0], b[1] - a[1])
+            if elen <= 0.1 * th:
+                continue
+            du = abs((b[0] - a[0]) * ux + (b[1] - a[1]) * uy) / elen
+            dv = abs((b[0] - a[0]) * vx + (b[1] - a[1]) * vy) / elen
+            if max(du, dv) < 0.978:  # 与轴线/底边夹角 >12°
+                return False
+        return True
+
+    for _round in range(4):
+        _rebuild_vertex_grid()
+        absorbed_any = False
+        for l_idx, (l_lay, l_aci, lp0, lp1) in enumerate(lines_out):
+            if l_idx in used_line_ids or ('line', l_idx) in excluded:
+                continue
+            lu = str(l_lay).upper()
+            if not _is_section_absorbable_layer(l_lay) \
+                    or "HATCH" in lu or "填充" in lu:
+                continue
+            seg_len = math.hypot(lp1[0] - lp0[0], lp1[1] - lp0[1])
+            if seg_len > 60 * th or not _parallel_edges([lp0, lp1]):
+                continue
+            touch = _touching([lp0, lp1])
+            if touch is None:
+                continue
+            far = lp1 if touch == lp0 else lp0
+            if _radius(far) <= 16 * th and seg_len <= 22 * th:
+                absorb_line(l_idx)
+            elif _radius(touch) < 14 * th:
+                # 超长剖切线：界内端段吸收，界外余段留回模型空间
+                bound = 14 * th
+                dx, dy = far[0] - touch[0], far[1] - touch[1]
+                # |touch + t*d - label|^2 = bound^2，取 (0,1) 内解
+                fx, fy = touch[0] - tx, touch[1] - ty
+                qa = dx * dx + dy * dy
+                qb = 2 * (fx * dx + fy * dy)
+                qc = fx * fx + fy * fy - bound * bound
+                disc = qb * qb - 4 * qa * qc
+                if disc < 0 or qa <= 0:
+                    continue
+                t_hit = (-qb + math.sqrt(disc)) / (2 * qa)
+                if not (0 < t_hit < 1):
+                    continue
+                cut = (touch[0] + t_hit * dx, touch[1] + t_hit * dy)
+                absorb_line(l_idx, touch, cut)
+                lines_out[l_idx] = (l_lay, l_aci, cut, far)
+                used_line_ids.discard(l_idx)
+                excluded.add(('line', l_idx))
+            else:
+                continue
+            absorbed_any = True
+        for p_idx, (p_lay, _aci, pts, is_closed) in enumerate(polylines_out):
+            if p_idx in used_poly_ids or ('poly', p_idx) in excluded or is_closed \
+                    or not (2 <= len(pts) <= 10):
+                continue
+            lu = str(p_lay).upper()
+            if not _is_section_absorbable_layer(p_lay) \
+                    or "HATCH" in lu or "填充" in lu:
+                continue
+            total = sum(math.hypot(b[0] - a[0], b[1] - a[1])
+                        for a, b in zip(pts, pts[1:]))
+            if total > 22 * th or not _parallel_edges(pts):
+                continue
+            if all(_radius(p) <= 16 * th for p in pts):
+                if _touching([pts[0], pts[-1]]) is not None:
+                    absorb_poly(p_idx)
+                    absorbed_any = True
+            else:
+                # 超界折线：只吸收自相接端起的界内子链，余段留回
+                for rev in (False, True):
+                    seq = list(reversed(pts)) if rev else list(pts)
+                    if _touching([seq[0]]) is None:
+                        continue
+                    hi = 0
+                    while hi < len(seq) - 1 and _radius(seq[hi + 1]) <= 16 * th:
+                        hi += 1
+                    if hi < 1:
+                        continue
+                    absorb_poly(p_idx, seq[:hi + 1], False)
+                    polylines_out[p_idx] = (p_lay, _aci, seq[hi:], False)
+                    used_poly_ids.discard(p_idx)
+                    excluded.add(('poly', p_idx))
+                    absorbed_any = True
+                    break
+        if not absorbed_any:
+            break
+    return block_polys, block_lines, block_solids
+
+
 def _weld_leader_geometry(polylines_rel, lines_rel, tol=0.6):
     """
     通用引出线几何拓扑焊合器：
@@ -679,6 +973,24 @@ def deduplicate_and_instantiate_block_references(sym_blocks_out):
         for (_, _, cx1, cy1, cr1), (_, _, cx2, cy2, cr2) in zip(circs1, circs2):
             if math.hypot(cx1 - cx2, cy1 - cy2) > tol or abs(cr1 - cr2) > max(tol, 0.05 * max(cr1, cr2)):
                 return False
+        # SOLID 填充碎片（如剖切箭头带碎片）同样必须比对：否则合并块
+        # 定义时非规范块的碎片几何会丢失。
+        solids1 = sb1.get('solids', [])
+        solids2 = sb2.get('solids', [])
+        if len(solids1) != len(solids2):
+            return False
+        unmatched = list(solids2)
+        for _lay1, _aci1, pts1 in solids1:
+            hit = None
+            for j, (_lay2, _aci2, pts2) in enumerate(unmatched):
+                if len(pts1) == len(pts2) and all(
+                        any(math.hypot(a[0] - b[0], a[1] - b[1]) <= tol for b in pts2)
+                        for a in pts1):
+                    hit = j
+                    break
+            if hit is None:
+                return False
+            unmatched.pop(hit)
         return True
 
     canonical_blocks = []
@@ -1232,6 +1544,36 @@ def assemble_annotation_blocks(
         shape = _elevation_triangle_shape(pts)
         if shape is not None:
             _elev_tris.append((p_idx, shape))
+    # tier-2 引线兜底的预筛：水平/垂直线段与尺寸箭头尖端。
+    # 三角被填成 HATCH 吞掉时（厂房立面页实测），数值下方仍有水平
+    # 引线（长 2.5h–16h、基线下 0.05h–1.3h，原型规则）；但表格单元格
+    # 底边、尺寸线也满足该形态，低置信判定必须叠加防误检门控（见下）。
+    _horiz_segs = []  # (kind, idx, layer, x0, x1, y) kind: 'line'/'poly'
+    _vert_segs = []   # (x, y0, y1)
+    for l_idx, (l_lay, l_aci, lp0, lp1) in enumerate(lines_out):
+        dx, dy = lp1[0] - lp0[0], lp1[1] - lp0[1]
+        if abs(dy) <= 0.02 * abs(dx) and abs(dx) > 0:
+            _horiz_segs.append(('line', l_idx, l_lay, min(lp0[0], lp1[0]),
+                                max(lp0[0], lp1[0]), 0.5 * (lp0[1] + lp1[1])))
+        elif abs(dx) <= 0.02 * abs(dy) and abs(dy) > 0:
+            _vert_segs.append((0.5 * (lp0[0] + lp1[0]),
+                               min(lp0[1], lp1[1]), max(lp0[1], lp1[1])))
+    for p_idx, (p_lay, p_aci, pts, is_closed) in enumerate(polylines_out):
+        if is_closed or not (2 <= len(pts) <= 4):
+            continue
+        pxs = [p[0] for p in pts]
+        pys = [p[1] for p in pts]
+        if max(pys) - min(pys) <= 0.02 * (max(pxs) - min(pxs)) and max(pxs) > min(pxs):
+            _horiz_segs.append(('poly', p_idx, p_lay, min(pxs), max(pxs),
+                                0.5 * (min(pys) + max(pys))))
+    _arrow_tips_mm = [
+        (a['tip'][0] * scale_from_pt, a['tip'][1] * scale_from_pt)
+        for a in single_arrows_pt if a['solid_id'] not in used_solid_indices
+    ]
+    _numeric_texts = [
+        (t[3], t[4], t[5]) for t in texts_out
+        if re.match(r'^[±+\-]?\d+(?:\.\d+)?$', t[2].strip()) and t[5] > 0
+    ]
     for t_idx, (t_lay, t_aci, txt, tx, ty, th, tang) in enumerate(texts_out):
         if t_idx in used_text_ids or is_title_or_frame_layer(t_lay) or th <= 0:
             continue
@@ -1328,10 +1670,98 @@ def assemble_annotation_blocks(
                         best_score = score
                         best_p_idx = p_idx
                         base_pt = pts[0]
-        if best_p_idx is not None or best_line_ids:
+        best_leader = None
+        if best_p_idx is None and not best_line_ids and is_elev_value \
+                and (abs(tang) <= 5.0 or abs(abs(tang) - 360.0) <= 5.0):
+            # tier-2 引线兜底（低置信）：三角被 HATCH 吞掉时，用数值
+            # 下方水平引线判定。防表格/尺寸线误检门控：
+            # ①引线两端都有竖向单元格边（或跨距内 ≥2 条竖线贯穿）→ 表格；
+            # ②引线上方有与之对齐的水平顶边 → 表格行；
+            # ③引线跨距内还压着另一个数值 → 长边框/多单元格；
+            # ④同行 ≥3 个等距数值 → 表格列；
+            # ⑤引线端点有尺寸箭头尖端 → 尺寸线；
+            # ⑥表格/标题栏图层不参与。
+            best_leader_score = float('inf')
+            for kind, seg_idx, seg_lay, sx0, sx1, sy in _horiz_segs:
+                if kind == 'line' and seg_idx in used_line_ids:
+                    continue
+                if kind == 'poly' and seg_idx in used_poly_ids:
+                    continue
+                seg_lu = str(seg_lay).upper()
+                if is_title_or_frame_layer(seg_lay) or "TABLE" in seg_lu \
+                        or "表格" in seg_lu or "HATCH" in seg_lu or "填充" in seg_lu:
+                    continue
+                seg_len = sx1 - sx0
+                if not (2.5 * th < seg_len < 16 * th):
+                    continue
+                if not (ty - 1.3 * th < sy < ty - 0.05 * th):
+                    continue
+                if not (tx - 4 * th <= sx0 <= tx + 1.0 * th and sx1 >= tx + 1.8 * th):
+                    continue
+                # ③ 引线跨距内不得再压另一个数值文字
+                if any(abs(ny - ty) < 0.6 * th and sx0 - 0.3 * th <= nx <= sx1 - 0.8 * th
+                       and abs(nx - tx) > 0.8 * th
+                       for nx, ny, nh in _numeric_texts):
+                    continue
+                # ① 竖向单元格边：位于引线端点附近或跨距内，贯穿文字行
+                cell_sides = 0
+                for vx, vy0, vy1 in _vert_segs:
+                    if vy1 - vy0 < 1.3 * th:
+                        continue
+                    if not (vy0 <= sy + 0.2 * th and vy1 >= ty + 0.9 * th):
+                        continue
+                    if sx0 - 0.4 * th <= vx <= sx1 + 0.4 * th:
+                        cell_sides += 1
+                if cell_sides >= 2:
+                    continue
+                # ② 上方对齐的水平顶边（表格行顶/底边成对出现）
+                if any(ty + 0.9 * th < oy < ty + 2.4 * th
+                       and abs(ox0 - sx0) < 1.0 * th and abs(ox1 - sx1) < 1.0 * th
+                       for _k, _i, _l, ox0, ox1, oy in _horiz_segs):
+                    continue
+                # ⑤ 尺寸箭头尖端落在引线端点 → 尺寸线而非标高引线
+                if any(abs(ay - sy) < 0.6 * th
+                       and min(abs(ax - sx0), abs(ax - sx1)) < 0.6 * th
+                       for ax, ay in _arrow_tips_mm):
+                    continue
+                # ④ 同行等距数值列（表格列间距规则，标高点间距不规则）
+                row_xs = sorted(
+                    nx for nx, ny, nh in _numeric_texts
+                    if abs(ny - ty) < 0.35 * th and abs(nx - tx) <= 24 * th
+                    and 0.7 * th < nh < 1.4 * th
+                )
+                if len(row_xs) >= 4:
+                    gaps = [b - a for a, b in zip(row_xs, row_xs[1:])]
+                    if gaps and all(3 * th < g < 12 * th for g in gaps) \
+                            and max(gaps) < 1.6 * min(gaps):
+                        continue
+                score = abs((ty - sy) - 0.4 * th) + abs(sx0 - (tx - 0.4 * th)) * 0.3
+                if score < best_leader_score:
+                    best_leader_score = score
+                    best_leader = (kind, seg_idx, sy)
+            if best_leader is not None:
+                base_pt = (tx, best_leader[2])
+        if best_p_idx is not None or best_line_ids or best_leader is not None:
             used_text_ids.add(t_idx)
             base_x, base_y = base_pt
-            if best_p_idx is not None:
+            if best_leader is not None:
+                # tier-2：只吸收引线本身，三角残片若在模型空间则保留原处
+                kind, seg_idx, _sy = best_leader
+                if kind == 'line':
+                    used_line_ids.add(seg_idx)
+                    l_lay, l_aci, lp0, lp1 = lines_out[seg_idx]
+                    elev_polys = []
+                    elev_lines = [(l_lay, l_aci,
+                                   (lp0[0] - base_x, lp0[1] - base_y),
+                                   (lp1[0] - base_x, lp1[1] - base_y))]
+                else:
+                    used_poly_ids.add(seg_idx)
+                    p_lay, p_aci, pts, is_closed = polylines_out[seg_idx]
+                    elev_polys = [(p_lay, p_aci,
+                                   [(pt[0] - base_x, pt[1] - base_y) for pt in pts],
+                                   is_closed)]
+                    elev_lines = []
+            elif best_p_idx is not None:
                 used_poly_ids.add(best_p_idx)
                 p_lay, p_aci, pts, is_closed = polylines_out[best_p_idx]
                 elev_polys = [(p_lay, p_aci, [(pt[0] - base_x, pt[1] - base_y) for pt in pts], is_closed)]
@@ -1414,43 +1844,50 @@ def assemble_annotation_blocks(
                 'texts': r_texts,
             })
 
-    # 2B. 剖切标签块 (SECTION_MARK)：1-1 / A-A 形式标签 + 附近剖切线证据。
-    # 只封装标签本身为带 LABEL 属性的块，剖切线/箭头不吸收、留在模型空间
-    # （完整剖切符号吸收是后续工作）；无剖切线证据的同形文字（如表格编号）
-    # 不封装。图层无关，中文图「文字/标注/轮廓」层均可。
+    # 2B. 剖切符号块 (SECTION_MARK)：1-1 / A-A 形式标签 + 箭头 chevron。
+    # 完整吸收箭头、填充碎片与剖切线/方向线端段（几何移入块内不丢失，
+    # 见 _absorb_section_marker）；无 chevron 的画法退回旧行为——附近有
+    # 剖切线证据时只封装标签；无证据的同形文字（如表格编号）不封装。
+    # 图层无关，中文图「文字/标注/轮廓」层均可。
     for t_idx, (t_lay, t_aci, txt, tx, ty, th, tang) in enumerate(texts_out):
         if t_idx in used_text_ids or is_title_or_frame_layer(t_lay) or th <= 0:
             continue
         label = txt.strip()
         if not _SECTION_LABEL_RE.match(label):
             continue
-        cx_s, cy_s = tx + th, ty + th * 0.35
-        evidence = 0
-        for p_idx, (p_lay, p_aci, pts, is_cl) in enumerate(polylines_out):
-            if p_idx in used_poly_ids or is_title_or_frame_layer(p_lay):
-                continue
-            if any(math.hypot(px - cx_s, py - cy_s) < 6 * th for px, py in pts):
-                evidence += 1
-                break
-        if not evidence:
-            for l_idx, (l_lay, l_aci, lp0, lp1) in enumerate(lines_out):
-                if l_idx in used_line_ids or is_title_or_frame_layer(l_lay):
+        absorbed = _absorb_section_marker(
+            tx, ty, th, lines_out, polylines_out, solids_out,
+            used_line_ids, used_poly_ids, used_solid_indices, scale_from_pt,
+        )
+        if absorbed is None:
+            cx_s, cy_s = tx + th, ty + th * 0.35
+            evidence = 0
+            for p_idx, (p_lay, p_aci, pts, is_cl) in enumerate(polylines_out):
+                if p_idx in used_poly_ids or is_title_or_frame_layer(p_lay):
                     continue
-                if min(math.hypot(lp0[0] - cx_s, lp0[1] - cy_s),
-                       math.hypot(lp1[0] - cx_s, lp1[1] - cy_s)) < 6 * th:
+                if any(math.hypot(px - cx_s, py - cy_s) < 6 * th for px, py in pts):
                     evidence += 1
                     break
-        if not evidence:
-            continue
+            if not evidence:
+                for l_idx, (l_lay, l_aci, lp0, lp1) in enumerate(lines_out):
+                    if l_idx in used_line_ids or is_title_or_frame_layer(l_lay):
+                        continue
+                    if min(math.hypot(lp0[0] - cx_s, lp0[1] - cy_s),
+                           math.hypot(lp1[0] - cx_s, lp1[1] - cy_s)) < 6 * th:
+                        evidence += 1
+                        break
+            if not evidence:
+                continue
+            absorbed = ([], [], [])
         used_text_ids.add(t_idx)
         bname = f"SECTION_MARK_{len(blocks_out) + 1}"
         blocks_out.append({
             'block_name': bname,
             'layer': t_lay,
             'ins_pt': (tx, ty),
-            'polylines': [],
-            'lines': [],
-            'solids': [],
+            'polylines': absorbed[0],
+            'lines': absorbed[1],
+            'solids': absorbed[2],
             'circles': [],
             'texts': [],
             'attributes': [_symbol_attribute('LABEL', label, t_lay, t_aci, (0.0, 0.0), th, tang)],

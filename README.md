@@ -16,6 +16,8 @@
 
 <p align="center"><a href="./docs/images/social-preview-zh.png"><img src="./docs/images/social-preview-zh.png" width="820" alt="PDF2CAD 矢量 PDF 与实际转换后的 DXF 对比"></a></p>
 
+<p align="center"><b><a href="./docs/QUICKSTART.md">10 分钟快速上手</a></b></p>
+
 <p align="center"><b><a href="https://github.com/zly258/PDF2CAD/releases/latest">下载 Windows 便携版</a> · <a href="./docs/showcase/">下载实际转换案例</a> · <a href="./docs/CLI_AND_API.md">命令行与 Python API</a></b></p>
 
 当原 DWG 文件丢失、手头只有打印或导出的**矢量 PDF**时，使用 PDF2CAD 恢复可编辑 CAD 图元。支持批量转换、工程文字与几何识别，以及中英文桌面界面。

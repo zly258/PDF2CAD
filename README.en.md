@@ -16,6 +16,8 @@
 
 <p align="center"><a href="./docs/images/social-preview-en.png"><img src="./docs/images/social-preview-en.png" width="820" alt="Actual PDF2CAD conversion from a vector drawing to native DXF geometry"></a></p>
 
+<p align="center"><b><a href="./docs/QUICKSTART.en.md">10-minute quick start</a></b></p>
+
 <p align="center"><b><a href="https://github.com/zly258/PDF2CAD/releases/latest">Download for Windows</a> · <a href="./docs/showcase/">Try a real conversion sample</a> · <a href="./docs/CLI_AND_API.en.md">CLI and Python API</a></b></p>
 
 Recover editable CAD geometry from a printed or exported **vector PDF** when the original DWG is unavailable. PDF2CAD supports batch conversion, engineering text and geometry reconstruction, and a bilingual desktop UI.

@@ -2570,6 +2570,29 @@ def assemble_all_annotations(
                                              used_solid_indices, used_pdf_text_indices)
         assembled_dims_pt = kept_ocr
 
+    # With only paper-scale evidence, a numeric pin number or unlabelled
+    # outline is not evidence of a real native linear measurement. Preserve
+    # original arrows, source text and strokes rather than creating a CAD
+    # DIMENSION with an invented or incompatible measurement. This gate does
+    # not alter reliable declared/dimension-calibrated scales.
+    if fidelity_mode == "exact" and scale_confidence == "low" and scale_source == "paper":
+        kept_paper = []
+        rejected_paper = []
+        for d in assembled_dims_pt:
+            value = parse_dimension_numeric_value(d.get('text') or '')
+            expected = d.get('dist_pt', 0.0) * check_scale
+            if (d.get('kind') in ('LINEAR', 'ALIGNED') and
+                not _has_explicit_dim_keyword(d.get('layer', '')) and
+                not (d.get('is_arch_tick') and value is not None and len(d.get('ext_lines', ())) >= 2) and
+                (value is None or expected <= 0 or
+                 abs(value - expected) > max(0.05, expected * 0.025))):
+                rejected_paper.append(d)
+            else:
+                kept_paper.append(d)
+        _release_rejected_annotation_sources(kept_paper, rejected_paper, used_stroke_indices,
+                                             used_solid_indices, used_pdf_text_indices)
+        assembled_dims_pt = kept_paper
+
     # Outline reservations are scratch ownership for candidate arrows. Keep
     # only accepted dimension ownership and single arrows (processed by the
     # downstream leader builder). Protect orphan outlines from standalone OCR

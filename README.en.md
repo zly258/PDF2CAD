@@ -26,6 +26,7 @@ Recover editable CAD geometry from a printed or exported **vector PDF** when the
 
 **[Real engineering drawing validation](./docs/VALIDATION_REPORT.en.md)**: nine public DTU manufacturing drawings, 18 pages, 57 native dimensions with source numeric labels and no blank labels. Includes actual PDF/DXF details, per-dimension measurements, performance and failed cases. Not a manufacturing accuracy certification.
 
+[Cross-industry validation](./docs/INDUSTRY_VALIDATION.en.md): genuine engineering/open-hardware PDFs including architecture, industrial wiring/pneumatics, P&ID references, machining and robotics; independent DXF audit, comparisons and limitations.
 ## Real conversion: a plastics tensile testing machine
 
 Actual engineering drawings from [Diego Víctor Saavedra Ravier’s open-hardware ASTM D638 tensile testing machine](https://github.com/diegura386/tensile-testing-machine-astm-d638) (CERN-OHL-S-2.0). The downloadable samples below were converted from the original PDFs and read back independently in ezdxf; see the [validation report](./docs/VALIDATION_REPORT.en.md) for the current code results.

@@ -1,0 +1,3896 @@
+{
+  "summary": {
+    "baseline_revision": "ff0fb9ed86f87942bd26d831af35dacc3156b0dd",
+    "configuration": "exact vector; CID OCR off; standard layers on; no ONNX",
+    "new_files_tested": 23,
+    "selected_pages_tested": 28,
+    "candidate_readback_files": 23,
+    "candidate_failure_files": [],
+    "candidate_native_dims": 97,
+    "baseline_native_dims": 115,
+    "candidate_blank_labels": 1,
+    "candidate_source_label_substring_hits": 95,
+    "old_DTU_retest_dims": 57,
+    "old_DTU_retest_files": 9,
+    "old_DTU_pages": 18,
+    "unit_tests": {
+      "total": 213,
+      "pass": 211,
+      "skip": 2,
+      "fail": 0
+    }
+  },
+  "cases": [
+    {
+      "id": "architecture_assembly",
+      "source": {
+        "id": "architecture_assembly",
+        "group": "建筑/architecture",
+        "source_url": "https://github.com/wikihouseproject/microhouse/blob/5a57dbab774f3e8f6697a136f73d46e586fff447/MicroHouse_AssemblyManual_v1.1_sm.pdf",
+        "revision": "5a57dbab774f3e8f6697a136f73d46e586fff447",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://github.com/wikihouseproject/microhouse/blob/5a57dbab774f3e8f6697a136f73d46e586fff447/README.md",
+        "attribution": "WikiHouse / Architecture 00",
+        "sha256": "bdd6995af257be8f727dcd1a004895531af72437d9e0a871cf5654c9d1ffb0a2",
+        "bytes": 4985221,
+        "selected_pages": [
+          4,
+          9,
+          15
+        ],
+        "notes": "Original author-produced hardware drawing or assembly manual technical pages"
+      },
+      "baseline": {
+        "id": "architecture_assembly",
+        "mode": "baseline",
+        "pages": "4,9,15",
+        "input_sha256": "bdd6995af257be8f727dcd1a004895531af72437d9e0a871cf5654c9d1ffb0a2",
+        "status": "readback",
+        "seconds": 22.15336490599998,
+        "source_pages": 63,
+        "source": [
+          {
+            "page": 4,
+            "draws": 757,
+            "text_chars": 304,
+            "images": 0,
+            "width_pt": 841.8900146484375,
+            "height_pt": 1190.550048828125
+          },
+          {
+            "page": 9,
+            "draws": 8003,
+            "text_chars": 147,
+            "images": 0,
+            "width_pt": 841.8900146484375,
+            "height_pt": 1190.550048828125
+          },
+          {
+            "page": 15,
+            "draws": 25118,
+            "text_chars": 2,
+            "images": 0,
+            "width_pt": 841.8900146484375,
+            "height_pt": 1193.3900146484375
+          }
+        ],
+        "bbox_mm": [
+          1129.2945,
+          391.75374567983926,
+          0.0
+        ],
+        "counts": {
+          "DIMENSION": 2,
+          "INSERT": 21,
+          "LINE": 6236,
+          "CIRCLE": 6,
+          "ARC": 4,
+          "LWPOLYLINE": 3953,
+          "HATCH": 15,
+          "TEXT": 46
+        },
+        "errors": 0,
+        "fixes": 0,
+        "expanded_counts": {
+          "LINE": 7211,
+          "ATTRIB": 1,
+          "SOLID": 12,
+          "LWPOLYLINE": 3968,
+          "CIRCLE": 6,
+          "ARC": 4,
+          "HATCH": 15,
+          "TEXT": 46
+        },
+        "source_words_unique": 62,
+        "source_words_substring_hits": 61,
+        "expanded_texts": 46,
+        "dimensions": [
+          {
+            "text": "",
+            "measurement": 3.032699999999977,
+            "source_text_substring": false
+          },
+          {
+            "text": "",
+            "measurement": 3.003399999999999,
+            "source_text_substring": false
+          }
+        ],
+        "dxf_sha256": "7eef88f9dae2f7e6830d10c1dcdfa64479a82c45ffd096dbb1b8dcd330906c05",
+        "scale_source": "paper",
+        "scale_confidence": "low",
+        "scale_mm_per_pt": 0.3528,
+        "warnings": []
+      },
+      "candidate": {
+        "id": "architecture_assembly",
+        "mode": "candidate",
+        "pages": "4,9,15",
+        "input_sha256": "bdd6995af257be8f727dcd1a004895531af72437d9e0a871cf5654c9d1ffb0a2",
+        "status": "readback",
+        "seconds": 18.794781220999994,
+        "source_pages": 63,
+        "source": [
+          {
+            "page": 4,
+            "draws": 757,
+            "text_chars": 304,
+            "images": 0,
+            "width_pt": 841.8900146484375,
+            "height_pt": 1190.550048828125
+          },
+          {
+            "page": 9,
+            "draws": 8003,
+            "text_chars": 147,
+            "images": 0,
+            "width_pt": 841.8900146484375,
+            "height_pt": 1190.550048828125
+          },
+          {
+            "page": 15,
+            "draws": 25118,
+            "text_chars": 2,
+            "images": 0,
+            "width_pt": 841.8900146484375,
+            "height_pt": 1193.3900146484375
+          }
+        ],
+        "bbox_mm": [
+          1129.2945,
+          391.75374567983926,
+          0.0
+        ],
+        "counts": {
+          "INSERT": 21,
+          "LINE": 6250,
+          "CIRCLE": 6,
+          "ARC": 4,
+          "LWPOLYLINE": 3956,
+          "HATCH": 15,
+          "TEXT": 46
+        },
+        "errors": 0,
+        "fixes": 0,
+        "expanded_counts": {
+          "ATTRIB": 1,
+          "LINE": 7186,
+          "SOLID": 12,
+          "LWPOLYLINE": 3971,
+          "CIRCLE": 6,
+          "ARC": 4,
+          "HATCH": 15,
+          "TEXT": 46
+        },
+        "source_words_unique": 62,
+        "source_words_substring_hits": 61,
+        "expanded_texts": 46,
+        "dimensions": [],
+        "dxf_sha256": "dd4578f62a1e156686341cb6a54ed56bd17783af2fe0044eb98582cb986b81f6",
+        "scale_source": "paper",
+        "scale_confidence": "low",
+        "scale_mm_per_pt": 0.3528,
+        "warnings": []
+      }
+    },
+    {
+      "id": "architecture_iso",
+      "source": {
+        "id": "architecture_iso",
+        "group": "建筑/architecture",
+        "source_url": "https://github.com/wikihouseproject/microhouse/blob/5a57dbab774f3e8f6697a136f73d46e586fff447/microhouse_0.5_iso.pdf",
+        "revision": "5a57dbab774f3e8f6697a136f73d46e586fff447",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://github.com/wikihouseproject/microhouse/blob/5a57dbab774f3e8f6697a136f73d46e586fff447/README.md",
+        "attribution": "WikiHouse / Architecture 00",
+        "sha256": "5d2e48f6e83cfeabb4261647419894329a2f1db0182a4516abe77f9f74e48fa5",
+        "bytes": 445898,
+        "selected_pages": "all",
+        "notes": "Original author-produced hardware drawing or assembly manual technical pages"
+      },
+      "baseline": {
+        "id": "architecture_iso",
+        "mode": "baseline",
+        "pages": "",
+        "input_sha256": "5d2e48f6e83cfeabb4261647419894329a2f1db0182a4516abe77f9f74e48fa5",
+        "status": "readback",
+        "seconds": 0.6619495019999704,
+        "source_pages": 1,
+        "source": [
+          {
+            "page": 1,
+            "draws": 3114,
+            "text_chars": 0,
+            "images": 0,
+            "width_pt": 841.8900146484375,
+            "height_pt": 595.2760009765625
+          }
+        ],
+        "bbox_mm": [
+          216.7405,
+          162.3312,
+          0.0
+        ],
+        "counts": {
+          "INSERT": 3,
+          "LINE": 18,
+          "LWPOLYLINE": 17,
+          "HATCH": 1183
+        },
+        "errors": 0,
+        "fixes": 0,
+        "expanded_counts": {
+          "SOLID": 1363,
+          "LWPOLYLINE": 21,
+          "LINE": 27,
+          "HATCH": 1183
+        },
+        "source_words_unique": 0,
+        "source_words_substring_hits": 0,
+        "expanded_texts": 0,
+        "dimensions": [],
+        "dxf_sha256": "327c0162dc5fa914e0839af1ca5f8abc423156937abc0393f928d979d020b706",
+        "scale_source": "paper",
+        "scale_confidence": "low",
+        "scale_mm_per_pt": 0.3528,
+        "warnings": []
+      },
+      "candidate": {
+        "id": "architecture_iso",
+        "mode": "candidate",
+        "pages": "",
+        "input_sha256": "5d2e48f6e83cfeabb4261647419894329a2f1db0182a4516abe77f9f74e48fa5",
+        "status": "readback",
+        "seconds": 1.0484373959999402,
+        "source_pages": 1,
+        "source": [
+          {
+            "page": 1,
+            "draws": 3114,
+            "text_chars": 0,
+            "images": 0,
+            "width_pt": 841.8900146484375,
+            "height_pt": 595.2760009765625
+          }
+        ],
+        "bbox_mm": [
+          216.7405,
+          162.3312,
+          0.0
+        ],
+        "counts": {
+          "INSERT": 3,
+          "LINE": 18,
+          "LWPOLYLINE": 17,
+          "HATCH": 1183
+        },
+        "errors": 0,
+        "fixes": 0,
+        "expanded_counts": {
+          "SOLID": 1363,
+          "LWPOLYLINE": 21,
+          "LINE": 27,
+          "HATCH": 1183
+        },
+        "source_words_unique": 0,
+        "source_words_substring_hits": 0,
+        "expanded_texts": 0,
+        "dimensions": [],
+        "dxf_sha256": "327c0162dc5fa914e0839af1ca5f8abc423156937abc0393f928d979d020b706",
+        "scale_source": "paper",
+        "scale_confidence": "low",
+        "scale_mm_per_pt": 0.3528,
+        "warnings": []
+      }
+    },
+    {
+      "id": "architecture_iso_full",
+      "source": {
+        "id": "architecture_iso_full",
+        "group": "建筑/architecture",
+        "source_url": "https://github.com/wikihouseproject/microhouse/blob/5a57dbab774f3e8f6697a136f73d46e586fff447/microhouse_0.5_isoFull.pdf",
+        "revision": "5a57dbab774f3e8f6697a136f73d46e586fff447",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://github.com/wikihouseproject/microhouse/blob/5a57dbab774f3e8f6697a136f73d46e586fff447/README.md",
+        "attribution": "WikiHouse / Architecture 00",
+        "sha256": "a906f1a41703f97063d72da158dc66d41c09c084df8bf840e12bb0553ac37de1",
+        "bytes": 217052,
+        "selected_pages": "all",
+        "notes": "Original author-produced hardware drawing or assembly manual technical pages"
+      },
+      "baseline": {
+        "id": "architecture_iso_full",
+        "mode": "baseline",
+        "pages": "",
+        "input_sha256": "a906f1a41703f97063d72da158dc66d41c09c084df8bf840e12bb0553ac37de1",
+        "status": "readback",
+        "seconds": 1.0493537820000256,
+        "source_pages": 1,
+        "source": [
+          {
+            "page": 1,
+            "draws": 728,
+            "text_chars": 0,
+            "images": 0,
+            "width_pt": 841.8900146484375,
+            "height_pt": 595.2760009765625
+          }
+        ],
+        "bbox_mm": [
+          206.1043,
+          161.4305,
+          0.0
+        ],
+        "counts": {
+          "INSERT": 1,
+          "HATCH": 491
+        },
+        "errors": 0,
+        "fixes": 0,
+        "expanded_counts": {
+          "SOLID": 237,
+          "HATCH": 491
+        },
+        "source_words_unique": 0,
+        "source_words_substring_hits": 0,
+        "expanded_texts": 0,
+        "dimensions": [],
+        "dxf_sha256": "35364a4f2215bc35da30ab22576886c0d4e4951bfa7de5cc4736aeb8a50b8c03",
+        "scale_source": "paper",
+        "scale_confidence": "low",
+        "scale_mm_per_pt": 0.3528,
+        "warnings": []
+      },
+      "candidate": {
+        "id": "architecture_iso_full",
+        "mode": "candidate",
+        "pages": "",
+        "input_sha256": "a906f1a41703f97063d72da158dc66d41c09c084df8bf840e12bb0553ac37de1",
+        "status": "readback",
+        "seconds": 0.883005250999986,
+        "source_pages": 1,
+        "source": [
+          {
+            "page": 1,
+            "draws": 728,
+            "text_chars": 0,
+            "images": 0,
+            "width_pt": 841.8900146484375,
+            "height_pt": 595.2760009765625
+          }
+        ],
+        "bbox_mm": [
+          206.1043,
+          161.4305,
+          0.0
+        ],
+        "counts": {
+          "INSERT": 1,
+          "HATCH": 491
+        },
+        "errors": 0,
+        "fixes": 0,
+        "expanded_counts": {
+          "SOLID": 237,
+          "HATCH": 491
+        },
+        "source_words_unique": 0,
+        "source_words_substring_hits": 0,
+        "expanded_texts": 0,
+        "dimensions": [],
+        "dxf_sha256": "35364a4f2215bc35da30ab22576886c0d4e4951bfa7de5cc4736aeb8a50b8c03",
+        "scale_source": "paper",
+        "scale_confidence": "low",
+        "scale_mm_per_pt": 0.3528,
+        "warnings": []
+      }
+    },
+    {
+      "id": "instrument_isolation",
+      "source": {
+        "id": "instrument_isolation",
+        "group": "工业仪器/instrumentation",
+        "source_url": "https://github.com/Protocentral/protocentral_easyiso_hardware/blob/4b3fa114c8cbecdc08d2eb3f471d80c56ecd3459/hardware/pc_easyiso_v1_schematic.pdf",
+        "revision": "4b3fa114c8cbecdc08d2eb3f471d80c56ecd3459",
+        "license": "CERN-OHL-P-2.0; documentation CC BY-SA 4.0",
+        "license_url": "https://github.com/Protocentral/protocentral_easyiso_hardware/blob/4b3fa114c8cbecdc08d2eb3f471d80c56ecd3459/README.md",
+        "attribution": "Protocentral",
+        "sha256": "2344ce210a880e054f384baa1b0b0cd7086b0f5fc9a40613c5fbdb9fa1f41335",
+        "bytes": 130716,
+        "selected_pages": "all",
+        "notes": "Original author-produced hardware drawing or assembly manual technical pages"
+      },
+      "baseline": {
+        "id": "instrument_isolation",
+        "mode": "baseline",
+        "pages": "",
+        "input_sha256": "2344ce210a880e054f384baa1b0b0cd7086b0f5fc9a40613c5fbdb9fa1f41335",
+        "status": "readback",
+        "seconds": 0.4820418489998701,
+        "source_pages": 1,
+        "source": [
+          {
+            "page": 1,
+            "draws": 1456,
+            "text_chars": 1001,
+            "images": 0,
+            "width_pt": 846.0,
+            "height_pt": 616.031005859375
+          }
+        ],
+        "bbox_mm": [
+          298.45,
+          217.3219,
+          0.0
+        ],
+        "counts": {
+          "INSERT": 22,
+          "LINE": 73,
+          "CIRCLE": 20,
+          "LWPOLYLINE": 53,
+          "HATCH": 33,
+          "TEXT": 149
+        },
+        "errors": 0,
+        "fixes": 0,
+        "expanded_counts": {
+          "LWPOLYLINE": 87,
+          "LINE": 140,
+          "TEXT": 161,
+          "SOLID": 10,
+          "CIRCLE": 20,
+          "HATCH": 33
+        },
+        "source_words_unique": 77,
+        "source_words_substring_hits": 77,
+        "expanded_texts": 161,
+        "dimensions": [],
+        "dxf_sha256": "9228409c90b8b960c81cbe5b69d0b3e4981eaa508fce3851ea17ccc7d36e044e",
+        "scale_source": "paper",
+        "scale_confidence": "low",
+        "scale_mm_per_pt": 0.3528,
+        "warnings": []
+      },
+      "candidate": {
+        "id": "instrument_isolation",
+        "mode": "candidate",
+        "pages": "",
+        "input_sha256": "2344ce210a880e054f384baa1b0b0cd7086b0f5fc9a40613c5fbdb9fa1f41335",
+        "status": "readback",
+        "seconds": 0.4153763409999556,
+        "source_pages": 1,
+        "source": [
+          {
+            "page": 1,
+            "draws": 1456,
+            "text_chars": 1001,
+            "images": 0,
+            "width_pt": 846.0,
+            "height_pt": 616.031005859375
+          }
+        ],
+        "bbox_mm": [
+          298.45,
+          217.3219,
+          0.0
+        ],
+        "counts": {
+          "INSERT": 22,
+          "LINE": 73,
+          "CIRCLE": 20,
+          "LWPOLYLINE": 53,
+          "HATCH": 33,
+          "TEXT": 149
+        },
+        "errors": 0,
+        "fixes": 0,
+        "expanded_counts": {
+          "LWPOLYLINE": 87,
+          "LINE": 140,
+          "TEXT": 161,
+          "SOLID": 10,
+          "CIRCLE": 20,
+          "HATCH": 33
+        },
+        "source_words_unique": 77,
+        "source_words_substring_hits": 77,
+        "expanded_texts": 161,
+        "dimensions": [],
+        "dxf_sha256": "9228409c90b8b960c81cbe5b69d0b3e4981eaa508fce3851ea17ccc7d36e044e",
+        "scale_source": "paper",
+        "scale_confidence": "low",
+        "scale_mm_per_pt": 0.3528,
+        "warnings": []
+      }
+    },
+    {
+      "id": "instrument_pcb_assembly",
+      "source": {
+        "id": "instrument_pcb_assembly",
+        "group": "科研仪器电路/instrument electronics",
+        "source_url": "https://github.com/COSMIIC-Community/Externals-WL-Hardware/blob/7a79a92b42b716a6d66786ea321c7904dda732d3/PCB/Fabrication_Assembly_GERBER/CSMC001-S_TOP.pdf",
+        "revision": "7a79a92b42b716a6d66786ea321c7904dda732d3",
+        "license": "CERN-OHL-P-2.0",
+        "license_url": "https://github.com/COSMIIC-Community/Externals-WL-Hardware/blob/7a79a92b42b716a6d66786ea321c7904dda732d3/LICENSE.txt",
+        "attribution": "COSMIIC community",
+        "sha256": "3baa643e9c83c10f05df32663b366ed57b5054053dd6e8a5e370447afcb672a1",
+        "bytes": 467342,
+        "selected_pages": "all",
+        "notes": "Original author-produced hardware drawing or assembly manual technical pages"
+      },
+      "baseline": {
+        "id": "instrument_pcb_assembly",
+        "mode": "baseline",
+        "pages": "",
+        "input_sha256": "3baa643e9c83c10f05df32663b366ed57b5054053dd6e8a5e370447afcb672a1",
+        "status": "readback",
+        "seconds": 1.856111282000029,
+        "source_pages": 1,
+        "source": [
+          {
+            "page": 1,
+            "draws": 520,
+            "text_chars": 1243,
+            "images": 1,
+            "width_pt": 612.0,
+            "height_pt": 792.0
+          }
+        ],
+        "bbox_mm": [
+          176.784,
+          222.5452,
+          0.0
+        ],
+        "counts": {
+          "INSERT": 1,
+          "TEXT": 198
+        },
+        "errors": 0,
+        "fixes": 0,
+        "expanded_counts": {
+          "SOLID": 520,
+          "TEXT": 198
+        },
+        "source_words_unique": 171,
+        "source_words_substring_hits": 171,
+        "expanded_texts": 198,
+        "dimensions": [],
+        "dxf_sha256": "7ad6b4532bd62e1389c5656c55751f4e75afa2ccea522c4cf0dda227fe5e2374",
+        "scale_source": "paper",
+        "scale_confidence": "low",
+        "scale_mm_per_pt": 0.3528,
+        "warnings": [
+          "检测到位图 1 个，覆盖率约 11%：位图部分不会被转换。"
+        ]
+      },
+      "candidate": {
+        "id": "instrument_pcb_assembly",
+        "mode": "candidate",
+        "pages": "",
+        "input_sha256": "3baa643e9c83c10f05df32663b366ed57b5054053dd6e8a5e370447afcb672a1",
+        "status": "readback",
+        "seconds": 1.716307358999984,
+        "source_pages": 1,
+        "source": [
+          {
+            "page": 1,
+            "draws": 520,
+            "text_chars": 1243,
+            "images": 1,
+            "width_pt": 612.0,
+            "height_pt": 792.0
+          }
+        ],
+        "bbox_mm": [
+          176.784,
+          222.5452,
+          0.0
+        ],
+        "counts": {
+          "INSERT": 1,
+          "TEXT": 198
+        },
+        "errors": 0,
+        "fixes": 0,
+        "expanded_counts": {
+          "SOLID": 520,
+          "TEXT": 198
+        },
+        "source_words_unique": 171,
+        "source_words_substring_hits": 171,
+        "expanded_texts": 198,
+        "dimensions": [],
+        "dxf_sha256": "7ad6b4532bd62e1389c5656c55751f4e75afa2ccea522c4cf0dda227fe5e2374",
+        "scale_source": "paper",
+        "scale_confidence": "low",
+        "scale_mm_per_pt": 0.3528,
+        "warnings": [
+          "检测到位图 1 个，覆盖率约 11%：位图部分不会被转换。"
+        ]
+      }
+    },
+    {
+      "id": "instrument_wireless",
+      "source": {
+        "id": "instrument_wireless",
+        "group": "科研仪器电路/instrument electronics",
+        "source_url": "https://github.com/COSMIIC-Community/Externals-WL-Hardware/blob/7a79a92b42b716a6d66786ea321c7904dda732d3/PCB/WirelessLink_Schematic.pdf",
+        "revision": "7a79a92b42b716a6d66786ea321c7904dda732d3",
+        "license": "CERN-OHL-P-2.0",
+        "license_url": "https://github.com/COSMIIC-Community/Externals-WL-Hardware/blob/7a79a92b42b716a6d66786ea321c7904dda732d3/LICENSE.txt",
+        "attribution": "COSMIIC community",
+        "sha256": "155527d9c3a139538c1da444176d4c96d01e4e5db954adff2335759346248837",
+        "bytes": 211620,
+        "selected_pages": "all",
+        "notes": "Original author-produced hardware drawing or assembly manual technical pages"
+      },
+      "baseline": {
+        "id": "instrument_wireless",
+        "mode": "baseline",
+        "pages": "",
+        "input_sha256": "155527d9c3a139538c1da444176d4c96d01e4e5db954adff2335759346248837",
+        "status": "failed",
+        "error": "maximum recursion depth exceeded",
+        "source_pages": 2,
+        "source": [
+          {
+            "page": 1,
+            "draws": 12128,
+            "text_chars": 2126,
+            "images": 0,
+            "width_pt": 792.0,
+            "height_pt": 612.0
+          },
+          {
+            "page": 2,
+            "draws": 11788,
+            "text_chars": 1108,
+            "images": 0,
+            "width_pt": 792.0,
+            "height_pt": 612.0
+          }
+        ]
+      },
+      "candidate": {
+        "id": "instrument_wireless",
+        "mode": "candidate",
+        "pages": "",
+        "input_sha256": "155527d9c3a139538c1da444176d4c96d01e4e5db954adff2335759346248837",
+        "status": "readback",
+        "seconds": 150.68360562400017,
+        "source_pages": 2,
+        "source": [
+          {
+            "page": 1,
+            "draws": 12128,
+            "text_chars": 2126,
+            "images": 0,
+            "width_pt": 792.0,
+            "height_pt": 612.0
+          },
+          {
+            "page": 2,
+            "draws": 11788,
+            "text_chars": 1108,
+            "images": 0,
+            "width_pt": 792.0,
+            "height_pt": 612.0
+          }
+        ],
+        "bbox_mm": [
+          678.9973,
+          168.1057,
+          0.0
+        ],
+        "counts": {
+          "INSERT": 120,
+          "LINE": 1240,
+          "CIRCLE": 82,
+          "LWPOLYLINE": 75,
+          "HATCH": 40,
+          "TEXT": 609
+        },
+        "errors": 0,
+        "fixes": 0,
+        "expanded_counts": {
+          "SOLID": 1,
+          "LINE": 3993,
+          "LWPOLYLINE": 106,
+          "CIRCLE": 82,
+          "HATCH": 40,
+          "TEXT": 609
+        },
+        "source_words_unique": 346,
+        "source_words_substring_hits": 346,
+        "expanded_texts": 609,
+        "dimensions": [],
+        "dxf_sha256": "bca8db61e7bfeb9c026703e180c34623680b3cf70b41b3dd87da61f913b569c6",
+        "scale_source": "paper",
+        "scale_confidence": "low",
+        "scale_mm_per_pt": 0.3528,
+        "warnings": [
+          "检测到 CID 字体：若 ToUnicode 损坏将走字形回退，文字可能不可编辑。",
+          "检测到 CID 字体：若 ToUnicode 损坏将走字形回退，文字可能不可编辑。"
+        ]
+      }
+    },
+    {
+      "id": "industrial_pneumatics",
+      "source": {
+        "id": "industrial_pneumatics",
+        "group": "工业自动化/industrial CNC",
+        "source_url": "https://github.com/Open-Lab-Starter-Kit/OLSK-Large-CNC/blob/e7081c49c582b732ea6ab3c160bf557609754cfc/OLSK_Large_CNC_PneumaticsSchematic_V3.pdf",
+        "revision": "e7081c49c582b732ea6ab3c160bf557609754cfc",
+        "license": "CERN-OHL-W-2.0; media CC BY-SA 4.0",
+        "license_url": "https://github.com/Open-Lab-Starter-Kit/OLSK-Large-CNC/blob/e7081c49c582b732ea6ab3c160bf557609754cfc/README.md",
+        "attribution": "Daniele Ingrassia / InMachines Ingrassia GmbH",
+        "sha256": "9aa61870d470c92ca1bf375816ca57d7ab789f795823cf4cd33215c524f2e8fc",
+        "bytes": 854229,
+        "selected_pages": "all",
+        "notes": "Original author-produced hardware drawing or assembly manual technical pages"
+      },
+      "baseline": {
+        "id": "industrial_pneumatics",
+        "mode": "baseline",
+        "pages": "",
+        "input_sha256": "9aa61870d470c92ca1bf375816ca57d7ab789f795823cf4cd33215c524f2e8fc",
+        "status": "readback",
+        "seconds": 5.567185526999879,
+        "source_pages": 1,
+        "source": [
+          {
+            "page": 1,
+            "draws": 2737,
+            "text_chars": 0,
+            "images": 0,
+            "width_pt": 1833.1400146484375,
+            "height_pt": 1810.2900390625
+          }
+        ],
+        "bbox_mm": [
+          580.8266,
+          642.3224826713239,
+          0.0
+        ],
+        "counts": {
+          "INSERT": 47,
+          "LINE": 1026,
+          "CIRCLE": 161,
+          "ARC": 415,
+          "LWPOLYLINE": 876
+        },
+        "errors": 0,
+        "fixes": 0,
+        "expanded_counts": {
+          "LINE": 1251,
+          "LWPOLYLINE": 972,
+          "CIRCLE": 161,
+          "ARC": 415
+        },
+        "source_words_unique": 0,
+        "source_words_substring_hits": 0,
+        "expanded_texts": 0,
+        "dimensions": [],
+        "dxf_sha256": "fcd01d1e8673a90f646fa45475deacd7b0e956048cb97507c4f11e0347648e8b",
+        "scale_source": "paper",
+        "scale_confidence": "low",
+        "scale_mm_per_pt": 0.3528,
+        "warnings": []
+      },
+      "candidate": {
+        "id": "industrial_pneumatics",
+        "mode": "candidate",
+        "pages": "",
+        "input_sha256": "9aa61870d470c92ca1bf375816ca57d7ab789f795823cf4cd33215c524f2e8fc",
+        "status": "readback",
+        "seconds": 5.535101015000009,
+        "source_pages": 1,
+        "source": [
+          {
+            "page": 1,
+            "draws": 2737,
+            "text_chars": 0,
+            "images": 0,
+            "width_pt": 1833.1400146484375,
+            "height_pt": 1810.2900390625
+          }
+        ],
+        "bbox_mm": [
+          580.8266,
+          642.3224826713239,
+          0.0
+        ],
+        "counts": {
+          "INSERT": 47,
+          "LINE": 1026,
+          "CIRCLE": 161,
+          "ARC": 415,
+          "LWPOLYLINE": 876
+        },
+        "errors": 0,
+        "fixes": 0,
+        "expanded_counts": {
+          "LINE": 1251,
+          "LWPOLYLINE": 972,
+          "CIRCLE": 161,
+          "ARC": 415
+        },
+        "source_words_unique": 0,
+        "source_words_substring_hits": 0,
+        "expanded_texts": 0,
+        "dimensions": [],
+        "dxf_sha256": "fcd01d1e8673a90f646fa45475deacd7b0e956048cb97507c4f11e0347648e8b",
+        "scale_source": "paper",
+        "scale_confidence": "low",
+        "scale_mm_per_pt": 0.3528,
+        "warnings": []
+      }
+    },
+    {
+      "id": "industrial_cnc_wiring_v1",
+      "source": {
+        "id": "industrial_cnc_wiring_v1",
+        "group": "工业自动化/industrial CNC",
+        "source_url": "https://github.com/Open-Lab-Starter-Kit/OLSK-Large-CNC/blob/e7081c49c582b732ea6ab3c160bf557609754cfc/OLSK_Large_CNC_V1/OLSK_Large_CNC_V1_Wiring_Schematic.pdf",
+        "revision": "e7081c49c582b732ea6ab3c160bf557609754cfc",
+        "license": "CERN-OHL-W-2.0; media CC BY-SA 4.0",
+        "license_url": "https://github.com/Open-Lab-Starter-Kit/OLSK-Large-CNC/blob/e7081c49c582b732ea6ab3c160bf557609754cfc/README.md",
+        "attribution": "Daniele Ingrassia / InMachines Ingrassia GmbH",
+        "sha256": "3f14023fac39a61a7f7fb7e2fe36813fe3c93637d06ecf55d0e290696a7738ca",
+        "bytes": 247221,
+        "selected_pages": "all",
+        "notes": "Original author-produced hardware drawing or assembly manual technical pages"
+      },
+      "baseline": {
+        "id": "industrial_cnc_wiring_v1",
+        "mode": "baseline",
+        "pages": "",
+        "input_sha256": "3f14023fac39a61a7f7fb7e2fe36813fe3c93637d06ecf55d0e290696a7738ca",
+        "status": "readback",
+        "seconds": 0.6556849639999882,
+        "source_pages": 1,
+        "source": [
+          {
+            "page": 1,
+            "draws": 1220,
+            "text_chars": 647,
+            "images": 0,
+            "width_pt": 1690.4599609375,
+            "height_pt": 1190.4000244140625
+          }
+        ],
+        "bbox_mm": [
+          578.4491,
+          392.7329,
+          0.0
+        ],
+        "counts": {
+          "INSERT": 17,
+          "LINE": 213,
+          "CIRCLE": 163,
+          "ARC": 75,
+          "LWPOLYLINE": 363,
+          "HATCH": 92,
+          "TEXT": 121
+        },
+        "errors": 0,
+        "fixes": 0,
+        "expanded_counts": {
+          "LWPOLYLINE": 512,
+          "SOLID": 67,
+          "LINE": 442,
+          "CIRCLE": 163,
+          "ARC": 75,
+          "HATCH": 92,
+          "TEXT": 121
+        },
+        "source_words_unique": 54,
+        "source_words_substring_hits": 54,
+        "expanded_texts": 121,
+        "dimensions": [],
+        "dxf_sha256": "12f7965fa6e7f68e33f04d383847ab1518f364eabc88d7c6824b63822a0885dd",
+        "scale_source": "paper",
+        "scale_confidence": "low",
+        "scale_mm_per_pt": 0.3528,
+        "warnings": []
+      },
+      "candidate": {
+        "id": "industrial_cnc_wiring_v1",
+        "mode": "candidate",
+        "pages": "",
+        "input_sha256": "3f14023fac39a61a7f7fb7e2fe36813fe3c93637d06ecf55d0e290696a7738ca",
+        "status": "readback",
+        "seconds": 0.691780676999997,
+        "source_pages": 1,
+        "source": [
+          {
+            "page": 1,
+            "draws": 1220,
+            "text_chars": 647,
+            "images": 0,
+            "width_pt": 1690.4599609375,
+            "height_pt": 1190.4000244140625
+          }
+        ],
+        "bbox_mm": [
+          578.4491,
+          392.7329,
+          0.0
+        ],
+        "counts": {
+          "INSERT": 17,
+          "LINE": 213,
+          "CIRCLE": 163,
+          "ARC": 75,
+          "LWPOLYLINE": 363,
+          "HATCH": 92,
+          "TEXT": 121
+        },
+        "errors": 0,
+        "fixes": 0,
+        "expanded_counts": {
+          "LWPOLYLINE": 512,
+          "SOLID": 67,
+          "LINE": 442,
+          "CIRCLE": 163,
+          "ARC": 75,
+          "HATCH": 92,
+          "TEXT": 121
+        },
+        "source_words_unique": 54,
+        "source_words_substring_hits": 54,
+        "expanded_texts": 121,
+        "dimensions": [],
+        "dxf_sha256": "12f7965fa6e7f68e33f04d383847ab1518f364eabc88d7c6824b63822a0885dd",
+        "scale_source": "paper",
+        "scale_confidence": "low",
+        "scale_mm_per_pt": 0.3528,
+        "warnings": []
+      }
+    },
+    {
+      "id": "industrial_cnc_wiring_v3",
+      "source": {
+        "id": "industrial_cnc_wiring_v3",
+        "group": "工业自动化/industrial CNC",
+        "source_url": "https://github.com/Open-Lab-Starter-Kit/OLSK-Large-CNC/blob/e7081c49c582b732ea6ab3c160bf557609754cfc/OLSK_Large_CNC_WiringSchematic_V3.pdf",
+        "revision": "e7081c49c582b732ea6ab3c160bf557609754cfc",
+        "license": "CERN-OHL-W-2.0; media CC BY-SA 4.0",
+        "license_url": "https://github.com/Open-Lab-Starter-Kit/OLSK-Large-CNC/blob/e7081c49c582b732ea6ab3c160bf557609754cfc/README.md",
+        "attribution": "Daniele Ingrassia / InMachines Ingrassia GmbH",
+        "sha256": "dffaa257d94cc7d924175ad9aec160b1afbcf96368a4cb1b84e4cd025d119865",
+        "bytes": 151437,
+        "selected_pages": "all",
+        "notes": "Original author-produced hardware drawing or assembly manual technical pages"
+      },
+      "baseline": {
+        "id": "industrial_cnc_wiring_v3",
+        "mode": "baseline",
+        "pages": "",
+        "input_sha256": "dffaa257d94cc7d924175ad9aec160b1afbcf96368a4cb1b84e4cd025d119865",
+        "status": "readback",
+        "seconds": 1.5416866320000508,
+        "source_pages": 1,
+        "source": [
+          {
+            "page": 1,
+            "draws": 1602,
+            "text_chars": 1258,
+            "images": 0,
+            "width_pt": 1510.0999755859375,
+            "height_pt": 1524.4000244140625
+          }
+        ],
+        "bbox_mm": [
+          499.83682790249,
+          503.1693000000001,
+          0.0
+        ],
+        "counts": {
+          "INSERT": 57,
+          "LINE": 127,
+          "CIRCLE": 497,
+          "ARC": 64,
+          "LWPOLYLINE": 561,
+          "HATCH": 204,
+          "TEXT": 181
+        },
+        "errors": 0,
+        "fixes": 0,
+        "expanded_counts": {
+          "LWPOLYLINE": 919,
+          "LINE": 175,
+          "TEXT": 261,
+          "SOLID": 19,
+          "CIRCLE": 497,
+          "ARC": 64,
+          "HATCH": 204
+        },
+        "source_words_unique": 106,
+        "source_words_substring_hits": 106,
+        "expanded_texts": 261,
+        "dimensions": [],
+        "dxf_sha256": "fd5e8683035dfaae4871f9b7650fa9752295b00112c021fe1719d759999d45a0",
+        "scale_source": "paper",
+        "scale_confidence": "low",
+        "scale_mm_per_pt": 0.3528,
+        "warnings": []
+      },
+      "candidate": {
+        "id": "industrial_cnc_wiring_v3",
+        "mode": "candidate",
+        "pages": "",
+        "input_sha256": "dffaa257d94cc7d924175ad9aec160b1afbcf96368a4cb1b84e4cd025d119865",
+        "status": "readback",
+        "seconds": 1.7436935740000763,
+        "source_pages": 1,
+        "source": [
+          {
+            "page": 1,
+            "draws": 1602,
+            "text_chars": 1258,
+            "images": 0,
+            "width_pt": 1510.0999755859375,
+            "height_pt": 1524.4000244140625
+          }
+        ],
+        "bbox_mm": [
+          499.83682790249,
+          503.1693000000001,
+          0.0
+        ],
+        "counts": {
+          "INSERT": 57,
+          "LINE": 127,
+          "CIRCLE": 497,
+          "ARC": 64,
+          "LWPOLYLINE": 561,
+          "HATCH": 204,
+          "TEXT": 181
+        },
+        "errors": 0,
+        "fixes": 0,
+        "expanded_counts": {
+          "LWPOLYLINE": 919,
+          "LINE": 175,
+          "TEXT": 261,
+          "SOLID": 19,
+          "CIRCLE": 497,
+          "ARC": 64,
+          "HATCH": 204
+        },
+        "source_words_unique": 106,
+        "source_words_substring_hits": 106,
+        "expanded_texts": 261,
+        "dimensions": [],
+        "dxf_sha256": "fd5e8683035dfaae4871f9b7650fa9752295b00112c021fe1719d759999d45a0",
+        "scale_source": "paper",
+        "scale_confidence": "low",
+        "scale_mm_per_pt": 0.3528,
+        "warnings": []
+      }
+    },
+    {
+      "id": "industrial_cnc_controller",
+      "source": {
+        "id": "industrial_cnc_controller",
+        "group": "工业自动化/industrial CNC",
+        "source_url": "https://github.com/Open-Lab-Starter-Kit/OLSK-Large-CNC/blob/e7081c49c582b732ea6ab3c160bf557609754cfc/OLSK_Large_CNC_V1/converterPCB/Schematic_Teensy%20CNC%20v2_2023-01-18%20%282%29.pdf",
+        "revision": "e7081c49c582b732ea6ab3c160bf557609754cfc",
+        "license": "CERN-OHL-W-2.0; media CC BY-SA 4.0",
+        "license_url": "https://github.com/Open-Lab-Starter-Kit/OLSK-Large-CNC/blob/e7081c49c582b732ea6ab3c160bf557609754cfc/README.md",
+        "attribution": "Daniele Ingrassia / InMachines Ingrassia GmbH",
+        "sha256": "1c8d2f65674057adeaf85a338f0149ef489baaef294a0fd544ea25fda30ae0f5",
+        "bytes": 103050,
+        "selected_pages": "all",
+        "notes": "Original author-produced hardware drawing or assembly manual technical pages"
+      },
+      "baseline": {
+        "id": "industrial_cnc_controller",
+        "mode": "baseline",
+        "pages": "",
+        "input_sha256": "1c8d2f65674057adeaf85a338f0149ef489baaef294a0fd544ea25fda30ae0f5",
+        "status": "readback",
+        "seconds": 2.2381224819999943,
+        "source_pages": 1,
+        "source": [
+          {
+            "page": 1,
+            "draws": 562,
+            "text_chars": 1928,
+            "images": 1,
+            "width_pt": 1169.0,
+            "height_pt": 828.2999877929688
+          }
+        ],
+        "bbox_mm": [
+          412.3972,
+          292.2058,
+          0.0
+        ],
+        "counts": {
+          "INSERT": 25,
+          "LINE": 318,
+          "CIRCLE": 12,
+          "ARC": 44,
+          "LWPOLYLINE": 96,
+          "HATCH": 32,
+          "TEXT": 351
+        },
+        "errors": 0,
+        "fixes": 0,
+        "expanded_counts": {
+          "LWPOLYLINE": 133,
+          "LINE": 398,
+          "TEXT": 365,
+          "SOLID": 12,
+          "CIRCLE": 12,
+          "ARC": 44,
+          "HATCH": 32
+        },
+        "source_words_unique": 190,
+        "source_words_substring_hits": 190,
+        "expanded_texts": 365,
+        "dimensions": [],
+        "dxf_sha256": "367d44d10948816e9a9736e6ed146f2cf9b86317275e55d4b5732b2640499713",
+        "scale_source": "paper",
+        "scale_confidence": "low",
+        "scale_mm_per_pt": 0.3528,
+        "warnings": []
+      },
+      "candidate": {
+        "id": "industrial_cnc_controller",
+        "mode": "candidate",
+        "pages": "",
+        "input_sha256": "1c8d2f65674057adeaf85a338f0149ef489baaef294a0fd544ea25fda30ae0f5",
+        "status": "readback",
+        "seconds": 1.220185567000044,
+        "source_pages": 1,
+        "source": [
+          {
+            "page": 1,
+            "draws": 562,
+            "text_chars": 1928,
+            "images": 1,
+            "width_pt": 1169.0,
+            "height_pt": 828.2999877929688
+          }
+        ],
+        "bbox_mm": [
+          412.3972,
+          292.2058,
+          0.0
+        ],
+        "counts": {
+          "INSERT": 25,
+          "LINE": 318,
+          "CIRCLE": 12,
+          "ARC": 44,
+          "LWPOLYLINE": 96,
+          "HATCH": 32,
+          "TEXT": 351
+        },
+        "errors": 0,
+        "fixes": 0,
+        "expanded_counts": {
+          "LWPOLYLINE": 133,
+          "LINE": 398,
+          "TEXT": 365,
+          "SOLID": 12,
+          "CIRCLE": 12,
+          "ARC": 44,
+          "HATCH": 32
+        },
+        "source_words_unique": 190,
+        "source_words_substring_hits": 190,
+        "expanded_texts": 365,
+        "dimensions": [],
+        "dxf_sha256": "367d44d10948816e9a9736e6ed146f2cf9b86317275e55d4b5732b2640499713",
+        "scale_source": "paper",
+        "scale_confidence": "low",
+        "scale_mm_per_pt": 0.3528,
+        "warnings": []
+      }
+    },
+    {
+      "id": "robot_controller",
+      "source": {
+        "id": "robot_controller",
+        "group": "机器人电气/robotics",
+        "source_url": "https://github.com/Roboparty/rpo_hardware/blob/e60f6745b27b2331dff28c01284c1fe6cee74d42/V1.0/atom01_pcb/Roboto_Usb2Can/00_Docs/SCH_Roboto_Usb2Can_V1.0_1.pdf",
+        "revision": "e60f6745b27b2331dff28c01284c1fe6cee74d42",
+        "license": "CERN-OHL-W-2.0",
+        "license_url": "https://github.com/Roboparty/rpo_hardware/blob/e60f6745b27b2331dff28c01284c1fe6cee74d42/LICENSES.md",
+        "attribution": "RoboParty",
+        "sha256": "09ca146421573ceec38ffb3e09895748b35100cbbb4a112f8cc0689b522e1d32",
+        "bytes": 584610,
+        "selected_pages": "all",
+        "notes": "Original author-produced hardware drawing or assembly manual technical pages"
+      },
+      "baseline": {
+        "id": "robot_controller",
+        "mode": "baseline",
+        "pages": "",
+        "input_sha256": "09ca146421573ceec38ffb3e09895748b35100cbbb4a112f8cc0689b522e1d32",
+        "status": "readback",
+        "seconds": 2.477680570000075,
+        "source_pages": 1,
+        "source": [
+          {
+            "page": 1,
+            "draws": 2762,
+            "text_chars": 5355,
+            "images": 0,
+            "width_pt": 1367.280029296875,
+            "height_pt": 834.47998046875
+          }
+        ],
+        "bbox_mm": [
+          482.346,
+          742.9941,
+          0.0
+        ],
+        "counts": {
+          "DIMENSION": 6,
+          "INSERT": 131,
+          "LINE": 29,
+          "CIRCLE": 26,
+          "ARC": 56,
+          "LWPOLYLINE": 3,
+          "HATCH": 253,
+          "TEXT": 39
+        },
+        "errors": 0,
+        "fixes": 0,
+        "expanded_counts": {
+          "LINE": 1631,
+          "LWPOLYLINE": 188,
+          "TEXT": 1172,
+          "SOLID": 1,
+          "CIRCLE": 26,
+          "ARC": 56,
+          "HATCH": 253
+        },
+        "source_words_unique": 392,
+        "source_words_substring_hits": 392,
+        "expanded_texts": 1172,
+        "dimensions": [
+          {
+            "text": "44",
+            "measurement": 6.349999999999994,
+            "source_text_substring": true
+          },
+          {
+            "text": "4",
+            "measurement": 8.890000000000015,
+            "source_text_substring": true
+          },
+          {
+            "text": "4",
+            "measurement": 6.349999999999994,
+            "source_text_substring": true
+          },
+          {
+            "text": "4",
+            "measurement": 8.890000000000015,
+            "source_text_substring": true
+          },
+          {
+            "text": "4",
+            "measurement": 7.619999999999976,
+            "source_text_substring": true
+          },
+          {
+            "text": "44",
+            "measurement": 6.3500000000000085,
+            "source_text_substring": true
+          }
+        ],
+        "dxf_sha256": "be90dc0b51789e8097502a75d77c243dfa2d7df37cca8961aaf70f252349f2b3",
+        "scale_source": "paper",
+        "scale_confidence": "low",
+        "scale_mm_per_pt": 0.3528,
+        "warnings": []
+      },
+      "candidate": {
+        "id": "robot_controller",
+        "mode": "candidate",
+        "pages": "",
+        "input_sha256": "09ca146421573ceec38ffb3e09895748b35100cbbb4a112f8cc0689b522e1d32",
+        "status": "readback",
+        "seconds": 3.264863183999978,
+        "source_pages": 1,
+        "source": [
+          {
+            "page": 1,
+            "draws": 2762,
+            "text_chars": 5355,
+            "images": 0,
+            "width_pt": 1367.280029296875,
+            "height_pt": 834.47998046875
+          }
+        ],
+        "bbox_mm": [
+          482.346,
+          742.9941,
+          0.0
+        ],
+        "counts": {
+          "INSERT": 131,
+          "LINE": 29,
+          "CIRCLE": 26,
+          "ARC": 56,
+          "LWPOLYLINE": 3,
+          "HATCH": 253,
+          "TEXT": 39
+        },
+        "errors": 0,
+        "fixes": 0,
+        "expanded_counts": {
+          "LWPOLYLINE": 188,
+          "LINE": 1629,
+          "TEXT": 1172,
+          "SOLID": 1,
+          "CIRCLE": 26,
+          "ARC": 56,
+          "HATCH": 253
+        },
+        "source_words_unique": 392,
+        "source_words_substring_hits": 392,
+        "expanded_texts": 1172,
+        "dimensions": [],
+        "dxf_sha256": "ef73465d3e1f28968c3d61e1dea2cd4843dbddea55bdcad5385b070d002fceef",
+        "scale_source": "paper",
+        "scale_confidence": "low",
+        "scale_mm_per_pt": 0.3528,
+        "warnings": []
+      }
+    },
+    {
+      "id": "robot_powerhub",
+      "source": {
+        "id": "robot_powerhub",
+        "group": "机器人电气/robotics",
+        "source_url": "https://github.com/Roboparty/rpo_hardware/blob/e60f6745b27b2331dff28c01284c1fe6cee74d42/V2.0/roboto_origin_pcb/00_Docs/SCH_RBE_PWR_HUB_V2.1_2026-04-09.pdf",
+        "revision": "e60f6745b27b2331dff28c01284c1fe6cee74d42",
+        "license": "CERN-OHL-W-2.0",
+        "license_url": "https://github.com/Roboparty/rpo_hardware/blob/e60f6745b27b2331dff28c01284c1fe6cee74d42/LICENSES.md",
+        "attribution": "RoboParty",
+        "sha256": "bef8d21583a7fc798b0fcb0e4c08b2dc15fcddac9eed66c45525f6ebb51ba8c1",
+        "bytes": 661066,
+        "selected_pages": "all",
+        "notes": "Original author-produced hardware drawing or assembly manual technical pages"
+      },
+      "baseline": {
+        "id": "robot_powerhub",
+        "mode": "baseline",
+        "pages": "",
+        "input_sha256": "bef8d21583a7fc798b0fcb0e4c08b2dc15fcddac9eed66c45525f6ebb51ba8c1",
+        "status": "readback",
+        "seconds": 8.022872922000033,
+        "source_pages": 3,
+        "source": [
+          {
+            "page": 1,
+            "draws": 385,
+            "text_chars": 765,
+            "images": 1,
+            "width_pt": 848.8800048828125,
+            "height_pt": 600.47998046875
+          },
+          {
+            "page": 2,
+            "draws": 820,
+            "text_chars": 1172,
+            "images": 1,
+            "width_pt": 848.8800048828125,
+            "height_pt": 600.47998046875
+          },
+          {
+            "page": 3,
+            "draws": 2575,
+            "text_chars": 5166,
+            "images": 1,
+            "width_pt": 1374.47998046875,
+            "height_pt": 848.8800048828125
+          }
+        ],
+        "bbox_mm": [
+          1381.532,
+          748.0741,
+          0.0
+        ],
+        "counts": {
+          "DIMENSION": 6,
+          "INSERT": 204,
+          "LINE": 165,
+          "CIRCLE": 39,
+          "ARC": 33,
+          "LWPOLYLINE": 33,
+          "HATCH": 373,
+          "TEXT": 273
+        },
+        "errors": 0,
+        "fixes": 0,
+        "expanded_counts": {
+          "LINE": 2049,
+          "LWPOLYLINE": 251,
+          "TEXT": 1551,
+          "SOLID": 3,
+          "ATTRIB": 26,
+          "CIRCLE": 39,
+          "ARC": 33,
+          "HATCH": 373
+        },
+        "source_words_unique": 509,
+        "source_words_substring_hits": 478,
+        "expanded_texts": 1551,
+        "dimensions": [
+          {
+            "text": "44",
+            "measurement": 6.349999999999994,
+            "source_text_substring": true
+          },
+          {
+            "text": "4",
+            "measurement": 8.890000000000015,
+            "source_text_substring": true
+          },
+          {
+            "text": "4",
+            "measurement": 6.349999999999994,
+            "source_text_substring": true
+          },
+          {
+            "text": "4",
+            "measurement": 8.889999999999986,
+            "source_text_substring": true
+          },
+          {
+            "text": "4",
+            "measurement": 7.6200000000000045,
+            "source_text_substring": true
+          },
+          {
+            "text": "44",
+            "measurement": 6.349999999999994,
+            "source_text_substring": true
+          }
+        ],
+        "dxf_sha256": "0ad6e468e13da75d8645a275ab12f3b4bdadda757d280e3bc4eacd22677b6544",
+        "scale_source": "paper",
+        "scale_confidence": "low",
+        "scale_mm_per_pt": 0.3528,
+        "warnings": []
+      },
+      "candidate": {
+        "id": "robot_powerhub",
+        "mode": "candidate",
+        "pages": "",
+        "input_sha256": "bef8d21583a7fc798b0fcb0e4c08b2dc15fcddac9eed66c45525f6ebb51ba8c1",
+        "status": "readback",
+        "seconds": 7.674196550000033,
+        "source_pages": 3,
+        "source": [
+          {
+            "page": 1,
+            "draws": 385,
+            "text_chars": 765,
+            "images": 1,
+            "width_pt": 848.8800048828125,
+            "height_pt": 600.47998046875
+          },
+          {
+            "page": 2,
+            "draws": 820,
+            "text_chars": 1172,
+            "images": 1,
+            "width_pt": 848.8800048828125,
+            "height_pt": 600.47998046875
+          },
+          {
+            "page": 3,
+            "draws": 2575,
+            "text_chars": 5166,
+            "images": 1,
+            "width_pt": 1374.47998046875,
+            "height_pt": 848.8800048828125
+          }
+        ],
+        "bbox_mm": [
+          1381.532,
+          748.0741,
+          0.0
+        ],
+        "counts": {
+          "INSERT": 204,
+          "LINE": 165,
+          "CIRCLE": 39,
+          "ARC": 33,
+          "LWPOLYLINE": 33,
+          "HATCH": 373,
+          "TEXT": 273
+        },
+        "errors": 0,
+        "fixes": 0,
+        "expanded_counts": {
+          "LWPOLYLINE": 251,
+          "LINE": 2047,
+          "TEXT": 1551,
+          "SOLID": 3,
+          "ATTRIB": 26,
+          "CIRCLE": 39,
+          "ARC": 33,
+          "HATCH": 373
+        },
+        "source_words_unique": 509,
+        "source_words_substring_hits": 478,
+        "expanded_texts": 1551,
+        "dimensions": [],
+        "dxf_sha256": "464f0ec09de29ba994f0f25f5ec51be36b4855c84f58fabf2b5f879d6281fd92",
+        "scale_source": "paper",
+        "scale_confidence": "low",
+        "scale_mm_per_pt": 0.3528,
+        "warnings": []
+      }
+    },
+    {
+      "id": "pid_C04V01-SAG.EX01",
+      "source": {
+        "id": "pid_C04V01-SAG.EX01",
+        "group": "工艺管仪/P&ID reference",
+        "source_url": "https://gitlab.com/dexpi/TrainingTestCases/-/blob/a23d61e2e089eb2ca464cd552f9ae580a2785963/dexpi%201.2/example%20pids/C04%20DEXPI%20Example%20Pump%20Plate%20Heat%20Exchanger/C04V01-SAG.EX01.pdf",
+        "revision": "a23d61e2e089eb2ca464cd552f9ae580a2785963",
+        "license": "CC BY 4.0",
+        "license_url": "https://gitlab.com/dexpi/TrainingTestCases/-/blob/a23d61e2e089eb2ca464cd552f9ae580a2785963/LICENSE",
+        "attribution": "DEXPI / respective drawing authors (incl. Covestro C08)",
+        "sha256": "b7a215f955bb03550f2acf8ab4d166d19177748ddc5ebad9b9494a0897136fbd",
+        "bytes": 79420,
+        "selected_pages": "all",
+        "notes": "Public engineering reference benchmark, not operating plant"
+      },
+      "baseline": {
+        "id": "pid_C04V01-SAG.EX01",
+        "mode": "baseline",
+        "pages": "",
+        "input_sha256": "b7a215f955bb03550f2acf8ab4d166d19177748ddc5ebad9b9494a0897136fbd",
+        "status": "readback",
+        "seconds": 0.3509463880000112,
+        "source_pages": 1,
+        "source": [
+          {
+            "page": 1,
+            "draws": 228,
+            "text_chars": 1163,
+            "images": 1,
+            "width_pt": 1683.780029296875,
+            "height_pt": 1190.550048828125
+          }
+        ],
+        "bbox_mm": [
+          594.0002,
+          419.9996,
+          0.0
+        ],
+        "counts": {
+          "INSERT": 1,
+          "LINE": 94,
+          "CIRCLE": 1,
+          "LWPOLYLINE": 17,
+          "HATCH": 4,
+          "TEXT": 115
+        },
+        "errors": 0,
+        "fixes": 0,
+        "expanded_counts": {
+          "SOLID": 1,
+          "LINE": 94,
+          "CIRCLE": 1,
+          "LWPOLYLINE": 17,
+          "HATCH": 4,
+          "TEXT": 115
+        },
+        "source_words_unique": 103,
+        "source_words_substring_hits": 101,
+        "expanded_texts": 115,
+        "dimensions": [],
+        "dxf_sha256": "957ab301893889bbe890a145fdea9e7465c45ed814c4e9a0fbc9f0a17728d12b",
+        "scale_source": "paper",
+        "scale_confidence": "low",
+        "scale_mm_per_pt": 0.3528,
+        "warnings": []
+      },
+      "candidate": {
+        "id": "pid_C04V01-SAG.EX01",
+        "mode": "candidate",
+        "pages": "",
+        "input_sha256": "b7a215f955bb03550f2acf8ab4d166d19177748ddc5ebad9b9494a0897136fbd",
+        "status": "readback",
+        "seconds": 0.34434270600013406,
+        "source_pages": 1,
+        "source": [
+          {
+            "page": 1,
+            "draws": 228,
+            "text_chars": 1163,
+            "images": 1,
+            "width_pt": 1683.780029296875,
+            "height_pt": 1190.550048828125
+          }
+        ],
+        "bbox_mm": [
+          594.0002,
+          419.9996,
+          0.0
+        ],
+        "counts": {
+          "INSERT": 1,
+          "LINE": 94,
+          "CIRCLE": 1,
+          "LWPOLYLINE": 17,
+          "HATCH": 4,
+          "TEXT": 115
+        },
+        "errors": 0,
+        "fixes": 0,
+        "expanded_counts": {
+          "SOLID": 1,
+          "LINE": 94,
+          "CIRCLE": 1,
+          "LWPOLYLINE": 17,
+          "HATCH": 4,
+          "TEXT": 115
+        },
+        "source_words_unique": 103,
+        "source_words_substring_hits": 101,
+        "expanded_texts": 115,
+        "dimensions": [],
+        "dxf_sha256": "957ab301893889bbe890a145fdea9e7465c45ed814c4e9a0fbc9f0a17728d12b",
+        "scale_source": "paper",
+        "scale_confidence": "low",
+        "scale_mm_per_pt": 0.3528,
+        "warnings": []
+      }
+    },
+    {
+      "id": "pid_C05V01-SAG.EX01",
+      "source": {
+        "id": "pid_C05V01-SAG.EX01",
+        "group": "工艺管仪/P&ID reference",
+        "source_url": "https://gitlab.com/dexpi/TrainingTestCases/-/blob/a23d61e2e089eb2ca464cd552f9ae580a2785963/dexpi%201.2/example%20pids/C05%20Pump-%20Tank-%20and%20Control%20loop/C05V01-SAG.EX01.pdf",
+        "revision": "a23d61e2e089eb2ca464cd552f9ae580a2785963",
+        "license": "CC BY 4.0",
+        "license_url": "https://gitlab.com/dexpi/TrainingTestCases/-/blob/a23d61e2e089eb2ca464cd552f9ae580a2785963/LICENSE",
+        "attribution": "DEXPI / respective drawing authors (incl. Covestro C08)",
+        "sha256": "d8173bfb6bcc6e44ae27f381c1c0dc96effc9b9eec42699cce69dff1bb1ebdc7",
+        "bytes": 82443,
+        "selected_pages": "all",
+        "notes": "Public engineering reference benchmark, not operating plant"
+      },
+      "baseline": {
+        "id": "pid_C05V01-SAG.EX01",
+        "mode": "baseline",
+        "pages": "",
+        "input_sha256": "d8173bfb6bcc6e44ae27f381c1c0dc96effc9b9eec42699cce69dff1bb1ebdc7",
+        "status": "readback",
+        "seconds": 0.6537760759999856,
+        "source_pages": 1,
+        "source": [
+          {
+            "page": 1,
+            "draws": 330,
+            "text_chars": 1265,
+            "images": 1,
+            "width_pt": 1683.780029296875,
+            "height_pt": 1190.550048828125
+          }
+        ],
+        "bbox_mm": [
+          594.0002,
+          419.9996,
+          0.0
+        ],
+        "counts": {
+          "INSERT": 1,
+          "LINE": 120,
+          "CIRCLE": 4,
+          "ARC": 9,
+          "LWPOLYLINE": 24,
+          "HATCH": 6,
+          "TEXT": 125
+        },
+        "errors": 0,
+        "fixes": 0,
+        "expanded_counts": {
+          "SOLID": 1,
+          "LINE": 120,
+          "CIRCLE": 4,
+          "ARC": 9,
+          "LWPOLYLINE": 24,
+          "HATCH": 6,
+          "TEXT": 125
+        },
+        "source_words_unique": 110,
+        "source_words_substring_hits": 107,
+        "expanded_texts": 125,
+        "dimensions": [],
+        "dxf_sha256": "dd7ad0c8f5596286927811b145a3a1e5d5352b7e208b594b612bd899bd378aa0",
+        "scale_source": "paper",
+        "scale_confidence": "low",
+        "scale_mm_per_pt": 0.3528,
+        "warnings": []
+      },
+      "candidate": {
+        "id": "pid_C05V01-SAG.EX01",
+        "mode": "candidate",
+        "pages": "",
+        "input_sha256": "d8173bfb6bcc6e44ae27f381c1c0dc96effc9b9eec42699cce69dff1bb1ebdc7",
+        "status": "readback",
+        "seconds": 0.5009955619998436,
+        "source_pages": 1,
+        "source": [
+          {
+            "page": 1,
+            "draws": 330,
+            "text_chars": 1265,
+            "images": 1,
+            "width_pt": 1683.780029296875,
+            "height_pt": 1190.550048828125
+          }
+        ],
+        "bbox_mm": [
+          594.0002,
+          419.9996,
+          0.0
+        ],
+        "counts": {
+          "INSERT": 1,
+          "LINE": 120,
+          "CIRCLE": 4,
+          "ARC": 9,
+          "LWPOLYLINE": 24,
+          "HATCH": 6,
+          "TEXT": 125
+        },
+        "errors": 0,
+        "fixes": 0,
+        "expanded_counts": {
+          "SOLID": 1,
+          "LINE": 120,
+          "CIRCLE": 4,
+          "ARC": 9,
+          "LWPOLYLINE": 24,
+          "HATCH": 6,
+          "TEXT": 125
+        },
+        "source_words_unique": 110,
+        "source_words_substring_hits": 107,
+        "expanded_texts": 125,
+        "dimensions": [],
+        "dxf_sha256": "dd7ad0c8f5596286927811b145a3a1e5d5352b7e208b594b612bd899bd378aa0",
+        "scale_source": "paper",
+        "scale_confidence": "low",
+        "scale_mm_per_pt": 0.3528,
+        "warnings": []
+      }
+    },
+    {
+      "id": "pid_UER-1234567",
+      "source": {
+        "id": "pid_UER-1234567",
+        "group": "工艺管仪/P&ID reference",
+        "source_url": "https://gitlab.com/dexpi/TrainingTestCases/-/blob/a23d61e2e089eb2ca464cd552f9ae580a2785963/dexpi%201.2/example%20pids/C08%20example%20Covestro%20-%20two%20connected%20PIDs/UER-1234567.pdf",
+        "revision": "a23d61e2e089eb2ca464cd552f9ae580a2785963",
+        "license": "CC BY 4.0",
+        "license_url": "https://gitlab.com/dexpi/TrainingTestCases/-/blob/a23d61e2e089eb2ca464cd552f9ae580a2785963/LICENSE",
+        "attribution": "DEXPI / respective drawing authors (incl. Covestro C08)",
+        "sha256": "a573c517ceebb8a240f88322f2edbe69a70e1c33fb0f33f8515e6055c3db187c",
+        "bytes": 108975,
+        "selected_pages": "all",
+        "notes": "Public engineering reference benchmark, not operating plant"
+      },
+      "baseline": {
+        "id": "pid_UER-1234567",
+        "mode": "baseline",
+        "pages": "",
+        "input_sha256": "a573c517ceebb8a240f88322f2edbe69a70e1c33fb0f33f8515e6055c3db187c",
+        "status": "readback",
+        "seconds": 2.401844987000004,
+        "source_pages": 1,
+        "source": [
+          {
+            "page": 1,
+            "draws": 525,
+            "text_chars": 5954,
+            "images": 1,
+            "width_pt": 2383.93310546875,
+            "height_pt": 1683.7769775390625
+          }
+        ],
+        "bbox_mm": [
+          847.0842379423979,
+          594.0213,
+          0.0
+        ],
+        "counts": {
+          "DIMENSION": 1,
+          "INSERT": 127,
+          "LINE": 754,
+          "CIRCLE": 32,
+          "ARC": 111,
+          "LWPOLYLINE": 198,
+          "HATCH": 17,
+          "TEXT": 979
+        },
+        "errors": 0,
+        "fixes": 0,
+        "expanded_counts": {
+          "LINE": 1193,
+          "TEXT": 980,
+          "SOLID": 64,
+          "LWPOLYLINE": 337,
+          "CIRCLE": 32,
+          "ARC": 111,
+          "HATCH": 17
+        },
+        "source_words_unique": 403,
+        "source_words_substring_hits": 380,
+        "expanded_texts": 980,
+        "dimensions": [
+          {
+            "text": "80",
+            "measurement": 78.73999999999998,
+            "source_text_substring": true
+          }
+        ],
+        "dxf_sha256": "0135f760ed184541aaf257e89aa0eb80defb4cdbc08ceb0bf543db1f81b268a4",
+        "scale_source": "paper",
+        "scale_confidence": "low",
+        "scale_mm_per_pt": 0.3528,
+        "warnings": [
+          "检测到公制比例标注 1:1（1 处）。"
+        ]
+      },
+      "candidate": {
+        "id": "pid_UER-1234567",
+        "mode": "candidate",
+        "pages": "",
+        "input_sha256": "a573c517ceebb8a240f88322f2edbe69a70e1c33fb0f33f8515e6055c3db187c",
+        "status": "readback",
+        "seconds": 2.737420587000088,
+        "source_pages": 1,
+        "source": [
+          {
+            "page": 1,
+            "draws": 525,
+            "text_chars": 5954,
+            "images": 1,
+            "width_pt": 2383.93310546875,
+            "height_pt": 1683.7769775390625
+          }
+        ],
+        "bbox_mm": [
+          847.0842379423979,
+          594.0213,
+          0.0
+        ],
+        "counts": {
+          "DIMENSION": 1,
+          "INSERT": 127,
+          "LINE": 754,
+          "CIRCLE": 32,
+          "ARC": 111,
+          "LWPOLYLINE": 198,
+          "HATCH": 17,
+          "TEXT": 979
+        },
+        "errors": 0,
+        "fixes": 0,
+        "expanded_counts": {
+          "LINE": 1193,
+          "TEXT": 980,
+          "SOLID": 64,
+          "LWPOLYLINE": 337,
+          "CIRCLE": 32,
+          "ARC": 111,
+          "HATCH": 17
+        },
+        "source_words_unique": 403,
+        "source_words_substring_hits": 380,
+        "expanded_texts": 980,
+        "dimensions": [
+          {
+            "text": "80",
+            "measurement": 78.73999999999998,
+            "source_text_substring": true
+          }
+        ],
+        "dxf_sha256": "0135f760ed184541aaf257e89aa0eb80defb4cdbc08ceb0bf543db1f81b268a4",
+        "scale_source": "paper",
+        "scale_confidence": "low",
+        "scale_mm_per_pt": 0.3528,
+        "warnings": [
+          "检测到公制比例标注 1:1（1 处）。"
+        ]
+      }
+    },
+    {
+      "id": "pid_UER-2345678",
+      "source": {
+        "id": "pid_UER-2345678",
+        "group": "工艺管仪/P&ID reference",
+        "source_url": "https://gitlab.com/dexpi/TrainingTestCases/-/blob/a23d61e2e089eb2ca464cd552f9ae580a2785963/dexpi%201.2/example%20pids/C08%20example%20Covestro%20-%20two%20connected%20PIDs/UER-2345678.pdf",
+        "revision": "a23d61e2e089eb2ca464cd552f9ae580a2785963",
+        "license": "CC BY 4.0",
+        "license_url": "https://gitlab.com/dexpi/TrainingTestCases/-/blob/a23d61e2e089eb2ca464cd552f9ae580a2785963/LICENSE",
+        "attribution": "DEXPI / respective drawing authors (incl. Covestro C08)",
+        "sha256": "d5deef9e41451f1c382f7ee169fac7fcb6a451139cdf31af7367fdcbf37bd9d8",
+        "bytes": 69885,
+        "selected_pages": "all",
+        "notes": "Public engineering reference benchmark, not operating plant"
+      },
+      "baseline": {
+        "id": "pid_UER-2345678",
+        "mode": "baseline",
+        "pages": "",
+        "input_sha256": "d5deef9e41451f1c382f7ee169fac7fcb6a451139cdf31af7367fdcbf37bd9d8",
+        "status": "readback",
+        "seconds": 0.48529687799987187,
+        "source_pages": 1,
+        "source": [
+          {
+            "page": 1,
+            "draws": 204,
+            "text_chars": 1597,
+            "images": 1,
+            "width_pt": 2383.93310546875,
+            "height_pt": 1683.7769775390625
+          }
+        ],
+        "bbox_mm": [
+          840.994,
+          594.0213,
+          0.0
+        ],
+        "counts": {
+          "INSERT": 34,
+          "LINE": 269,
+          "CIRCLE": 3,
+          "ARC": 15,
+          "LWPOLYLINE": 37,
+          "HATCH": 8,
+          "TEXT": 232
+        },
+        "errors": 0,
+        "fixes": 0,
+        "expanded_counts": {
+          "ATTRIB": 1,
+          "SOLID": 63,
+          "LINE": 376,
+          "LWPOLYLINE": 96,
+          "CIRCLE": 3,
+          "ARC": 15,
+          "HATCH": 8,
+          "TEXT": 232
+        },
+        "source_words_unique": 156,
+        "source_words_substring_hits": 153,
+        "expanded_texts": 232,
+        "dimensions": [],
+        "dxf_sha256": "c0601ef74bd2e32754d8cbc44e1762daf416784d7ca179f9a2faf85e196f57b0",
+        "scale_source": "paper",
+        "scale_confidence": "low",
+        "scale_mm_per_pt": 0.3528,
+        "warnings": [
+          "检测到公制比例标注 1:1（1 处）。"
+        ]
+      },
+      "candidate": {
+        "id": "pid_UER-2345678",
+        "mode": "candidate",
+        "pages": "",
+        "input_sha256": "d5deef9e41451f1c382f7ee169fac7fcb6a451139cdf31af7367fdcbf37bd9d8",
+        "status": "readback",
+        "seconds": 0.5538774120000198,
+        "source_pages": 1,
+        "source": [
+          {
+            "page": 1,
+            "draws": 204,
+            "text_chars": 1597,
+            "images": 1,
+            "width_pt": 2383.93310546875,
+            "height_pt": 1683.7769775390625
+          }
+        ],
+        "bbox_mm": [
+          840.994,
+          594.0213,
+          0.0
+        ],
+        "counts": {
+          "INSERT": 34,
+          "LINE": 269,
+          "CIRCLE": 3,
+          "ARC": 15,
+          "LWPOLYLINE": 37,
+          "HATCH": 8,
+          "TEXT": 232
+        },
+        "errors": 0,
+        "fixes": 0,
+        "expanded_counts": {
+          "ATTRIB": 1,
+          "SOLID": 63,
+          "LINE": 376,
+          "LWPOLYLINE": 96,
+          "CIRCLE": 3,
+          "ARC": 15,
+          "HATCH": 8,
+          "TEXT": 232
+        },
+        "source_words_unique": 156,
+        "source_words_substring_hits": 153,
+        "expanded_texts": 232,
+        "dimensions": [],
+        "dxf_sha256": "c0601ef74bd2e32754d8cbc44e1762daf416784d7ca179f9a2faf85e196f57b0",
+        "scale_source": "paper",
+        "scale_confidence": "low",
+        "scale_mm_per_pt": 0.3528,
+        "warnings": [
+          "检测到公制比例标注 1:1（1 处）。"
+        ]
+      }
+    },
+    {
+      "id": "optics_OF-PP-SM30",
+      "source": {
+        "id": "optics_OF-PP-SM30",
+        "group": "科研光学/optical machining",
+        "source_url": "https://github.com/ImperialCollegeLondon/OpenFrame/blob/19c312931f4fdcbfaf3725fbef3db075a32413c6/openFrame%20part%20description%20PDFs/OF-PP-SM30.pdf",
+        "revision": "19c312931f4fdcbfaf3725fbef3db075a32413c6",
+        "license": "CERN-OHL-P-2.0 core hardware",
+        "license_url": "https://github.com/ImperialCollegeLondon/OpenFrame/blob/19c312931f4fdcbfaf3725fbef3db075a32413c6/README.md",
+        "attribution": "Imperial College London / openFrame team / Callum Hollick",
+        "sha256": "012d1577fba1ee235f948d5dc568233ce5e85163b6bbf999b7337a30fbeee1fe",
+        "bytes": 20896,
+        "selected_pages": "all",
+        "notes": "Metric main dimensions; some standard threads in source may be imperial"
+      },
+      "baseline": {
+        "id": "optics_OF-PP-SM30",
+        "mode": "baseline",
+        "pages": "",
+        "input_sha256": "012d1577fba1ee235f948d5dc568233ce5e85163b6bbf999b7337a30fbeee1fe",
+        "status": "readback",
+        "seconds": 0.4335716359998969,
+        "source_pages": 1,
+        "source": [
+          {
+            "page": 1,
+            "draws": 588,
+            "text_chars": 395,
+            "images": 0,
+            "width_pt": 1191.0,
+            "height_pt": 842.0
+          }
+        ],
+        "bbox_mm": [
+          402.336,
+          282.95599999999996,
+          0.0
+        ],
+        "counts": {
+          "DIMENSION": 4,
+          "INSERT": 11,
+          "LINE": 21,
+          "LWPOLYLINE": 61,
+          "TEXT": 20
+        },
+        "errors": 0,
+        "fixes": 0,
+        "expanded_counts": {
+          "LINE": 84,
+          "SOLID": 11,
+          "TEXT": 24,
+          "LWPOLYLINE": 61
+        },
+        "source_words_unique": 55,
+        "source_words_substring_hits": 55,
+        "expanded_texts": 24,
+        "dimensions": [
+          {
+            "text": "15",
+            "measurement": 29.971999999999994,
+            "source_text_substring": true
+          },
+          {
+            "text": "23",
+            "measurement": 45.974000000000004,
+            "source_text_substring": true
+          },
+          {
+            "text": "O 45",
+            "measurement": 90.00059999999996,
+            "source_text_substring": true
+          },
+          {
+            "text": "O 34.9",
+            "measurement": 69.80770000000001,
+            "source_text_substring": true
+          }
+        ],
+        "dxf_sha256": "632c60fa2a9596c641a1e75456accd6df8464eea7b52608da7440bf0fba042de",
+        "scale_source": "paper",
+        "scale_confidence": "low",
+        "scale_mm_per_pt": 0.3528,
+        "warnings": []
+      },
+      "candidate": {
+        "id": "optics_OF-PP-SM30",
+        "mode": "candidate",
+        "pages": "",
+        "input_sha256": "012d1577fba1ee235f948d5dc568233ce5e85163b6bbf999b7337a30fbeee1fe",
+        "status": "readback",
+        "seconds": 0.17571325999983856,
+        "source_pages": 1,
+        "source": [
+          {
+            "page": 1,
+            "draws": 588,
+            "text_chars": 395,
+            "images": 0,
+            "width_pt": 1191.0,
+            "height_pt": 842.0
+          }
+        ],
+        "bbox_mm": [
+          402.336,
+          282.95599999999996,
+          0.0
+        ],
+        "counts": {
+          "INSERT": 16,
+          "LINE": 33,
+          "LWPOLYLINE": 69,
+          "TEXT": 24
+        },
+        "errors": 0,
+        "fixes": 0,
+        "expanded_counts": {
+          "LINE": 83,
+          "SOLID": 11,
+          "LWPOLYLINE": 69,
+          "TEXT": 24
+        },
+        "source_words_unique": 55,
+        "source_words_substring_hits": 55,
+        "expanded_texts": 24,
+        "dimensions": [],
+        "dxf_sha256": "5e68a85a343b1bce0d60124c7902b442efcc453bc0eeed9317b3338140b2e898",
+        "scale_source": "paper",
+        "scale_confidence": "low",
+        "scale_mm_per_pt": 0.3528,
+        "warnings": []
+      }
+    },
+    {
+      "id": "optics_OF-AD-MCH-M45",
+      "source": {
+        "id": "optics_OF-AD-MCH-M45",
+        "group": "科研光学/optical machining",
+        "source_url": "https://github.com/ImperialCollegeLondon/OpenFrame/blob/19c312931f4fdcbfaf3725fbef3db075a32413c6/openFrame%20part%20description%20PDFs/OF-AD-MCH-M45.pdf",
+        "revision": "19c312931f4fdcbfaf3725fbef3db075a32413c6",
+        "license": "CERN-OHL-P-2.0 core hardware",
+        "license_url": "https://github.com/ImperialCollegeLondon/OpenFrame/blob/19c312931f4fdcbfaf3725fbef3db075a32413c6/README.md",
+        "attribution": "Imperial College London / openFrame team / Callum Hollick",
+        "sha256": "b9d79423512d6de730185a5f94a6af97bae5cdbab0fc2b82484ee79a69a75539",
+        "bytes": 26039,
+        "selected_pages": "all",
+        "notes": "Metric main dimensions; some standard threads in source may be imperial"
+      },
+      "baseline": {
+        "id": "optics_OF-AD-MCH-M45",
+        "mode": "baseline",
+        "pages": "",
+        "input_sha256": "b9d79423512d6de730185a5f94a6af97bae5cdbab0fc2b82484ee79a69a75539",
+        "status": "readback",
+        "seconds": 0.37742304899984447,
+        "source_pages": 1,
+        "source": [
+          {
+            "page": 1,
+            "draws": 1382,
+            "text_chars": 511,
+            "images": 0,
+            "width_pt": 1191.0,
+            "height_pt": 842.0
+          }
+        ],
+        "bbox_mm": [
+          268.18940000000003,
+          188.613,
+          0.0
+        ],
+        "counts": {
+          "DIMENSION": 22,
+          "INSERT": 35,
+          "LINE": 166,
+          "LWPOLYLINE": 53,
+          "TEXT": 34
+        },
+        "errors": 0,
+        "fixes": 0,
+        "expanded_counts": {
+          "LINE": 513,
+          "SOLID": 53,
+          "TEXT": 56,
+          "LWPOLYLINE": 53
+        },
+        "source_words_unique": 67,
+        "source_words_substring_hits": 67,
+        "expanded_texts": 56,
+        "dimensions": [
+          {
+            "text": "44",
+            "measurement": 43.99270000000001,
+            "source_text_substring": true
+          },
+          {
+            "text": "50",
+            "measurement": 50.0033,
+            "source_text_substring": true
+          },
+          {
+            "text": "7.5",
+            "measurement": 7.5062,
+            "source_text_substring": true
+          },
+          {
+            "text": "7.5",
+            "measurement": 7.5061000000000035,
+            "source_text_substring": true
+          },
+          {
+            "text": "15",
+            "measurement": 15.012300000000003,
+            "source_text_substring": true
+          },
+          {
+            "text": "28",
+            "measurement": 27.992799999999995,
+            "source_text_substring": true
+          },
+          {
+            "text": "25",
+            "measurement": 25.001700000000007,
+            "source_text_substring": true
+          },
+          {
+            "text": "15",
+            "measurement": 14.984000000000009,
+            "source_text_substring": true
+          },
+          {
+            "text": "25",
+            "measurement": 25.001599999999996,
+            "source_text_substring": true
+          },
+          {
+            "text": "28",
+            "measurement": 27.99279999999999,
+            "source_text_substring": true
+          },
+          {
+            "text": "44",
+            "measurement": 43.99270000000001,
+            "source_text_substring": true
+          },
+          {
+            "text": "6.5",
+            "measurement": 6.490299999999991,
+            "source_text_substring": true
+          },
+          {
+            "text": "35.5",
+            "measurement": 35.498999999999995,
+            "source_text_substring": true
+          },
+          {
+            "text": "42.5",
+            "measurement": 42.4971,
+            "source_text_substring": true
+          },
+          {
+            "text": "6",
+            "measurement": 5.982299999999999,
+            "source_text_substring": true
+          },
+          {
+            "text": "50.5",
+            "measurement": 50.483000000000004,
+            "source_text_substring": true
+          },
+          {
+            "text": "42.5",
+            "measurement": 42.4971,
+            "source_text_substring": true
+          },
+          {
+            "text": "8",
+            "measurement": 7.995510081003317,
+            "source_text_substring": true
+          },
+          {
+            "text": "11",
+            "measurement": 11.879999999999981,
+            "source_text_substring": true
+          },
+          {
+            "text": "6.5",
+            "measurement": 6.518500000000003,
+            "source_text_substring": true
+          },
+          {
+            "text": "34",
+            "measurement": 34.00329999999999,
+            "source_text_substring": true
+          },
+          {
+            "text": "7.5",
+            "measurement": 7.5062,
+            "source_text_substring": true
+          }
+        ],
+        "dxf_sha256": "fb79dd12f4c65e98b00d0d9bc13976e4ebfe60a0c5b3114dff3c3871391585f7",
+        "scale_source": "dimension_ratios",
+        "scale_confidence": "high",
+        "scale_mm_per_pt": 0.2352,
+        "warnings": []
+      },
+      "candidate": {
+        "id": "optics_OF-AD-MCH-M45",
+        "mode": "candidate",
+        "pages": "",
+        "input_sha256": "b9d79423512d6de730185a5f94a6af97bae5cdbab0fc2b82484ee79a69a75539",
+        "status": "readback",
+        "seconds": 0.3156097459998364,
+        "source_pages": 1,
+        "source": [
+          {
+            "page": 1,
+            "draws": 1382,
+            "text_chars": 511,
+            "images": 0,
+            "width_pt": 1191.0,
+            "height_pt": 842.0
+          }
+        ],
+        "bbox_mm": [
+          268.18940000000003,
+          188.613,
+          0.0
+        ],
+        "counts": {
+          "DIMENSION": 22,
+          "INSERT": 35,
+          "LINE": 166,
+          "LWPOLYLINE": 53,
+          "TEXT": 34
+        },
+        "errors": 0,
+        "fixes": 0,
+        "expanded_counts": {
+          "LINE": 513,
+          "SOLID": 53,
+          "TEXT": 56,
+          "LWPOLYLINE": 53
+        },
+        "source_words_unique": 67,
+        "source_words_substring_hits": 67,
+        "expanded_texts": 56,
+        "dimensions": [
+          {
+            "text": "44",
+            "measurement": 43.99270000000001,
+            "source_text_substring": true
+          },
+          {
+            "text": "50",
+            "measurement": 50.0033,
+            "source_text_substring": true
+          },
+          {
+            "text": "7.5",
+            "measurement": 7.5062,
+            "source_text_substring": true
+          },
+          {
+            "text": "7.5",
+            "measurement": 7.5061000000000035,
+            "source_text_substring": true
+          },
+          {
+            "text": "15",
+            "measurement": 15.012300000000003,
+            "source_text_substring": true
+          },
+          {
+            "text": "28",
+            "measurement": 27.992799999999995,
+            "source_text_substring": true
+          },
+          {
+            "text": "25",
+            "measurement": 25.001700000000007,
+            "source_text_substring": true
+          },
+          {
+            "text": "15",
+            "measurement": 14.984000000000009,
+            "source_text_substring": true
+          },
+          {
+            "text": "25",
+            "measurement": 25.001599999999996,
+            "source_text_substring": true
+          },
+          {
+            "text": "28",
+            "measurement": 27.99279999999999,
+            "source_text_substring": true
+          },
+          {
+            "text": "44",
+            "measurement": 43.99270000000001,
+            "source_text_substring": true
+          },
+          {
+            "text": "6.5",
+            "measurement": 6.490299999999991,
+            "source_text_substring": true
+          },
+          {
+            "text": "35.5",
+            "measurement": 35.498999999999995,
+            "source_text_substring": true
+          },
+          {
+            "text": "42.5",
+            "measurement": 42.4971,
+            "source_text_substring": true
+          },
+          {
+            "text": "6",
+            "measurement": 5.982299999999999,
+            "source_text_substring": true
+          },
+          {
+            "text": "50.5",
+            "measurement": 50.483000000000004,
+            "source_text_substring": true
+          },
+          {
+            "text": "42.5",
+            "measurement": 42.4971,
+            "source_text_substring": true
+          },
+          {
+            "text": "8",
+            "measurement": 7.995510081003317,
+            "source_text_substring": true
+          },
+          {
+            "text": "11",
+            "measurement": 11.879999999999981,
+            "source_text_substring": true
+          },
+          {
+            "text": "6.5",
+            "measurement": 6.518500000000003,
+            "source_text_substring": true
+          },
+          {
+            "text": "34",
+            "measurement": 34.00329999999999,
+            "source_text_substring": true
+          },
+          {
+            "text": "7.5",
+            "measurement": 7.5062,
+            "source_text_substring": true
+          }
+        ],
+        "dxf_sha256": "fb79dd12f4c65e98b00d0d9bc13976e4ebfe60a0c5b3114dff3c3871391585f7",
+        "scale_source": "dimension_ratios",
+        "scale_confidence": "high",
+        "scale_mm_per_pt": 0.2352,
+        "warnings": []
+      }
+    },
+    {
+      "id": "optics_OF-AD-SM2-TL-OLYMPUS",
+      "source": {
+        "id": "optics_OF-AD-SM2-TL-OLYMPUS",
+        "group": "科研光学/optical machining",
+        "source_url": "https://github.com/ImperialCollegeLondon/OpenFrame/blob/19c312931f4fdcbfaf3725fbef3db075a32413c6/openFrame%20part%20description%20PDFs/OF-AD-SM2-TL-OLYMPUS.pdf",
+        "revision": "19c312931f4fdcbfaf3725fbef3db075a32413c6",
+        "license": "CERN-OHL-P-2.0 core hardware",
+        "license_url": "https://github.com/ImperialCollegeLondon/OpenFrame/blob/19c312931f4fdcbfaf3725fbef3db075a32413c6/README.md",
+        "attribution": "Imperial College London / openFrame team / Callum Hollick",
+        "sha256": "4b80fbc4fa50c86ae35191371ad9a1f824fdebe2de664ee595d4f58670a9532a",
+        "bytes": 23232,
+        "selected_pages": "all",
+        "notes": "Metric main dimensions; some standard threads in source may be imperial"
+      },
+      "baseline": {
+        "id": "optics_OF-AD-SM2-TL-OLYMPUS",
+        "mode": "baseline",
+        "pages": "",
+        "input_sha256": "4b80fbc4fa50c86ae35191371ad9a1f824fdebe2de664ee595d4f58670a9532a",
+        "status": "readback",
+        "seconds": 0.41323977499996545,
+        "source_pages": 1,
+        "source": [
+          {
+            "page": 1,
+            "draws": 891,
+            "text_chars": 488,
+            "images": 0,
+            "width_pt": 1191.0,
+            "height_pt": 842.0
+          }
+        ],
+        "bbox_mm": [
+          201.0577,
+          141.4339,
+          0.0
+        ],
+        "counts": {
+          "DIMENSION": 9,
+          "INSERT": 17,
+          "LINE": 67,
+          "LWPOLYLINE": 124,
+          "TEXT": 23
+        },
+        "errors": 0,
+        "fixes": 0,
+        "expanded_counts": {
+          "LINE": 246,
+          "SOLID": 22,
+          "TEXT": 32,
+          "LWPOLYLINE": 124
+        },
+        "source_words_unique": 66,
+        "source_words_substring_hits": 66,
+        "expanded_texts": 32,
+        "dimensions": [
+          {
+            "text": "34.2",
+            "measurement": 34.194599999999994,
+            "source_text_substring": true
+          },
+          {
+            "text": "3.2",
+            "measurement": 3.1951000000000107,
+            "source_text_substring": true
+          },
+          {
+            "text": "3.2",
+            "measurement": 3.1950999999999965,
+            "source_text_substring": true
+          },
+          {
+            "text": "27.8",
+            "measurement": 27.804399999999987,
+            "source_text_substring": true
+          },
+          {
+            "text": "4.2",
+            "measurement": 4.21080000000002,
+            "source_text_substring": true
+          },
+          {
+            "text": "16.2",
+            "measurement": 16.208600000000004,
+            "source_text_substring": true
+          },
+          {
+            "text": "39.5",
+            "measurement": 39.484700000000004,
+            "source_text_substring": true
+          },
+          {
+            "text": "46",
+            "measurement": 45.980900000000005,
+            "source_text_substring": true
+          },
+          {
+            "text": "O 55.9",
+            "measurement": 55.883700000000005,
+            "source_text_substring": true
+          }
+        ],
+        "dxf_sha256": "59a89efb7e43b597fa2d6b53303e2befb02fff53c5ffea9c2aeecb0497fb630a",
+        "scale_source": "dimension_ratios",
+        "scale_confidence": "medium",
+        "scale_mm_per_pt": 0.1763,
+        "warnings": []
+      },
+      "candidate": {
+        "id": "optics_OF-AD-SM2-TL-OLYMPUS",
+        "mode": "candidate",
+        "pages": "",
+        "input_sha256": "4b80fbc4fa50c86ae35191371ad9a1f824fdebe2de664ee595d4f58670a9532a",
+        "status": "readback",
+        "seconds": 0.22984732600002644,
+        "source_pages": 1,
+        "source": [
+          {
+            "page": 1,
+            "draws": 891,
+            "text_chars": 488,
+            "images": 0,
+            "width_pt": 1191.0,
+            "height_pt": 842.0
+          }
+        ],
+        "bbox_mm": [
+          201.0577,
+          141.4339,
+          0.0
+        ],
+        "counts": {
+          "DIMENSION": 9,
+          "INSERT": 17,
+          "LINE": 67,
+          "LWPOLYLINE": 124,
+          "TEXT": 23
+        },
+        "errors": 0,
+        "fixes": 0,
+        "expanded_counts": {
+          "LINE": 246,
+          "SOLID": 22,
+          "TEXT": 32,
+          "LWPOLYLINE": 124
+        },
+        "source_words_unique": 66,
+        "source_words_substring_hits": 66,
+        "expanded_texts": 32,
+        "dimensions": [
+          {
+            "text": "34.2",
+            "measurement": 34.194599999999994,
+            "source_text_substring": true
+          },
+          {
+            "text": "3.2",
+            "measurement": 3.1951000000000107,
+            "source_text_substring": true
+          },
+          {
+            "text": "3.2",
+            "measurement": 3.1950999999999965,
+            "source_text_substring": true
+          },
+          {
+            "text": "27.8",
+            "measurement": 27.804399999999987,
+            "source_text_substring": true
+          },
+          {
+            "text": "4.2",
+            "measurement": 4.21080000000002,
+            "source_text_substring": true
+          },
+          {
+            "text": "16.2",
+            "measurement": 16.208600000000004,
+            "source_text_substring": true
+          },
+          {
+            "text": "39.5",
+            "measurement": 39.484700000000004,
+            "source_text_substring": true
+          },
+          {
+            "text": "46",
+            "measurement": 45.980900000000005,
+            "source_text_substring": true
+          },
+          {
+            "text": "O 55.9",
+            "measurement": 55.883700000000005,
+            "source_text_substring": true
+          }
+        ],
+        "dxf_sha256": "59a89efb7e43b597fa2d6b53303e2befb02fff53c5ffea9c2aeecb0497fb630a",
+        "scale_source": "dimension_ratios",
+        "scale_confidence": "medium",
+        "scale_mm_per_pt": 0.1763,
+        "warnings": []
+      }
+    },
+    {
+      "id": "optics_OF-LL-65",
+      "source": {
+        "id": "optics_OF-LL-65",
+        "group": "科研光学/optical machining",
+        "source_url": "https://github.com/ImperialCollegeLondon/OpenFrame/blob/19c312931f4fdcbfaf3725fbef3db075a32413c6/openFrame%20part%20description%20PDFs/OF-LL-65.pdf",
+        "revision": "19c312931f4fdcbfaf3725fbef3db075a32413c6",
+        "license": "CERN-OHL-P-2.0 core hardware",
+        "license_url": "https://github.com/ImperialCollegeLondon/OpenFrame/blob/19c312931f4fdcbfaf3725fbef3db075a32413c6/README.md",
+        "attribution": "Imperial College London / openFrame team / Callum Hollick",
+        "sha256": "7225288bd15118f2f7024e7b89fc73f3f47d5cf67f4535e758d2a91ab77bdde1",
+        "bytes": 70024,
+        "selected_pages": "all",
+        "notes": "Metric main dimensions; some standard threads in source may be imperial"
+      },
+      "baseline": {
+        "id": "optics_OF-LL-65",
+        "mode": "baseline",
+        "pages": "",
+        "input_sha256": "7225288bd15118f2f7024e7b89fc73f3f47d5cf67f4535e758d2a91ab77bdde1",
+        "status": "readback",
+        "seconds": 6.285398213000008,
+        "source_pages": 1,
+        "source": [
+          {
+            "page": 1,
+            "draws": 9797,
+            "text_chars": 921,
+            "images": 0,
+            "width_pt": 1191.0,
+            "height_pt": 842.0
+          }
+        ],
+        "bbox_mm": [
+          574.8387,
+          404.2742,
+          0.0
+        ],
+        "counts": {
+          "DIMENSION": 38,
+          "INSERT": 131,
+          "LINE": 1304,
+          "LWPOLYLINE": 882,
+          "TEXT": 56
+        },
+        "errors": 0,
+        "fixes": 0,
+        "expanded_counts": {
+          "LINE": 4030,
+          "SOLID": 89,
+          "TEXT": 93,
+          "LWPOLYLINE": 989
+        },
+        "source_words_unique": 118,
+        "source_words_substring_hits": 118,
+        "expanded_texts": 93,
+        "dimensions": [
+          {
+            "text": "",
+            "measurement": 10.198162287883052,
+            "source_text_substring": false
+          },
+          {
+            "text": "O 150",
+            "measurement": 150.0,
+            "source_text_substring": true
+          },
+          {
+            "text": "65",
+            "measurement": 65.02019999999999,
+            "source_text_substring": true
+          },
+          {
+            "text": "140",
+            "measurement": 139.95960000000002,
+            "source_text_substring": true
+          },
+          {
+            "text": "5",
+            "measurement": 5.020200000000003,
+            "source_text_substring": true
+          },
+          {
+            "text": "O 35",
+            "measurement": 34.95960000000002,
+            "source_text_substring": true
+          },
+          {
+            "text": "50.1",
+            "measurement": 50.08060000000002,
+            "source_text_substring": true
+          },
+          {
+            "text": "O 115",
+            "measurement": 115.04039999999998,
+            "source_text_substring": true
+          },
+          {
+            "text": "30",
+            "measurement": 30.0,
+            "source_text_substring": true
+          },
+          {
+            "text": "60",
+            "measurement": 60.00000000000003,
+            "source_text_substring": true
+          },
+          {
+            "text": "70",
+            "measurement": 69.97990000000001,
+            "source_text_substring": true
+          },
+          {
+            "text": "80",
+            "measurement": 80.02010000000001,
+            "source_text_substring": true
+          },
+          {
+            "text": "140",
+            "measurement": 140.0202,
+            "source_text_substring": true
+          },
+          {
+            "text": "18",
+            "measurement": 18.024200000000008,
+            "source_text_substring": true
+          },
+          {
+            "text": "34",
+            "measurement": 34.052400000000006,
+            "source_text_substring": true
+          },
+          {
+            "text": "30",
+            "measurement": 30.0,
+            "source_text_substring": true
+          },
+          {
+            "text": "50",
+            "measurement": 50.02019999999999,
+            "source_text_substring": true
+          },
+          {
+            "text": "57",
+            "measurement": 56.97579999999999,
+            "source_text_substring": true
+          },
+          {
+            "text": "5.2",
+            "measurement": 5.201600000000013,
+            "source_text_substring": true
+          },
+          {
+            "text": "8.2",
+            "measurement": 8.165300000000016,
+            "source_text_substring": true
+          },
+          {
+            "text": "18",
+            "measurement": 17.96369999999999,
+            "source_text_substring": true
+          },
+          {
+            "text": "10",
+            "measurement": 10.040300000000002,
+            "source_text_substring": true
+          },
+          {
+            "text": "O 90",
+            "measurement": 90.0,
+            "source_text_substring": true
+          },
+          {
+            "text": "18",
+            "measurement": 17.96369999999999,
+            "source_text_substring": true
+          },
+          {
+            "text": "10",
+            "measurement": 10.040300000000002,
+            "source_text_substring": true
+          },
+          {
+            "text": "16",
+            "measurement": 15.967800000000011,
+            "source_text_substring": true
+          },
+          {
+            "text": "21",
+            "measurement": 20.987900000000025,
+            "source_text_substring": true
+          },
+          {
+            "text": "52.5",
+            "measurement": 54.01209999999999,
+            "source_text_substring": true
+          },
+          {
+            "text": "54",
+            "measurement": 54.01209999999999,
+            "source_text_substring": true
+          },
+          {
+            "text": "29",
+            "measurement": 29.032200000000003,
+            "source_text_substring": true
+          },
+          {
+            "text": "31",
+            "measurement": 31.028299999999987,
+            "source_text_substring": true
+          },
+          {
+            "text": "38",
+            "measurement": 37.983799999999974,
+            "source_text_substring": true
+          },
+          {
+            "text": "38",
+            "measurement": 37.983900000000006,
+            "source_text_substring": true
+          },
+          {
+            "text": "140",
+            "measurement": 139.95960000000002,
+            "source_text_substring": true
+          },
+          {
+            "text": "15.25",
+            "measurement": 15.241899999999987,
+            "source_text_substring": true
+          },
+          {
+            "text": "9",
+            "measurement": 9.012100000000004,
+            "source_text_substring": true
+          },
+          {
+            "text": "15",
+            "measurement": 15.0,
+            "source_text_substring": true
+          },
+          {
+            "text": "2.5",
+            "measurement": 2.4798999999999864,
+            "source_text_substring": true
+          }
+        ],
+        "dxf_sha256": "b6337783288869c5fcda67ecb75a61f83801c5d7b8a8a0b54bd2462bbe43006f",
+        "scale_source": "dimension_ratios",
+        "scale_confidence": "high",
+        "scale_mm_per_pt": 0.504,
+        "warnings": []
+      },
+      "candidate": {
+        "id": "optics_OF-LL-65",
+        "mode": "candidate",
+        "pages": "",
+        "input_sha256": "7225288bd15118f2f7024e7b89fc73f3f47d5cf67f4535e758d2a91ab77bdde1",
+        "status": "readback",
+        "seconds": 6.541656430999865,
+        "source_pages": 1,
+        "source": [
+          {
+            "page": 1,
+            "draws": 9797,
+            "text_chars": 921,
+            "images": 0,
+            "width_pt": 1191.0,
+            "height_pt": 842.0
+          }
+        ],
+        "bbox_mm": [
+          574.8387,
+          404.2742,
+          0.0
+        ],
+        "counts": {
+          "DIMENSION": 38,
+          "INSERT": 131,
+          "LINE": 1304,
+          "LWPOLYLINE": 882,
+          "TEXT": 56
+        },
+        "errors": 0,
+        "fixes": 0,
+        "expanded_counts": {
+          "LINE": 4030,
+          "SOLID": 89,
+          "TEXT": 93,
+          "LWPOLYLINE": 989
+        },
+        "source_words_unique": 118,
+        "source_words_substring_hits": 118,
+        "expanded_texts": 93,
+        "dimensions": [
+          {
+            "text": "",
+            "measurement": 10.198162287883052,
+            "source_text_substring": false
+          },
+          {
+            "text": "O 150",
+            "measurement": 150.0,
+            "source_text_substring": true
+          },
+          {
+            "text": "65",
+            "measurement": 65.02019999999999,
+            "source_text_substring": true
+          },
+          {
+            "text": "140",
+            "measurement": 139.95960000000002,
+            "source_text_substring": true
+          },
+          {
+            "text": "5",
+            "measurement": 5.020200000000003,
+            "source_text_substring": true
+          },
+          {
+            "text": "O 35",
+            "measurement": 34.95960000000002,
+            "source_text_substring": true
+          },
+          {
+            "text": "50.1",
+            "measurement": 50.08060000000002,
+            "source_text_substring": true
+          },
+          {
+            "text": "O 115",
+            "measurement": 115.04039999999998,
+            "source_text_substring": true
+          },
+          {
+            "text": "30",
+            "measurement": 30.0,
+            "source_text_substring": true
+          },
+          {
+            "text": "60",
+            "measurement": 60.00000000000003,
+            "source_text_substring": true
+          },
+          {
+            "text": "70",
+            "measurement": 69.97990000000001,
+            "source_text_substring": true
+          },
+          {
+            "text": "80",
+            "measurement": 80.02010000000001,
+            "source_text_substring": true
+          },
+          {
+            "text": "140",
+            "measurement": 140.0202,
+            "source_text_substring": true
+          },
+          {
+            "text": "18",
+            "measurement": 18.024200000000008,
+            "source_text_substring": true
+          },
+          {
+            "text": "34",
+            "measurement": 34.052400000000006,
+            "source_text_substring": true
+          },
+          {
+            "text": "30",
+            "measurement": 30.0,
+            "source_text_substring": true
+          },
+          {
+            "text": "50",
+            "measurement": 50.02019999999999,
+            "source_text_substring": true
+          },
+          {
+            "text": "57",
+            "measurement": 56.97579999999999,
+            "source_text_substring": true
+          },
+          {
+            "text": "5.2",
+            "measurement": 5.201600000000013,
+            "source_text_substring": true
+          },
+          {
+            "text": "8.2",
+            "measurement": 8.165300000000016,
+            "source_text_substring": true
+          },
+          {
+            "text": "18",
+            "measurement": 17.96369999999999,
+            "source_text_substring": true
+          },
+          {
+            "text": "10",
+            "measurement": 10.040300000000002,
+            "source_text_substring": true
+          },
+          {
+            "text": "O 90",
+            "measurement": 90.0,
+            "source_text_substring": true
+          },
+          {
+            "text": "18",
+            "measurement": 17.96369999999999,
+            "source_text_substring": true
+          },
+          {
+            "text": "10",
+            "measurement": 10.040300000000002,
+            "source_text_substring": true
+          },
+          {
+            "text": "16",
+            "measurement": 15.967800000000011,
+            "source_text_substring": true
+          },
+          {
+            "text": "21",
+            "measurement": 20.987900000000025,
+            "source_text_substring": true
+          },
+          {
+            "text": "52.5",
+            "measurement": 54.01209999999999,
+            "source_text_substring": true
+          },
+          {
+            "text": "54",
+            "measurement": 54.01209999999999,
+            "source_text_substring": true
+          },
+          {
+            "text": "29",
+            "measurement": 29.032200000000003,
+            "source_text_substring": true
+          },
+          {
+            "text": "31",
+            "measurement": 31.028299999999987,
+            "source_text_substring": true
+          },
+          {
+            "text": "38",
+            "measurement": 37.983799999999974,
+            "source_text_substring": true
+          },
+          {
+            "text": "38",
+            "measurement": 37.983900000000006,
+            "source_text_substring": true
+          },
+          {
+            "text": "140",
+            "measurement": 139.95960000000002,
+            "source_text_substring": true
+          },
+          {
+            "text": "15.25",
+            "measurement": 15.241899999999987,
+            "source_text_substring": true
+          },
+          {
+            "text": "9",
+            "measurement": 9.012100000000004,
+            "source_text_substring": true
+          },
+          {
+            "text": "15",
+            "measurement": 15.0,
+            "source_text_substring": true
+          },
+          {
+            "text": "2.5",
+            "measurement": 2.4798999999999864,
+            "source_text_substring": true
+          }
+        ],
+        "dxf_sha256": "b6337783288869c5fcda67ecb75a61f83801c5d7b8a8a0b54bd2462bbe43006f",
+        "scale_source": "dimension_ratios",
+        "scale_confidence": "high",
+        "scale_mm_per_pt": 0.504,
+        "warnings": []
+      }
+    },
+    {
+      "id": "steel_MET-PMP-501",
+      "source": {
+        "id": "steel_MET-PMP-501",
+        "group": "钢结构设备/steel mechanical structure",
+        "source_url": "https://github.com/diegura386/tensile-testing-machine-astm-d638/blob/acf92e4ea1bf28c3c9a54b22e2deef88093a41d9/hardware/drawings/mechanical/MET-PMC-500%20CONJUNTO%20ESTRUCTURA%20SOPORTE/MET-PMP-501.pdf",
+        "revision": "acf92e4ea1bf28c3c9a54b22e2deef88093a41d9",
+        "license": "CERN-OHL-S-2.0",
+        "license_url": "https://github.com/diegura386/tensile-testing-machine-astm-d638/blob/acf92e4ea1bf28c3c9a54b22e2deef88093a41d9/LICENSE_CERN_OHL_S",
+        "attribution": "Diego Víctor Saavedra Ravier (UTN FR Chubut)",
+        "sha256": "e1e6ff0a14c85787687406876155fd40fa0bd823409b7e4de18feee76fa22c84",
+        "bytes": 360111,
+        "selected_pages": "all",
+        "notes": "Original author-produced hardware drawing or assembly manual technical pages"
+      },
+      "baseline": {
+        "id": "steel_MET-PMP-501",
+        "mode": "baseline",
+        "pages": "",
+        "input_sha256": "e1e6ff0a14c85787687406876155fd40fa0bd823409b7e4de18feee76fa22c84",
+        "status": "readback",
+        "seconds": 11.287045490999844,
+        "source_pages": 1,
+        "source": [
+          {
+            "page": 1,
+            "draws": 18051,
+            "text_chars": 1911,
+            "images": 0,
+            "width_pt": 1683.719970703125,
+            "height_pt": 1190.52001953125
+          }
+        ],
+        "bbox_mm": [
+          2310.1326999999997,
+          1642.8028002009378,
+          0.0
+        ],
+        "counts": {
+          "DIMENSION": 18,
+          "INSERT": 98,
+          "LINE": 2713,
+          "CIRCLE": 10,
+          "ARC": 338,
+          "LWPOLYLINE": 317,
+          "HATCH": 4,
+          "TEXT": 178
+        },
+        "errors": 0,
+        "fixes": 0,
+        "expanded_counts": {
+          "LINE": 4552,
+          "SOLID": 127,
+          "TEXT": 194,
+          "LWPOLYLINE": 1125,
+          "ATTRIB": 12,
+          "CIRCLE": 22,
+          "HATCH": 121,
+          "ARC": 338
+        },
+        "source_words_unique": 145,
+        "source_words_substring_hits": 135,
+        "expanded_texts": 194,
+        "dimensions": [
+          {
+            "text": "480",
+            "measurement": 480.09090000000003,
+            "source_text_substring": true
+          },
+          {
+            "text": "400",
+            "measurement": 399.9910000000001,
+            "source_text_substring": true
+          },
+          {
+            "text": "250",
+            "measurement": 249.9520000000001,
+            "source_text_substring": true
+          },
+          {
+            "text": "7",
+            "measurement": 157.4901000000001,
+            "source_text_substring": true
+          },
+          {
+            "text": "230 ±0,1",
+            "measurement": 229.96939999999995,
+            "source_text_substring": false
+          },
+          {
+            "text": "380",
+            "measurement": 380.00840000000005,
+            "source_text_substring": true
+          },
+          {
+            "text": "10",
+            "measurement": 9.991300000000024,
+            "source_text_substring": true
+          },
+          {
+            "text": "10",
+            "measurement": 9.991300000000024,
+            "source_text_substring": true
+          },
+          {
+            "text": "45",
+            "measurement": 44.87610000000001,
+            "source_text_substring": true
+          },
+          {
+            "text": "45",
+            "measurement": 45.045600000000036,
+            "source_text_substring": true
+          },
+          {
+            "text": "45",
+            "measurement": 45.045600000000036,
+            "source_text_substring": true
+          },
+          {
+            "text": "45",
+            "measurement": 44.87610000000001,
+            "source_text_substring": true
+          },
+          {
+            "text": "45",
+            "measurement": 45.04560000000015,
+            "source_text_substring": true
+          },
+          {
+            "text": "45",
+            "measurement": 45.04560000000015,
+            "source_text_substring": true
+          },
+          {
+            "text": "7",
+            "measurement": 227.93730000000005,
+            "source_text_substring": true
+          },
+          {
+            "text": "520",
+            "measurement": 520.0562,
+            "source_text_substring": true
+          },
+          {
+            "text": "90",
+            "measurement": 89.92169999999999,
+            "source_text_substring": true
+          },
+          {
+            "text": "70",
+            "measurement": 70.10860000000002,
+            "source_text_substring": true
+          }
+        ],
+        "dxf_sha256": "0cd7ab3524b2effda9dcb9796c53b6495790226b2ad2ce4fd06dba75fd6436ee",
+        "scale_source": "dimension_ratios",
+        "scale_confidence": "high",
+        "scale_mm_per_pt": 1.4112,
+        "warnings": [
+          "检测到 CID 字体：若 ToUnicode 损坏将走字形回退，文字可能不可编辑。",
+          "检测到公制比例标注 1:4（3 处）。"
+        ]
+      },
+      "candidate": {
+        "id": "steel_MET-PMP-501",
+        "mode": "candidate",
+        "pages": "",
+        "input_sha256": "e1e6ff0a14c85787687406876155fd40fa0bd823409b7e4de18feee76fa22c84",
+        "status": "readback",
+        "seconds": 11.439510079000001,
+        "source_pages": 1,
+        "source": [
+          {
+            "page": 1,
+            "draws": 18051,
+            "text_chars": 1911,
+            "images": 0,
+            "width_pt": 1683.719970703125,
+            "height_pt": 1190.52001953125
+          }
+        ],
+        "bbox_mm": [
+          2310.1326999999997,
+          1642.8028002009378,
+          0.0
+        ],
+        "counts": {
+          "DIMENSION": 18,
+          "INSERT": 98,
+          "LINE": 2713,
+          "CIRCLE": 10,
+          "ARC": 338,
+          "LWPOLYLINE": 317,
+          "HATCH": 4,
+          "TEXT": 178
+        },
+        "errors": 0,
+        "fixes": 0,
+        "expanded_counts": {
+          "LINE": 4552,
+          "SOLID": 127,
+          "TEXT": 194,
+          "LWPOLYLINE": 1125,
+          "ATTRIB": 12,
+          "CIRCLE": 22,
+          "HATCH": 121,
+          "ARC": 338
+        },
+        "source_words_unique": 145,
+        "source_words_substring_hits": 135,
+        "expanded_texts": 194,
+        "dimensions": [
+          {
+            "text": "480",
+            "measurement": 480.09090000000003,
+            "source_text_substring": true
+          },
+          {
+            "text": "400",
+            "measurement": 399.9910000000001,
+            "source_text_substring": true
+          },
+          {
+            "text": "250",
+            "measurement": 249.9520000000001,
+            "source_text_substring": true
+          },
+          {
+            "text": "7",
+            "measurement": 157.4901000000001,
+            "source_text_substring": true
+          },
+          {
+            "text": "230 ±0,1",
+            "measurement": 229.96939999999995,
+            "source_text_substring": false
+          },
+          {
+            "text": "380",
+            "measurement": 380.00840000000005,
+            "source_text_substring": true
+          },
+          {
+            "text": "10",
+            "measurement": 9.991300000000024,
+            "source_text_substring": true
+          },
+          {
+            "text": "10",
+            "measurement": 9.991300000000024,
+            "source_text_substring": true
+          },
+          {
+            "text": "45",
+            "measurement": 44.87610000000001,
+            "source_text_substring": true
+          },
+          {
+            "text": "45",
+            "measurement": 45.045600000000036,
+            "source_text_substring": true
+          },
+          {
+            "text": "45",
+            "measurement": 45.045600000000036,
+            "source_text_substring": true
+          },
+          {
+            "text": "45",
+            "measurement": 44.87610000000001,
+            "source_text_substring": true
+          },
+          {
+            "text": "45",
+            "measurement": 45.04560000000015,
+            "source_text_substring": true
+          },
+          {
+            "text": "45",
+            "measurement": 45.04560000000015,
+            "source_text_substring": true
+          },
+          {
+            "text": "7",
+            "measurement": 227.93730000000005,
+            "source_text_substring": true
+          },
+          {
+            "text": "520",
+            "measurement": 520.0562,
+            "source_text_substring": true
+          },
+          {
+            "text": "90",
+            "measurement": 89.92169999999999,
+            "source_text_substring": true
+          },
+          {
+            "text": "70",
+            "measurement": 70.10860000000002,
+            "source_text_substring": true
+          }
+        ],
+        "dxf_sha256": "0cd7ab3524b2effda9dcb9796c53b6495790226b2ad2ce4fd06dba75fd6436ee",
+        "scale_source": "dimension_ratios",
+        "scale_confidence": "high",
+        "scale_mm_per_pt": 1.4112,
+        "warnings": [
+          "检测到 CID 字体：若 ToUnicode 损坏将走字形回退，文字可能不可编辑。",
+          "检测到公制比例标注 1:4（3 处）。"
+        ]
+      }
+    },
+    {
+      "id": "steel_MET-PMP-503",
+      "source": {
+        "id": "steel_MET-PMP-503",
+        "group": "钢结构设备/steel mechanical structure",
+        "source_url": "https://github.com/diegura386/tensile-testing-machine-astm-d638/blob/acf92e4ea1bf28c3c9a54b22e2deef88093a41d9/hardware/drawings/mechanical/MET-PMC-500%20CONJUNTO%20ESTRUCTURA%20SOPORTE/MET-PMP-503.pdf",
+        "revision": "acf92e4ea1bf28c3c9a54b22e2deef88093a41d9",
+        "license": "CERN-OHL-S-2.0",
+        "license_url": "https://github.com/diegura386/tensile-testing-machine-astm-d638/blob/acf92e4ea1bf28c3c9a54b22e2deef88093a41d9/LICENSE_CERN_OHL_S",
+        "attribution": "Diego Víctor Saavedra Ravier (UTN FR Chubut)",
+        "sha256": "91b9b6d78aa942d2e7c49198537b24e5bb8ab1f45c7f45f2359b9ec32c5dedc5",
+        "bytes": 962950,
+        "selected_pages": "all",
+        "notes": "Original author-produced hardware drawing or assembly manual technical pages"
+      },
+      "baseline": {
+        "id": "steel_MET-PMP-503",
+        "mode": "baseline",
+        "pages": "",
+        "input_sha256": "91b9b6d78aa942d2e7c49198537b24e5bb8ab1f45c7f45f2359b9ec32c5dedc5",
+        "status": "readback",
+        "seconds": 3.773619755000027,
+        "source_pages": 1,
+        "source": [
+          {
+            "page": 1,
+            "draws": 4312,
+            "text_chars": 1440,
+            "images": 2,
+            "width_pt": 1190.52001953125,
+            "height_pt": 841.9200439453125
+          }
+        ],
+        "bbox_mm": [
+          403.4555,
+          287.6175253851306,
+          0.0
+        ],
+        "counts": {
+          "DIMENSION": 9,
+          "INSERT": 56,
+          "LINE": 1056,
+          "CIRCLE": 1,
+          "ARC": 30,
+          "LWPOLYLINE": 321,
+          "HATCH": 1,
+          "TEXT": 139
+        },
+        "errors": 0,
+        "fixes": 0,
+        "expanded_counts": {
+          "LINE": 2008,
+          "SOLID": 63,
+          "TEXT": 148,
+          "LWPOLYLINE": 625,
+          "HATCH": 118,
+          "CIRCLE": 1,
+          "ARC": 30
+        },
+        "source_words_unique": 154,
+        "source_words_substring_hits": 143,
+        "expanded_texts": 148,
+        "dimensions": [
+          {
+            "text": "32",
+            "measurement": 32.0,
+            "source_text_substring": true
+          },
+          {
+            "text": "35",
+            "measurement": 34.96300000000001,
+            "source_text_substring": true
+          },
+          {
+            "text": "48",
+            "measurement": 47.9999,
+            "source_text_substring": true
+          },
+          {
+            "text": "20",
+            "measurement": 20.02120000000002,
+            "source_text_substring": true
+          },
+          {
+            "text": "20",
+            "measurement": 19.97879999999998,
+            "source_text_substring": true
+          },
+          {
+            "text": "20",
+            "measurement": 20.021199999999993,
+            "source_text_substring": true
+          },
+          {
+            "text": "20",
+            "measurement": 20.02120000000002,
+            "source_text_substring": true
+          },
+          {
+            "text": "2,4",
+            "measurement": 2.4126999999999867,
+            "source_text_substring": true
+          },
+          {
+            "text": "2,4",
+            "measurement": 2.3704000000000036,
+            "source_text_substring": true
+          }
+        ],
+        "dxf_sha256": "da265e9a89761e3a5c53309856f874dfcecdffdcdbdd24d8c66e01bc3885cef0",
+        "scale_source": "paper",
+        "scale_confidence": "medium",
+        "scale_mm_per_pt": 0.3527,
+        "warnings": [
+          "检测到 CID 字体：若 ToUnicode 损坏将走字形回退，文字可能不可编辑。",
+          "检测到公制比例标注 1:1（1 处）。"
+        ]
+      },
+      "candidate": {
+        "id": "steel_MET-PMP-503",
+        "mode": "candidate",
+        "pages": "",
+        "input_sha256": "91b9b6d78aa942d2e7c49198537b24e5bb8ab1f45c7f45f2359b9ec32c5dedc5",
+        "status": "readback",
+        "seconds": 3.086138907000077,
+        "source_pages": 1,
+        "source": [
+          {
+            "page": 1,
+            "draws": 4312,
+            "text_chars": 1440,
+            "images": 2,
+            "width_pt": 1190.52001953125,
+            "height_pt": 841.9200439453125
+          }
+        ],
+        "bbox_mm": [
+          403.4555,
+          287.6175253851306,
+          0.0
+        ],
+        "counts": {
+          "DIMENSION": 9,
+          "INSERT": 56,
+          "LINE": 1056,
+          "CIRCLE": 1,
+          "ARC": 30,
+          "LWPOLYLINE": 321,
+          "HATCH": 1,
+          "TEXT": 139
+        },
+        "errors": 0,
+        "fixes": 0,
+        "expanded_counts": {
+          "LINE": 2008,
+          "SOLID": 63,
+          "TEXT": 148,
+          "LWPOLYLINE": 625,
+          "HATCH": 118,
+          "CIRCLE": 1,
+          "ARC": 30
+        },
+        "source_words_unique": 154,
+        "source_words_substring_hits": 143,
+        "expanded_texts": 148,
+        "dimensions": [
+          {
+            "text": "32",
+            "measurement": 32.0,
+            "source_text_substring": true
+          },
+          {
+            "text": "35",
+            "measurement": 34.96300000000001,
+            "source_text_substring": true
+          },
+          {
+            "text": "48",
+            "measurement": 47.9999,
+            "source_text_substring": true
+          },
+          {
+            "text": "20",
+            "measurement": 20.02120000000002,
+            "source_text_substring": true
+          },
+          {
+            "text": "20",
+            "measurement": 19.97879999999998,
+            "source_text_substring": true
+          },
+          {
+            "text": "20",
+            "measurement": 20.021199999999993,
+            "source_text_substring": true
+          },
+          {
+            "text": "20",
+            "measurement": 20.02120000000002,
+            "source_text_substring": true
+          },
+          {
+            "text": "2,4",
+            "measurement": 2.4126999999999867,
+            "source_text_substring": true
+          },
+          {
+            "text": "2,4",
+            "measurement": 2.3704000000000036,
+            "source_text_substring": true
+          }
+        ],
+        "dxf_sha256": "da265e9a89761e3a5c53309856f874dfcecdffdcdbdd24d8c66e01bc3885cef0",
+        "scale_source": "paper",
+        "scale_confidence": "medium",
+        "scale_mm_per_pt": 0.3527,
+        "warnings": [
+          "检测到 CID 字体：若 ToUnicode 损坏将走字形回退，文字可能不可编辑。",
+          "检测到公制比例标注 1:1（1 处）。"
+        ]
+      }
+    },
+    {
+      "id": "steel_MET-PMC-500",
+      "source": {
+        "id": "steel_MET-PMC-500",
+        "group": "钢结构设备/steel mechanical structure",
+        "source_url": "https://github.com/diegura386/tensile-testing-machine-astm-d638/blob/acf92e4ea1bf28c3c9a54b22e2deef88093a41d9/hardware/drawings/mechanical/MET-PMC-500%20CONJUNTO%20ESTRUCTURA%20SOPORTE/MET-PMC-500.pdf",
+        "revision": "acf92e4ea1bf28c3c9a54b22e2deef88093a41d9",
+        "license": "CERN-OHL-S-2.0",
+        "license_url": "https://github.com/diegura386/tensile-testing-machine-astm-d638/blob/acf92e4ea1bf28c3c9a54b22e2deef88093a41d9/LICENSE_CERN_OHL_S",
+        "attribution": "Diego Víctor Saavedra Ravier (UTN FR Chubut)",
+        "sha256": "2e28e1b2d6565d71ce04713bdffc1832837aeabf73c6bd1409828d690f3573bc",
+        "bytes": 379823,
+        "selected_pages": "all",
+        "notes": "Original author-produced hardware drawing or assembly manual technical pages"
+      },
+      "baseline": {
+        "id": "steel_MET-PMC-500",
+        "mode": "baseline",
+        "pages": "",
+        "input_sha256": "2e28e1b2d6565d71ce04713bdffc1832837aeabf73c6bd1409828d690f3573bc",
+        "status": "readback",
+        "seconds": 2.4926225799999884,
+        "source_pages": 1,
+        "source": [
+          {
+            "page": 1,
+            "draws": 2895,
+            "text_chars": 1807,
+            "images": 3,
+            "width_pt": 1683.719970703125,
+            "height_pt": 1190.52001953125
+          }
+        ],
+        "bbox_mm": [
+          2887.4798,
+          2053.3711114534494,
+          0.0
+        ],
+        "counts": {
+          "INSERT": 114,
+          "LINE": 556,
+          "CIRCLE": 10,
+          "ARC": 33,
+          "LWPOLYLINE": 219,
+          "HATCH": 6,
+          "TEXT": 146
+        },
+        "errors": 0,
+        "fixes": 0,
+        "expanded_counts": {
+          "ATTRIB": 11,
+          "LINE": 1462,
+          "SOLID": 23,
+          "CIRCLE": 21,
+          "LWPOLYLINE": 1186,
+          "HATCH": 123,
+          "ARC": 33,
+          "TEXT": 146
+        },
+        "source_words_unique": 129,
+        "source_words_substring_hits": 120,
+        "expanded_texts": 146,
+        "dimensions": [],
+        "dxf_sha256": "3eb453b3937a0ad58ccccb3325dbe6890a0b0eaf6ebbd57d90c8be406dcaea11",
+        "scale_source": "metric_scale_label",
+        "scale_confidence": "medium",
+        "scale_mm_per_pt": 1.7639,
+        "warnings": [
+          "检测到 CID 字体：若 ToUnicode 损坏将走字形回退，文字可能不可编辑。",
+          "检测到公制比例标注 1:5（1 处）。"
+        ]
+      },
+      "candidate": {
+        "id": "steel_MET-PMC-500",
+        "mode": "candidate",
+        "pages": "",
+        "input_sha256": "2e28e1b2d6565d71ce04713bdffc1832837aeabf73c6bd1409828d690f3573bc",
+        "status": "readback",
+        "seconds": 2.759674690000111,
+        "source_pages": 1,
+        "source": [
+          {
+            "page": 1,
+            "draws": 2895,
+            "text_chars": 1807,
+            "images": 3,
+            "width_pt": 1683.719970703125,
+            "height_pt": 1190.52001953125
+          }
+        ],
+        "bbox_mm": [
+          2887.4798,
+          2053.3711114534494,
+          0.0
+        ],
+        "counts": {
+          "INSERT": 114,
+          "LINE": 556,
+          "CIRCLE": 10,
+          "ARC": 33,
+          "LWPOLYLINE": 219,
+          "HATCH": 6,
+          "TEXT": 146
+        },
+        "errors": 0,
+        "fixes": 0,
+        "expanded_counts": {
+          "ATTRIB": 11,
+          "LINE": 1462,
+          "SOLID": 23,
+          "CIRCLE": 21,
+          "LWPOLYLINE": 1186,
+          "HATCH": 123,
+          "ARC": 33,
+          "TEXT": 146
+        },
+        "source_words_unique": 129,
+        "source_words_substring_hits": 120,
+        "expanded_texts": 146,
+        "dimensions": [],
+        "dxf_sha256": "3eb453b3937a0ad58ccccb3325dbe6890a0b0eaf6ebbd57d90c8be406dcaea11",
+        "scale_source": "metric_scale_label",
+        "scale_confidence": "medium",
+        "scale_mm_per_pt": 1.7639,
+        "warnings": [
+          "检测到 CID 字体：若 ToUnicode 损坏将走字形回退，文字可能不可编辑。",
+          "检测到公制比例标注 1:5（1 处）。"
+        ]
+      }
+    }
+  ]
+}

@@ -26,6 +26,7 @@
 
 **[真实工程图转换测试报告](./docs/VALIDATION_REPORT.md)**：新增公开 DTU 制造图实测，9 份18页，57 个带源数字的原生尺寸、0 个空值；附实际 PDF/DXF 局部对照、逐尺寸测量、性能记录与失败案例。该结果不等于制造级精度保证。
 
+[跨行业工程图实测](./docs/INDUSTRY_VALIDATION.md)：真实工程/开放硬件PDF，含建筑、工业配线/气路、管仪参考、机械加工及机器人；独立DXF读回、真实对照和失败限制。
 ## 真实设备工程图转换：塑料拉伸试验机
 
 选择 [Diego Víctor Saavedra Ravier 开源的 ASTM D638 塑料拉伸试验机](https://github.com/diegura386/tensile-testing-machine-astm-d638) 的设备图纸，许可为 CERN-OHL-S-2.0。以下下载示例使用原始 PDF 实际转换并由 ezdxf 独立回读；最新代码的复核见[测试报告](./docs/VALIDATION_REPORT.md)。

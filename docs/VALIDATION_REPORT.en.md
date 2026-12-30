@@ -100,3 +100,7 @@ convert_any_to_dxf("source.pdf", "output.dxf", cfg)
 ```
 
 The actual production drawings are from [DTU OpenAM / OpenLPBF v2](https://github.com/DTUOpenAM/OpenLPBF_v2), CERN-OHL-P-2.0; original attribution/title blocks are visible. See the [source and license notices](validation/SOURCE_NOTICES.md). Always review drawings before manufacturing use.
+
+## Additional cross-industry validation
+
+[Cross-industry genuine engineering drawing validation](INDUSTRY_VALIDATION.en.md). Manufacturing results on this page are retained; all57 validated source labels were independently regressed.

@@ -12,6 +12,7 @@
 # <https://www.gnu.org/licenses/>。
 """外形轮廓优化器：退化环还原、虚线/中心线点云重构、共线合并与共圆拟合（参考脚本 §6 前半，`reconstruct_dashed_and_center_entities` 结束于 2809 行）。"""
 import math
+from bisect import bisect_left, bisect_right
 from collections import defaultdict
 
 import numpy as np
@@ -30,7 +31,7 @@ def merge_collinear_lines(lines_list, angle_tol_sin=0.012, perp_tol=0.08, gap_to
     """
     将同一图层上共线（方向一致、法向偏差 <= perp_tol）且端点相接或重叠（gap <= gap_tol）的 LINE 线段
     无损合并为单条完整 LINE，绝不在 T 字交点或直角转折处串联成畸形折线。
-    基于区间聚类将算法复杂度从 O(N^2) 降至 O(N log N)。
+    角度和保守法向投影索引缩小候选范围，最终仍按原精确共线条件和区间聚类合并。
     """
     by_group = defaultdict(list)
     for item in lines_list:
@@ -53,7 +54,7 @@ def merge_collinear_lines(lines_list, angle_tol_sin=0.012, perp_tol=0.08, gap_to
             continue
 
         # 按量化角度桶分桶，避免跨方向 O(N^2) 全量扫描。
-        # 注意：不要再叠加"法向偏移桶"做二维分桶——用角度桶中心方向的法向
+        # 注意：不要用固定搜索窗口叠加"法向偏移桶"做二维分桶——用角度桶中心方向的法向
         # 算中点偏移时，桶中心法向不严格垂直于线段，沿线坐标会泄漏进法向
         # 偏移（≈ 中点坐标 × sin(角度误差)），长线段/大坐标下远超搜索窗口，
         # 共线段被分到不同偏移桶而静默漏合并（见 tests/test_collinear_merge.py）。
@@ -63,6 +64,30 @@ def merge_collinear_lines(lines_list, angle_tol_sin=0.012, perp_tol=0.08, gap_to
         for idx_it, (ang_it, _, _, _) in enumerate(items):
             b_idx = int(ang_it / ang_step) % n_ang_bins
             ang_buckets[b_idx].append(idx_it)
+
+        # A normal-offset index may safely narrow each angle bucket only
+        # when its search window includes the full projection error bound.
+        # Center coordinates locally; inflate by ||n_bucket - n_seed|| times
+        # the maximum distance of indexed endpoints from that origin.
+        # The existing exact endpoint/angle checks remain authoritative.
+        ox = sum(item[1][0] for item in items) / len(items)
+        oy = sum(item[1][1] for item in items) / len(items)
+        normal_index = {}
+        for b_id, entry_ids in ang_buckets.items():
+            if len(entry_ids) < 64:
+                continue
+            center_angle = (b_id + 0.5) * ang_step
+            bnx, bny = -math.sin(center_angle), math.cos(center_angle)
+            projections = []
+            radius = 0.0
+            for j in entry_ids:
+                q = items[j][1]
+                qx, qy = q[0] - ox, q[1] - oy
+                projections.append((qx * bnx + qy * bny, j))
+                radius = max(radius, math.hypot(qx, qy))
+            projections.sort()
+            normal_index[b_id] = (bnx, bny, radius, projections,
+                                  [v for v, _ in projections])
 
         used = [False] * len(items)
         for i in range(len(items)):
@@ -81,7 +106,20 @@ def merge_collinear_lines(lines_list, angle_tol_sin=0.012, perp_tol=0.08, gap_to
             b_center = int(ang_i / ang_step) % n_ang_bins
             cand_bins = {(b_center - 1) % n_ang_bins, b_center, (b_center + 1) % n_ang_bins}
             for b_id in cand_bins:
-                for j in ang_buckets.get(b_id, ()):
+                candidates = ang_buckets.get(b_id, ())
+                if b_id in normal_index:
+                    bnx, bny, radius, projections, values = normal_index[b_id]
+                    # base_n is in world coordinates; the index is local.
+                    target = base_n - (ox * nx + oy * ny)
+                    delta = math.hypot(bnx - nx, bny - ny) * radius
+                    # Conservative floating-point slack at large offsets.
+                    slack = 1e-12 * (abs(ox) + abs(oy) + radius + abs(base_n) + 1.0)
+                    half = perp_tol + delta + slack
+                    lo = bisect_left(values, target - half)
+                    hi = bisect_right(values, target + half)
+                    # Original seed/input order controls tie-breaking.
+                    candidates = sorted(j for _, j in projections[lo:hi])
+                for j in candidates:
                     if j <= i or used[j]:
                         continue
                     ang_j, q1, q2, sc_j = items[j]

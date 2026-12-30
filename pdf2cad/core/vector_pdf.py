@@ -155,32 +155,33 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
     mediabox = [float(v) for v in page.mediabox]
     mb_w, mb_h = mediabox[2] - mediabox[0], mediabox[3] - mediabox[1]
 
-    oc_map = {}
-    res = page.get('/Resources', {})
-    if hasattr(res, "get_object"):
-        res = res.get_object()
-    if '/Properties' in res:
-        props = res['/Properties'].get_object()
-        for k, v in props.items():
-            obj = v.get_object()
-            if '/Name' in obj:
-                oc_map[k] = sanitize_layer_name(obj['/Name'])
+    # Each Form XObject owns its resource dictionary. Resource names are
+    # lexical, not page-global: nested /Fm0 can refer to a different form.
+    # Cache decoded streams by object identity, while resolving Do in the
+    # current scope. Repeated sibling invocations remain valid.
+    scope_cache = {}
+    form_cache = {}
+    active_forms = set()
 
-    form_xobjects = {}
-    image_xobjects = set()
-    if '/XObject' in res:
-        try:
-            xobjs = res['/XObject'].get_object()
-            for xk, xv in xobjs.items():
-                xobj = xv.get_object()
-                if xobj.get('/Subtype') == '/Image':
-                    image_xobjects.add(xk)
-                elif xobj.get('/Subtype') == '/Form':
-                    fmat = tuple(float(v) for v in xobj.get('/Matrix', [1, 0, 0, 1, 0, 0]))
-                    fdata = xobj.get_data().decode('latin1', errors='replace')
-                    form_xobjects[xk] = (fmat, fdata)
-        except Exception:
-            pass
+    def resource_scope(resources):
+        res = resources.get_object() if hasattr(resources, "get_object") else resources
+        key = id(res)
+        if key in scope_cache:
+            return scope_cache[key]
+        layers, xobjects = {}, {}
+        if '/Properties' in res:
+            props = res['/Properties'].get_object()
+            for k, v in props.items():
+                obj = v.get_object()
+                if '/Name' in obj:
+                    layers[k] = sanitize_layer_name(obj['/Name'])
+        if '/XObject' in res:
+            xobjects = res['/XObject'].get_object()
+        scope = (layers, xobjects)
+        scope_cache[key] = scope
+        return scope
+
+    page_scope = resource_scope(page.get('/Resources', {}))
 
     def page_pt_to_upright(x_pt, y_pt):
         if rotate == 90:
@@ -307,12 +308,13 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
             else:
                 _append_stroke(sp_pts, is_closed, has_bez, stroke_aci if is_fill_and_stroke else fill_aci)
 
-    def parse_stream_lines(stream_text):
+    def parse_stream_lines(stream_text, scope):
         """单次扫描词法 tokenizer + 操作数栈状态机，替代全文正则替换与逐行 split，坐标零漂移。"""
         nonlocal ctm, current_layer, stroke_rgb, fill_rgb, dash_ltype, dash_period_pt, lineweight_pt
         nonlocal in_bt, has_bt_block, last_tf_size, last_tm_info, image_drawn
         nonlocal curr_subpath, curr_has_bezier, subpaths
 
+        oc_map, xobjects = scope
         if '%' in stream_text:
             stream_text = _RE_PDF_COMMENT.sub('', stream_text)
         tokens = _RE_PDF_TOK.findall(stream_text)
@@ -593,15 +595,44 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
                 continue
 
             if tok == 'Do':
-                if operands and isinstance(operands[-1], str) and operands[-1] in image_xobjects:
-                    image_drawn = True
-                elif operands and isinstance(operands[-1], str) and operands[-1] in form_xobjects:
-                    fmat, fdata = form_xobjects[operands[-1]]
-                    saved_state = (ctm, stroke_rgb, fill_rgb, dash_ltype, dash_period_pt, lineweight_pt)
-                    ctm = mat_mul(fmat, ctm)
-                    parse_stream_lines(fdata)
-                    ctm, stroke_rgb, fill_rgb, dash_ltype, dash_period_pt, lineweight_pt = saved_state
-                    ca, cb, cc, cd, ce, cf = ctm
+                name = operands[-1] if operands and isinstance(operands[-1], str) else None
+                if name in xobjects:
+                    obj = xobjects[name].get_object()
+                    subtype = obj.get('/Subtype')
+                    if subtype == '/Image':
+                        image_drawn = True
+                    elif subtype == '/Form':
+                        key = id(obj)
+                        if key in active_forms:
+                            raise ValueError("PDF contains a cyclic Form XObject reference")
+                        if key not in form_cache:
+                            fmat = tuple(float(v) for v in obj.get('/Matrix', [1, 0, 0, 1, 0, 0]))
+                            fdata = obj.get_data().decode('latin1', errors='replace')
+                            # Older forms may omit Resources and use the
+                            # invocation scope; do not cache the parent scope.
+                            form_cache[key] = (fmat, fdata, obj.get('/Resources'))
+                        fmat, fdata, resources = form_cache[key]
+                        child_scope = resource_scope(resources) if resources is not None else scope
+                        saved_state = (ctm, stroke_rgb, fill_rgb, dash_ltype, dash_period_pt,
+                                       lineweight_pt, current_layer, in_bt, last_tf_size,
+                                       last_tm_info, curr_subpath, curr_has_bezier, subpaths)
+                        saved_ctm_stack = list(ctm_stack)
+                        saved_layer_stack = list(oc_layer_stack)
+                        ctm = mat_mul(fmat, ctm)
+                        ctm_stack.clear()
+                        oc_layer_stack.clear()
+                        curr_subpath, curr_has_bezier, subpaths = [], False, []
+                        active_forms.add(key)
+                        try:
+                            parse_stream_lines(fdata, child_scope)
+                        finally:
+                            active_forms.remove(key)
+                            (ctm, stroke_rgb, fill_rgb, dash_ltype, dash_period_pt,
+                             lineweight_pt, current_layer, in_bt, last_tf_size,
+                             last_tm_info, curr_subpath, curr_has_bezier, subpaths) = saved_state
+                            ctm_stack[:] = saved_ctm_stack
+                            oc_layer_stack[:] = saved_layer_stack
+                            ca, cb, cc, cd, ce, cf = ctm
                 operands.clear()
                 continue
 
@@ -660,7 +691,7 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
             if tok not in ('true', 'false', 'null'):
                 operands.clear()
 
-    parse_stream_lines(data)
+    parse_stream_lines(data, page_scope)
 
     # 若页面无任何 BT/ET 内嵌文本块（纯 SHX 矢量图纸），直接跳过耗时的 pdfplumber 全页解析
     if has_bt_block or bt_records or escaped_slashes:
@@ -1094,7 +1125,7 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
             hatches_out.extend(build_glyph_solid_hatches(exact_shx_strokes_pt, scale_from_pt=scale_from_pt))
 
     return {
-        "oc_layers": list(oc_map.values()),
+        "oc_layers": list(dict.fromkeys(v for layers, _ in scope_cache.values() for v in layers.values())),
         "scale_from_pt": scale_from_pt,
         "ltscale": global_ltscale,
         "dimlfac": dimlfac,

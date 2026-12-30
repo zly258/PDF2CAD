@@ -103,3 +103,7 @@ convert_any_to_dxf("source.pdf", "output.dxf", cfg)
 使用前仍须审图。转换工具不是原CAD工程模型，也不构成尺寸公差或制造质量认证。
 
 原始制造图来源：[DTU OpenAM / OpenLPBF v2](https://github.com/DTUOpenAM/OpenLPBF_v2)，CERN-OHL-P-2.0；原始署名及图签保留，详见[源及许可](validation/SOURCE_NOTICES.md)。
+
+## 跨行业补充验证
+
+[跨行业真实工程图验证](INDUSTRY_VALIDATION.md)（本报告制造图数据保留；新代码已独立回归57个真实尺寸）。

@@ -1511,6 +1511,10 @@ def assemble_all_annotations(
         elif abs(dim_angle - 90.0) < 1.5:
             dim_angle = 90.0
         text_angle = 0.0 if is_horiz else 90.0
+        def _axial_diff(a, b):
+            # 轴向角差（模180°）：-90° 与 90° 同轴，差为0；输出仍保留原符号
+            d = abs((a - b) % 180.0)
+            return 180.0 - d if d > 90.0 else d
         ux, uy = dx / dist_pt, dy / dist_pt
         nx, ny = -uy, ux
         alen = 0.5 * (a1['length'] + a2['length'])
@@ -1714,7 +1718,7 @@ def assemble_all_annotations(
                     along = abs((tcx - mx) * ux + (tcy - my) * uy)
                     perp = abs((tcx - mx) * nx + (tcy - my) * ny)
                     near_extra = any(math.hypot(tcx - ep[0], tcy - ep[1]) <= alen * 6.0 for ep in extra_shelf_pts)
-                    angle_ok = abs(pt_item['angle'] - text_angle) <= 15.0 or near_extra or dist_pt <= alen * 3.5
+                    angle_ok = _axial_diff(pt_item['angle'], text_angle) <= 15.0 or near_extra or dist_pt <= alen * 3.5
                     if angle_ok and ((along <= 0.75 * dist_pt + alen * 6.0 and perp <= alen * 2.8) or near_extra):
                         matched_pdf_texts.append((t_idx, pt_item))
 
@@ -1730,7 +1734,7 @@ def assemble_all_annotations(
                     continue
                 if parse_dimension_numeric_value(pt_item['text']) is None:
                     continue
-                if abs(pt_item['angle'] - text_angle) > 15.0 and dist_pt > alen * 3.5:
+                if _axial_diff(pt_item['angle'], text_angle) > 15.0 and dist_pt > alen * 3.5:
                     continue
                 tcx, tcy = pt_item['cx'], pt_item['cy']
                 along = abs((tcx - mx) * ux + (tcy - my) * uy)
@@ -1752,7 +1756,7 @@ def assemble_all_annotations(
         if matched_pdf_texts:
             def dim_text_priority(item):
                 _, pt_it = item
-                ang_diff = 0 if abs(pt_it['angle'] - text_angle) <= 12.0 else 1
+                ang_diff = 0 if _axial_diff(pt_it['angle'], text_angle) <= 12.0 else 1
                 is_tol_only = 1 if (pt_it['text'].startswith(('+', '-')) or pt_it['text'] == '0') else 0
                 not_num_dim = 0 if parse_dimension_numeric_value(pt_it['text']) is not None else 1
                 dist_m = math.hypot(pt_it['cx'] - mx, pt_it['cy'] - my)
@@ -1765,7 +1769,7 @@ def assemble_all_annotations(
             text_angle = main_t['angle']
             tx0 = min(main_t['x'], main_t['end_x'])
             ty0 = min(main_t['y'], main_t['end_y'])
-            tx1 = max(main_t['x'], main_t['end_x']) + (main_t['font_h'] if abs(text_angle - 90.0) < 10 else 0.0)
+            tx1 = max(main_t['x'], main_t['end_x']) + (main_t['font_h'] if abs(abs(text_angle) - 90.0) < 10 else 0.0)
             ty1 = max(main_t['y'], main_t['end_y']) + (main_t['font_h'] if abs(text_angle) < 10 else 0.0)
             text_bbox = (tx0, ty0, tx1, ty1)
             for sub_idx, sub_t in matched_pdf_texts[1:]:

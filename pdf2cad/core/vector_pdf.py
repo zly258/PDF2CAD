@@ -634,8 +634,10 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
                             ang = (ang + 90.0) % 360.0
                         if abs(ang) < 1.5 or abs(ang - 360.0) < 1.5:
                             ang = 0.0
-                        elif abs(ang - 90.0) < 1.5 or abs(ang - 270.0) < 1.5:
+                        elif abs(ang - 90.0) < 1.5:
                             ang = 90.0
+                        elif abs(ang - 270.0) < 1.5 or abs(ang + 90.0) < 1.5:
+                            ang = -90.0  # 保留方向符号，勿与 +90° 合并
                         last_tm_info = (ux, uy, ang, max(last_tf_size * t_scale, 4.0))
                     except (ValueError, TypeError):
                         pass

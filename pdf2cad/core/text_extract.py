@@ -427,7 +427,7 @@ def extract_sorted_pdf_texts(pdf_path, bt_records, escaped_slashes=None, all_str
                 "txt": c_txt,
                 "e": e,
                 "f": f_mat,
-                "angle": 90.0 if abs(angle) == 90.0 else angle,
+                "angle": angle,  # 保留 -90° 符号，勿归一为 +90°（差180°翻转）
                 "rad": rad,
                 "font_h": font_h,
                 "char_w": min(max(char_w, font_h * 0.35), font_h * 2.50),
@@ -458,7 +458,7 @@ def extract_sorted_pdf_texts(pdf_path, bt_records, escaped_slashes=None, all_str
                     "txt": "/",
                     "e": sx,
                     "f": sy,
-                    "angle": 90.0 if abs(s_ang) == 90.0 else s_ang,
+                    "angle": s_ang,
                     "rad": rad,
                     "font_h": s_fh,
                     "char_w": s_fh * 0.35,

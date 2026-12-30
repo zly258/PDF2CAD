@@ -24,15 +24,17 @@
 
 **不支持扫描版 PDF 或 JPG/PNG 图片。** 转换结果用于工程前应复核尺寸、文字和符号。
 
+**[真实工程图转换测试报告](./docs/VALIDATION_REPORT.md)**：新增公开 DTU 制造图实测，9 份18页，57 个带源数字的原生尺寸、0 个空值；附实际 PDF/DXF 局部对照、逐尺寸测量、性能记录与失败案例。该结果不等于制造级精度保证。
+
 ## 真实设备工程图转换：塑料拉伸试验机
 
-选择 [Diego Víctor Saavedra Ravier 开源的 ASTM D638 塑料拉伸试验机](https://github.com/diegura386/tensile-testing-machine-astm-d638) 的设备图纸，许可为 CERN-OHL-S-2.0。直接使用原始 PDF，经未修改的 PDF2CAD v1.1.7 实际转换，并由 ezdxf 独立回读。
+选择 [Diego Víctor Saavedra Ravier 开源的 ASTM D638 塑料拉伸试验机](https://github.com/diegura386/tensile-testing-machine-astm-d638) 的设备图纸，许可为 CERN-OHL-S-2.0。以下下载示例使用原始 PDF 实际转换并由 ezdxf 独立回读；最新代码的复核见[测试报告](./docs/VALIDATION_REPORT.md)。
 
-**移动横梁总成（MET-PMC-200）**：包含爆炸图、正交视图、剖视图、件号、文字和材料明细表。实际输出 10 个原生尺寸、239 个可编辑文字。
+**移动横梁总成（MET-PMC-200）**：包含爆炸图、正交视图、剖视图、件号、文字和材料明细表。
 
 <p align="center"><a href="./docs/showcase/tensile/MET-PMC-200-comparison-zh.jpg"><img src="./docs/showcase/tensile/MET-PMC-200-comparison-zh.jpg" width="820" alt="真实设备装配图原始 PDF 和实际 DXF 对比"></a></p>
 
-**夹具枢轴（MET-PMP-303）**：包含尺寸、剖面、轴测图和技术要求。实际输出 12 个原生尺寸、157 个可编辑文字。
+**夹具枢轴（MET-PMP-303）**：包含尺寸、剖面、轴测图和技术要求。
 
 <p align="center"><a href="./docs/showcase/tensile/MET-PMP-303-comparison-zh.jpg"><img src="./docs/showcase/tensile/MET-PMP-303-comparison-zh.jpg" width="820" alt="真实零件图原始 PDF 和实际 DXF 对比"></a></p>
 

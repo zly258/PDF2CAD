@@ -40,6 +40,66 @@ from .geometry import (
 # ==============================================================================
 
 _RE_TOL_NUM = re.compile(r'^[+\-]\d+(?:\.\d+)?$')
+_RE_ANGULAR_LABEL = re.compile(r'^\(?\s*(\d+(?:[.,]\d+)?)\s*(?:°|%%d)(?=$|\s|[±+\-−)])', re.I)
+_RE_ANGULAR_TOL = re.compile(r'^\s*[±+\-−]?\s*(?:0|\d+(?:[.,]\d+)?)\s*(?:°|%%d)?\s*$', re.I)
+
+
+def _angular_label_value(text):
+    """Explicit source degree label only, not a neighboring linear number."""
+    m = _RE_ANGULAR_LABEL.match(str(text or '').strip())
+    if m:
+        v = float(m.group(1).replace(',', '.'))
+        if 0 < v <= 360:
+            return v
+    return None
+
+
+def _choose_angular_text(text_items, center, radius, start_angle, end_angle,
+                         chord_midpoint, arrow_len, stream_start, stream_end,
+                         layer, used_text_indices=()):
+    """Rank explicit degree labels by true arc geometry; never invent a value."""
+    cx, cy = center
+    sweep = (end_angle - start_angle) % 360.0
+    if sweep <= 1e-6:
+        return None
+    amid = math.radians(start_angle + 0.5 * sweep)
+    arc_mid = (cx + radius * math.cos(amid), cy + radius * math.sin(amid))
+    candidates = []
+    for i, t in text_items:
+        if i in used_text_indices or (t['layer'] != layer and not
+                                     ('DIM' in t['layer'] and 'DIM' in layer)):
+            continue
+        val = _angular_label_value(t.get('text'))
+        if val is None:
+            continue
+        angular_error = min(abs(val - sweep), abs(val - (360.0 - sweep)))
+        # Genuine angular dimensions can round the source geometry, but an
+        # arbitrary 30 degree annotation must not bind a 90 degree arc.
+        if angular_error > max(3.0, 0.05 * val):
+            continue
+        pt = (t['cx'], t['cy'])
+        stream = t['stream_pos']
+        ds = max(stream_start - stream, stream - stream_end, 0)
+        if ds > 30:
+            continue
+        distance = min(math.hypot(pt[0] - q[0], pt[1] - q[1]) for q in (arc_mid, chord_midpoint))
+        if distance > max(radius * 0.65, arrow_len * 6.0):
+            continue
+        candidates.append((distance / max(arrow_len, 1e-6), angular_error, ds, i, t))
+    if not candidates:
+        return None
+    _, _, _, i, t = min(candidates, key=lambda c: c[:4])
+    return i, t
+
+
+def _release_rejected_annotation_sources(kept, rejected, used_strokes, used_solids, used_texts):
+    """Release only ownership not shared with another surviving annotation."""
+    for key, used in (('_pending_strokes', used_strokes), ('_pending_solids', used_solids),
+                      ('_pending_texts', used_texts)):
+        keep_ids = {i for d in kept for i in d.get(key, ())}
+        release_ids = {i for d in rejected for i in d.get(key, ())}
+        used.difference_update(release_ids - keep_ids)
+
 
 
 def is_stroke_arrow_outline(s_pts, arrow):
@@ -1275,11 +1335,13 @@ def assemble_all_annotations(
     used_pdf_text_indices = set()
 
     for a in arrows:
+        a['outline_strokes'] = set()
         s0 = max(0, a['stream_pos'] - 4)
         s1 = min(len(all_strokes_pt), a['stream_pos'] + 7)
         for k in range(s0, s1):
             if all_strokes_pt[k]['layer'] == a['layer'] and is_stroke_arrow_outline(all_strokes_pt[k]['pts'], a):
                 used_stroke_indices.add(k)
+                a['outline_strokes'].add(k)
 
     def dist_to_arrow(pt, a):
         return min(
@@ -1484,6 +1546,49 @@ def assemble_all_annotations(
 
     assembled_dims_pt = []
     scale_ratios = []
+    # Preserve source ordering and original match priority while avoiding
+    # rescanning every text object for every arrow pair.
+    text_stream_order = sorted(range(len(pdf_texts_pt)), key=lambda j: pdf_texts_pt[j]['stream_pos'])
+    text_stream_values = [pdf_texts_pt[j]['stream_pos'] for j in text_stream_order]
+    def texts_in_stream(start, end, margin):
+        lo = bisect_left(text_stream_values, start - margin)
+        hi = bisect_right(text_stream_values, end + margin)
+        return ((j, pdf_texts_pt[j]) for j in sorted(text_stream_order[lo:hi]))
+
+    explicit_scales = detect_metric_scale_labels(pdf_texts_pt)
+    # Mechanical pages declaring one small metric scale do not supply
+    # sufficient evidence for blank sketch/section strokes to become
+    # architectural tick dimensions. Multi-scale and architectural sheets
+    # retain the original path; unknown local geometry is not rescaled.
+    mechanical_tick_scale = None
+    # Source title blocks explicitly declaring metric dimensions and warning
+    # against scaling allow conservative cleanup even on 1:10 detail sheets.
+    source_title_text = " ".join(t.get('text', '').upper() for t in pdf_texts_pt)
+    metric_mechanical_title = (
+        "DIMENSIONS ARE IN MILLIMETERS" in source_title_text and
+        "DO NOT SCALE DRAWING" in source_title_text
+    )
+    if len(explicit_scales) == 1 and 0.05 <= explicit_scales[0]['factor'] <= 5.0:
+        mechanical_tick_scale = explicit_scales[0]['factor'] * (25.4 / 72.0)
+
+
+    # A SolidWorks PDF may emit every label before a single batch of arrow
+    # solids. In that case a source-stream window is not valid evidence.
+    # Index direct numeric text values and original two-point line endpoints;
+    # the spatial fallback below requires a line connecting the exact tips.
+    verified_numeric_texts = []
+    verified_line_grid = None
+    if mechanical_tick_scale is not None:
+        verified_numeric_texts = sorted(
+            (v, j) for j, t in enumerate(pdf_texts_pt)
+            if (v := parse_dimension_numeric_value(t.get('text'))) is not None
+        )
+        verified_line_grid = SpatialGrid2D(cell_size=24.0)
+        for j, (_, p0, p1, length, info) in enumerate(two_pt_lines):
+            if length > 1e-3 and len(info.get('pts') or ()) == 2 and not info.get('closed'):
+                verified_line_grid.insert_point(p0, j)
+                verified_line_grid.insert_point(p1, j)
+    verified_numeric_values = [v for v, _ in verified_numeric_texts]
 
     # A. 组装所有 2-Arrow 线性/对齐/直径尺寸标注（使用 bisect 按流位置区间精准检索，避免 O(M*N) 全表扫描）
     for p_idx, (a1_orig, a2_orig) in enumerate(dim_pairs):
@@ -1695,8 +1800,8 @@ def assemble_all_annotations(
         pending_pdf_text_indices = set()
 
         matched_pdf_texts = []
-        for t_idx, pt_item in enumerate(pdf_texts_pt):
-            if t_idx in used_pdf_text_indices:
+        for t_idx, pt_item in texts_in_stream(stream_start, stream_end, 6):
+            if t_idx in used_pdf_text_indices or _angular_label_value(pt_item.get('text')) is not None:
                 continue
             if pt_item['layer'] != a1['layer'] and not ("DIM" in pt_item['layer'] and "DIM" in a1['layer']):
                 continue
@@ -1723,13 +1828,14 @@ def assemble_all_annotations(
                         matched_pdf_texts.append((t_idx, pt_item))
 
         _spatial_fallback = False
+        _verified_spatial_fallback = False
         if not matched_pdf_texts:
             # 空间位置优先的回退匹配：内容流顺序（stream_pos）会因笔画拆分/出图软件
             # 差异而漂移（实测尺寸文字比箭头早 9-24 个位置，超出 <=6 窗口导致
             # DIMENSION 大面积丢失）。回退时以空间邻近为主、stream 距离为辅，
             # 仅接受可解析数值的尺寸文字，避免把说明文字误配为尺寸。
             _cands = []
-            for t_idx, pt_item in enumerate(pdf_texts_pt):
+            for t_idx, pt_item in texts_in_stream(stream_start, stream_end, 30):
                 if t_idx in used_pdf_text_indices:
                     continue
                 if parse_dimension_numeric_value(pt_item['text']) is None:
@@ -1747,6 +1853,61 @@ def assemble_all_annotations(
                 _cands.sort(key=lambda x: x[0])
                 matched_pdf_texts = [(_cands[0][1], _cands[0][2])]
                 _spatial_fallback = True
+
+        # Strongly verified spatial fallback for batch-ordered PDF content.
+        # Never invent a dimension or promote a bare tick: require direct
+        # same-layer source numeric text, same axis, one declared metric
+        # scale, a real source line touching BOTH arrow tips, and a unique
+        # nearby text candidate. Other original strokes stay unconsumed.
+        if (not matched_pdf_texts and not is_tick_pair and
+                verified_line_grid is not None):
+            expected = dist_pt * mechanical_tick_scale
+            tolerance = max(0.03, expected * 0.005)
+            lo = bisect_left(verified_numeric_values, expected - tolerance)
+            hi = bisect_right(verified_numeric_values, expected + tolerance)
+            candidates = []
+            for _, j in verified_numeric_texts[lo:hi]:
+                t = pdf_texts_pt[j]
+                if j in used_pdf_text_indices or t['layer'] != a1['layer']:
+                    continue
+                if _axial_diff(t['angle'], text_angle) > 8.0:
+                    continue
+                along = abs((t['cx'] - mx) * ux + (t['cy'] - my) * uy)
+                perp = abs((t['cx'] - mx) * nx + (t['cy'] - my) * ny)
+                txt_span = math.hypot(t['end_x'] - t['x'], t['end_y'] - t['y'])
+                if perp > 0.95 * alen or along > 0.5 * dist_pt + 6.0 * alen + 0.5 * txt_span:
+                    continue
+                candidates.append((perp / alen + along / max(dist_pt, 4.0 * alen) * 0.15, j, t))
+            candidates.sort(key=lambda r: (r[0], r[1]))
+            # A near-tie may be a neighbouring repeated or chain dimension.
+            if candidates and (len(candidates) == 1 or candidates[1][0] - candidates[0][0] >= 0.25):
+                endpoint_tol = max(0.15, alen * 0.08)
+                full_lines = []
+                for j in sorted(verified_line_grid.query_radius(t1[0], t1[1], endpoint_tol)):
+                    idx, p0, p1, _, info = two_pt_lines[j]
+                    if idx in used_stroke_indices or info['layer'] != a1['layer']:
+                        continue
+                    if min(max(math.dist(p0, t1), math.dist(p1, t2)),
+                           max(math.dist(p1, t1), math.dist(p0, t2))) <= endpoint_tol:
+                        full_lines.append((idx, p0, p1))
+                # Only the exact connecting source line(s) are consumed.
+                # Release speculative local stroke matches; independent
+                # geometry is retained instead of reconstructed from guesses.
+                if full_lines:
+                    pending_stroke_indices.difference_update(
+                        {i for i, _, _ in dim_line_segs} - {i for i, _, _ in ext_segs}
+                    )
+                    dim_line_segs = full_lines
+                    pending_stroke_indices.update(i for i, _, _ in full_lines)
+                    matched_pdf_texts = [(candidates[0][1], candidates[0][2])]
+                    _spatial_fallback = True
+                    _verified_spatial_fallback = True
+
+        # A blank tick on a known mechanical-scale sheet cannot safely
+        # be interpreted as a dimension. Do not infer its value via OCR,
+        # and leave the original marks available for geometry output.
+        if is_tick_pair and mechanical_tick_scale is not None and not matched_pdf_texts:
+            continue
 
         txt = ""
         text_bbox = (mx - alen, my + 0.2 * alen, mx + alen, my + 1.2 * alen)
@@ -1781,7 +1942,7 @@ def assemble_all_annotations(
                     extra_block_texts.append(sub_t)
             lo_l2 = bisect_left(two_pt_line_ids, stream_start - 6)
             hi_l2 = bisect_right(two_pt_line_ids, stream_end + 6)
-            for l_idx, p0, p1, l_len, l_info in two_pt_lines[lo_l2:hi_l2]:
+            for l_idx, p0, p1, l_len, l_info in ([] if _verified_spatial_fallback else two_pt_lines[lo_l2:hi_l2]):
                 if l_idx not in used_stroke_indices and l_idx not in pending_stroke_indices and l_info['layer'] == a1['layer']:
                     if stream_dist_to_range(l_idx, stream_start, stream_end) <= 6:
                         if math.hypot(0.5 * (p0[0] + p1[0]) - main_t['cx'], 0.5 * (p0[1] + p1[1]) - main_t['cy']) <= alen * 4.0:
@@ -1952,11 +2113,29 @@ def assemble_all_annotations(
                     txt, _uncertain = recognizer.recognize_cluster(strokes_pt, angle_deg=text_angle)
 
         num_val = parse_dimension_numeric_value(txt)
+        # A declared single mechanical-scale sheet supports numeric
+        # measurements, not converting section letters, unknown OCR glyphs
+        # or unsupported symbolic dimensions into misleading native DIMENSIONs.
+        # The raw text and geometry have not yet been consumed here.
+        if mechanical_tick_scale is not None and num_val is None:
+            continue
+        # On outline-only PDFs an OCR reading such as '?', '0', or 'M'
+        # is not reliable numeric measurement evidence. Leave the original
+        # strokes and arrows untouched instead of manufacturing a dimension.
+        if fidelity_mode != "exact" and not matched_pdf_texts and txt.strip() and num_val is None:
+            continue
 
         # 严格假阳性过滤：
         # 1) 建筑斜线尺寸必须有连接尺寸线，且必须有尺寸界线或可解析尺寸数值，禁止把孤立斜线符号/剖面线误拼成标注；
         # 2) 实心箭头尺寸若无尺寸线且无尺寸界线，且文字是明显非尺寸人名/纯说明词（如"程俊杰"），或不在纯标注层且无数值，则拒收。
         if is_tick_pair:
+            if mechanical_tick_scale is not None:
+                expected_mm = dist_pt * mechanical_tick_scale
+                # Require actual extracted numeric text, and agreement
+                # with the declared drawing scale. On disagreement the
+                # original text and geometry remain editable separately.
+                if num_val is None or abs(num_val - expected_mm) > max(0.05, expected_mm * 0.025):
+                    continue
             if not dim_line_segs or (not ext_segs and num_val is None):
                 continue
             if txt and _is_non_dimension_prose_text(txt) and not ext_segs:
@@ -2006,19 +2185,49 @@ def assemble_all_annotations(
             'is_arch_tick': is_tick_pair,
             'dimstyle': 'ARCH_TICK' if is_tick_pair else 'STANDARD',
             'spatial_fallback': _spatial_fallback,
-            '_pending_strokes': sorted(pending_stroke_indices),
+            '_pending_strokes': sorted(pending_stroke_indices | a1.get('outline_strokes', set()) | a2.get('outline_strokes', set())),
+            '_pending_solids': [a1['solid_id'], a2['solid_id']] if not is_tick_pair else [],
             '_pending_texts': sorted(pending_pdf_text_indices),
         })
 
     # B. 组装所有 2-Arrow 角度尺寸标注
     for a1, a2, (arc_s_idx, arc_fit) in angular_pairs:
-        used_solid_indices.add(a1['solid_id'])
-        used_solid_indices.add(a2['solid_id'])
-        used_stroke_indices.add(arc_s_idx)
         _, cx, cy, r, ang0, ang1 = arc_fit
         s_start = min(a1['stream_pos'], a2['stream_pos'])
         s_end = max(a1['stream_pos'], a2['stream_pos'])
         alen = 0.5 * (a1['length'] + a2['length'])
+        mx, my = 0.5 * (a1['tip'][0] + a2['tip'][0]), 0.5 * (a1['tip'][1] + a2['tip'][1])
+        selected_angle = _choose_angular_text(
+            texts_in_stream(s_start, s_end, 30), (cx, cy), r, ang0, ang1,
+            (mx, my), alen, s_start, s_end, a1['layer'], used_pdf_text_indices)
+        if selected_angle is None:
+            # The arc/arrow shape alone does not establish an original
+            # angular label. Keep the source glyphs/paths as geometry.
+            continue
+        t_idx, pt_item = selected_angle
+        ang_txt = pt_item['text']
+        ang_pos = (pt_item['x'], pt_item['y'], pt_item['font_h'] * 0.65)
+        ang_angle = pt_item['angle']
+        used_pdf_text_indices.add(t_idx)
+        used_solid_indices.update((a1['solid_id'], a2['solid_id']))
+        used_stroke_indices.add(arc_s_idx)
+        angular_strokes = {arc_s_idx} | a1.get('outline_strokes', set()) | a2.get('outline_strokes', set())
+        angular_texts = {t_idx}
+        angular_extra = []
+        for sub_idx, sub_t in texts_in_stream(s_start, s_end, 12):
+            if sub_idx in used_pdf_text_indices or sub_t['layer'] != pt_item['layer']:
+                continue
+            sub_txt = sub_t['text'].strip()
+            if not sub_txt.startswith(('±', '+', '-', '−')) and sub_txt not in ('0', '0°'):
+                continue
+            if (_RE_ANGULAR_TOL.match(sub_txt) and
+                sub_t['font_h'] <= pt_item['font_h'] * .90 and
+                abs(sub_t['angle'] - pt_item['angle']) <= 10.0 and
+                math.hypot(sub_t['cx'] - pt_item['cx'], sub_t['cy'] - pt_item['cy'])
+                <= pt_item['font_h'] * 2.5):
+                angular_extra.append(sub_t)
+                angular_texts.add(sub_idx)
+                used_pdf_text_indices.add(sub_idx)
 
         rad_ext_lines = []
         lo_a = bisect_left(two_pt_line_ids, max(0, s_start - 8))
@@ -2033,21 +2242,7 @@ def assemble_all_annotations(
                                              dist_to_arrow(p0, a2) <= alen * 3.0 or dist_to_arrow(p1, a2) <= alen * 3.0):
                     rad_ext_lines.append((p0, p1))
                     used_stroke_indices.add(l_idx)
-
-        ang_txt = ""
-        ang_pos = None
-        ang_angle = 0.0
-        mx, my = 0.5 * (a1['tip'][0] + a2['tip'][0]), 0.5 * (a1['tip'][1] + a2['tip'][1])
-        for t_idx, pt_item in enumerate(pdf_texts_pt):
-            if t_idx in used_pdf_text_indices:
-                continue
-            if stream_dist_to_range(pt_item['stream_pos'], s_start, s_end) <= 6:
-                if math.hypot(pt_item['cx'] - mx, pt_item['cy'] - my) <= r * 1.5 + alen * 4.0:
-                    used_pdf_text_indices.add(t_idx)
-                    ang_txt = pt_item['text']
-                    ang_pos = (pt_item['x'], pt_item['y'], pt_item['font_h'] * 0.65)
-                    ang_angle = pt_item['angle']
-                    break
+                    angular_strokes.add(l_idx)
 
         assembled_dims_pt.append({
             'kind': 'ANGULAR',
@@ -2065,7 +2260,10 @@ def assemble_all_annotations(
             'text': ang_txt,
             'text_bbox': (mx - alen, my - alen, mx + alen, my + alen),
             'text_pos_direct': ang_pos,
-            'extra_texts': [],
+            'extra_texts': angular_extra,
+            '_pending_strokes': sorted(angular_strokes),
+            '_pending_solids': [a1['solid_id'], a2['solid_id']],
+            '_pending_texts': sorted(angular_texts),
             'is_horiz': True,
             'dim_angle_deg': 0.0,
             'angle_deg': ang_angle,
@@ -2209,14 +2407,17 @@ def assemble_all_annotations(
     # 偏离中位数 >40% 的多为误配对（文字配错箭头），剔除并保留其文字为独立 TEXT
     if len(scale_ratios) >= 5:
         _med_ratio = float(np.median([r for r in scale_ratios if r and math.isfinite(r)]))
-        _kept = []
+        _kept, _rejected = [], []
         for d in assembled_dims_pt:
             _v = parse_dimension_numeric_value(d.get('text') or '')
             if d.get('spatial_fallback') and _v is not None and d.get('dist_pt', 0) > 1e-2:
                 _r = _v / d['dist_pt']
                 if abs(_r - _med_ratio) / _med_ratio > 0.40:
+                    _rejected.append(d)
                     continue
             _kept.append(d)
+        _release_rejected_annotation_sources(_kept, _rejected, used_stroke_indices,
+                                             used_solid_indices, used_pdf_text_indices)
         assembled_dims_pt = _kept
 
     # 建筑斜线尺寸比例一致性处理：斜线配对在复杂平面图上会产生跨段/误配
@@ -2317,25 +2518,77 @@ def assemble_all_annotations(
                     _dropped_dims.append(d)
                 else:
                     if d.get('is_arch_tick') and not _ratio_plausible(d):
+                        # Do not replace actual source text with a guessed
+                        # measurement; reject the semantic reconstruction.
+                        # For geometric strokes without source text, retain
+                        # the existing measurement-only fallback.
+                        if d.get('_pending_texts'):
+                            _dropped_dims.append(d)
+                            continue
                         d['text'] = ''
                     _kept_dims.append(d)
             if _dropped_dims:
-                _kept_strokes = set()
-                _kept_texts = set()
-                for d in _kept_dims:
-                    _kept_strokes.update(d.get('_pending_strokes') or ())
-                    _kept_texts.update(d.get('_pending_texts') or ())
-                for d in _dropped_dims:
-                    for _si in d.get('_pending_strokes') or ():
-                        if _si not in _kept_strokes:
-                            used_stroke_indices.discard(_si)
-                    for _ti in d.get('_pending_texts') or ():
-                        if _ti not in _kept_texts:
-                            used_pdf_text_indices.discard(_ti)
+                _release_rejected_annotation_sources(_kept_dims, _dropped_dims, used_stroke_indices,
+                                                     used_solid_indices, used_pdf_text_indices)
                 assembled_dims_pt = _kept_dims
+    # Multi-scale mechanical sheets are exported as a single page.
+    # Retain source text/lines for any local measurement that cannot be
+    # represented honestly at the selected page scale; never guess a value.
+    if scale_multi and check_scale and explicit_scales and all(
+        0.05 <= x['factor'] <= (20.0 if metric_mechanical_title else 5.0)
+        for x in explicit_scales
+    ):
+        kept_multi = []
+        rejected_multi = []
+        for d in assembled_dims_pt:
+            value = parse_dimension_numeric_value(d.get('text') or '')
+            if (d.get('kind') in ('LINEAR', 'ALIGNED')
+                and (d.get('_pending_texts') or (d.get('is_arch_tick') and value is None))):
+                expected = d['dist_pt'] * check_scale
+                if value is None or abs(value - expected) > max(0.05, expected * 0.025):
+                    rejected_multi.append(d)
+                    continue
+            kept_multi.append(d)
+        _release_rejected_annotation_sources(kept_multi, rejected_multi, used_stroke_indices,
+                                             used_solid_indices, used_pdf_text_indices)
+        assembled_dims_pt = kept_multi
+    # No paper-scale evidence for uncertain outline-only OCR: an isolated
+    # numeric guess is not enough to create a measured CAD dimension.
+    if fidelity_mode != "exact" and scale_confidence == "low" and check_scale:
+        kept_ocr = []
+        rejected_ocr = []
+        for d in assembled_dims_pt:
+            value = parse_dimension_numeric_value(d.get('text') or '')
+            expected = d.get('dist_pt', 0.0) * check_scale
+            if (d.get('kind') in ('LINEAR', 'ALIGNED') and not d.get('_pending_texts')
+                and value is not None and expected > 0
+                and abs(value - expected) > max(0.05, expected * 0.025)):
+                rejected_ocr.append(d)
+            else:
+                kept_ocr.append(d)
+        _release_rejected_annotation_sources(kept_ocr, rejected_ocr, used_stroke_indices,
+                                             used_solid_indices, used_pdf_text_indices)
+        assembled_dims_pt = kept_ocr
+
+    # Outline reservations are scratch ownership for candidate arrows. Keep
+    # only accepted dimension ownership and single arrows (processed by the
+    # downstream leader builder). Protect orphan outlines from standalone OCR
+    # until the final return so rejected geometry remains literal geometry.
+    paired_outline_ids = {
+        k for pair in dim_pairs for a in pair for k in a.get('outline_strokes', ())
+    }
+    paired_outline_ids.update(
+        k for a1, a2, _ in angular_pairs for a in (a1, a2)
+        for k in a.get('outline_strokes', ())
+    )
+    retained_ids = {k for d in assembled_dims_pt for k in d.get('_pending_strokes', ())}
+    retained_ids.update(k for a in single_arrows for k in a.get('outline_strokes', ()))
+    orphan_outline_ids = paired_outline_ids - retained_ids
+    used_stroke_indices.update(orphan_outline_ids)
     for d in assembled_dims_pt:
         d.pop('_pending_strokes', None)
         d.pop('_pending_texts', None)
+        d.pop('_pending_solids', None)
 
     native_dimensions = []
     for d in assembled_dims_pt:
@@ -2592,4 +2845,5 @@ def assemble_all_annotations(
                 ins_y = cy0 * auto_scale
                 standalone_shx_texts.append((lay_out, aci_out, full_txt, ins_x, ins_y, h_mm, ang))
 
+    used_stroke_indices.difference_update(orphan_outline_ids)
     return used_stroke_indices, used_solid_indices, used_pdf_text_indices, native_dimensions, standalone_shx_texts, single_arrows, typical_arrow_len, auto_scale

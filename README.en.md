@@ -24,15 +24,17 @@ Recover editable CAD geometry from a printed or exported **vector PDF** when the
 
 **Not a scanner-to-CAD tool:** scanned PDF and JPG/PNG input are not supported. Check dimensions, text, and symbols before using recovered drawings for engineering.
 
+**[Real engineering drawing validation](./docs/VALIDATION_REPORT.en.md)**: nine public DTU manufacturing drawings, 18 pages, 57 native dimensions with source numeric labels and no blank labels. Includes actual PDF/DXF details, per-dimension measurements, performance and failed cases. Not a manufacturing accuracy certification.
+
 ## Real conversion: a plastics tensile testing machine
 
-Actual engineering drawings from [Diego Víctor Saavedra Ravier’s open-hardware ASTM D638 tensile testing machine](https://github.com/diegura386/tensile-testing-machine-astm-d638) (CERN-OHL-S-2.0). Both original PDFs were converted by the unmodified PDF2CAD v1.1.7 engine, then read back independently in ezdxf.
+Actual engineering drawings from [Diego Víctor Saavedra Ravier’s open-hardware ASTM D638 tensile testing machine](https://github.com/diegura386/tensile-testing-machine-astm-d638) (CERN-OHL-S-2.0). The downloadable samples below were converted from the original PDFs and read back independently in ezdxf; see the [validation report](./docs/VALIDATION_REPORT.en.md) for the current code results.
 
-**Moving crosshead assembly (MET-PMC-200):** exploded and orthographic views, section views, callouts, text and bill of materials. Actual output contains 10 native dimensions and 239 editable TEXT entities.
+**Moving crosshead assembly (MET-PMC-200):** exploded and orthographic views, section views, callouts, text and bill of materials.
 
 <p align="center"><a href="./docs/showcase/tensile/MET-PMC-200-comparison-en.jpg"><img src="./docs/showcase/tensile/MET-PMC-200-comparison-en.jpg" width="820" alt="Original equipment assembly PDF versus actual generated DXF"></a></p>
 
-**Grip pivot detail (MET-PMP-303):** dimensional, sectional and isometric views. Actual output contains 12 native dimensions and 157 editable TEXT entities.
+**Grip pivot detail (MET-PMP-303):** dimensional, sectional and isometric views.
 
 <p align="center"><a href="./docs/showcase/tensile/MET-PMP-303-comparison-en.jpg"><img src="./docs/showcase/tensile/MET-PMP-303-comparison-en.jpg" width="820" alt="Original dimensioned part PDF versus actual generated DXF"></a></p>
 

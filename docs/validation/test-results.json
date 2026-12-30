@@ -1,0 +1,1690 @@
+{
+  "configuration": {
+    "shx_text_fidelity": "exact",
+    "cid_ocr_fallback": false,
+    "omp_threads": 1,
+    "openblas_threads": 1,
+    "ocr_runtime_present": false,
+    "cpu_visible": 9,
+    "baseline_commit": "7fa1f961c3c710529b865a8ea742480a27613499"
+  },
+  "dtu_abba_A1": [
+    {
+      "name": "50mmTubeAdapterFlange",
+      "source_path": "sources/dtuv2/50mmTubeAdapterFlange.PDF",
+      "sha256": "5d3142a85af620c41e22ac00e20cdfc12a8478430936f59f76038a538d89c522",
+      "bytes": 188801,
+      "pages": 2,
+      "seconds": 0.6947745730000179,
+      "ok": true,
+      "entities": {
+        "DIMENSION": 3,
+        "INSERT": 24,
+        "LINE": 99,
+        "CIRCLE": 6,
+        "ARC": 6,
+        "LWPOLYLINE": 23,
+        "TEXT": 137
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "blank_dims": 3,
+      "numeric_mismatch_dims": 0,
+      "dxf_sha256": "c5a0d03644e5504d0bc6583ef9c2a23b826838c4b85abdd06561fac2a6184d42",
+      "selected_pages": [
+        1,
+        2
+      ]
+    },
+    {
+      "name": "BlowerOutlet",
+      "source_path": "sources/dtuv2/BlowerOutlet.pdf",
+      "sha256": "c8b07157f3b40ef8d2dc18ae915d4f7244479ea6219d4fe3e8bb6ef1fedea1bc",
+      "bytes": 85157,
+      "pages": 2,
+      "seconds": 1.3035780339999974,
+      "ok": true,
+      "entities": {
+        "DIMENSION": 3,
+        "INSERT": 31,
+        "LINE": 197,
+        "CIRCLE": 2,
+        "ARC": 3,
+        "LWPOLYLINE": 45,
+        "TEXT": 136
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "blank_dims": 3,
+      "numeric_mismatch_dims": 0,
+      "dxf_sha256": "c93abba13375855d251f7468c677442d29a3cccd3398cdde25fd96d607e937e7",
+      "selected_pages": [
+        1,
+        2
+      ]
+    },
+    {
+      "name": "BuildCylinder_v2",
+      "source_path": "sources/dtuv2/BuildCylinder_v2.pdf",
+      "sha256": "1d83114c890b9fa3864d94108149aa117ac2286cb1a8d14ef5a9cc087064e29e",
+      "bytes": 84106,
+      "pages": 1,
+      "seconds": 0.2818025970000235,
+      "ok": true,
+      "entities": {
+        "DIMENSION": 3,
+        "INSERT": 27,
+        "LINE": 92,
+        "CIRCLE": 3,
+        "LWPOLYLINE": 10,
+        "TEXT": 82
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "blank_dims": 3,
+      "numeric_mismatch_dims": 0,
+      "dxf_sha256": "e5b469ef0ae8e5d79309dc39d5de4c57aa24ee3bd4cf08857627de8830abb44d",
+      "selected_pages": [
+        1
+      ]
+    },
+    {
+      "name": "DispenserShaft_v6",
+      "source_path": "sources/dtuv2/DispenserShaft_v6.pdf",
+      "sha256": "e5d57d66cae6ca7bbb2956249e89c11db91d4ea3e258f48658af191e926870c9",
+      "bytes": 148957,
+      "pages": 1,
+      "seconds": 1.1316236019999906,
+      "ok": true,
+      "entities": {
+        "INSERT": 17,
+        "LINE": 107,
+        "CIRCLE": 5,
+        "ARC": 51,
+        "LWPOLYLINE": 30,
+        "HATCH": 2,
+        "TEXT": 78
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "blank_dims": 0,
+      "numeric_mismatch_dims": 0,
+      "dxf_sha256": "5b5ac799082a276382d86f3a3594c8700f1fdf36e23c78aa77a8455e7a9714c1",
+      "selected_pages": [
+        1
+      ]
+    },
+    {
+      "name": "InletBox",
+      "source_path": "sources/dtuv2/InletBox.pdf",
+      "sha256": "1ba3334cd127cf42e5047622d75d9a6af6e66f9b7ef03b60370a1a70312ae115",
+      "bytes": 157472,
+      "pages": 1,
+      "seconds": 2.757442470000001,
+      "ok": true,
+      "entities": {
+        "DIMENSION": 1,
+        "INSERT": 53,
+        "LINE": 112,
+        "CIRCLE": 68,
+        "ARC": 15,
+        "LWPOLYLINE": 25,
+        "TEXT": 69
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "blank_dims": 1,
+      "numeric_mismatch_dims": 0,
+      "dxf_sha256": "08760a33c2b051105b3d29cf1c7b6b32d7f0f6a158e7a50182242b1cd95e0b7b",
+      "selected_pages": [
+        1
+      ]
+    },
+    {
+      "name": "MainPlatform_Loop2",
+      "source_path": "sources/dtuv2/MainPlatform_Loop2.PDF",
+      "sha256": "0c48f8b515b70fd843eac7053ccc82e3c8ee4c6413b837efbca4f4fde982bea7",
+      "bytes": 166702,
+      "pages": 3,
+      "seconds": 4.1956918490000135,
+      "ok": true,
+      "entities": {
+        "DIMENSION": 1,
+        "INSERT": 154,
+        "LINE": 295,
+        "CIRCLE": 88,
+        "ARC": 48,
+        "LWPOLYLINE": 165,
+        "TEXT": 329
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "blank_dims": 1,
+      "numeric_mismatch_dims": 0,
+      "dxf_sha256": "d270c5336e6296cc26508335f1fe14c02191df77467a97828c4747ef877c3dec",
+      "selected_pages": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "name": "MultiRecoater",
+      "source_path": "sources/dtuv2/MultiRecoater.pdf",
+      "sha256": "79119d541fadeb1db6e829d4e2a80ce2e63eda02fd9b7ff10f05e51cb2b5b87d",
+      "bytes": 156957,
+      "pages": 6,
+      "seconds": 4.164109147999966,
+      "ok": true,
+      "entities": {
+        "DIMENSION": 5,
+        "INSERT": 102,
+        "LINE": 385,
+        "CIRCLE": 7,
+        "ARC": 48,
+        "LWPOLYLINE": 114,
+        "TEXT": 351
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "blank_dims": 5,
+      "numeric_mismatch_dims": 0,
+      "dxf_sha256": "49cdc477c53e0ea0c3bb75f96b9a7908a767fe6b65da360da50b7d046d940dc1",
+      "selected_pages": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    },
+    {
+      "name": "PowderValveFitting_x2",
+      "source_path": "sources/dtuv2/PowderValveFitting_x2.PDF",
+      "sha256": "243821e4bb9e173dc962f3d00d6a662eec09e8c1d7a21bd2e37f499c27f5f4e8",
+      "bytes": 105832,
+      "pages": 1,
+      "seconds": 0.9275929199999382,
+      "ok": true,
+      "entities": {
+        "DIMENSION": 1,
+        "INSERT": 29,
+        "LINE": 81,
+        "CIRCLE": 9,
+        "ARC": 12,
+        "LWPOLYLINE": 13,
+        "TEXT": 72
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "blank_dims": 1,
+      "numeric_mismatch_dims": 0,
+      "dxf_sha256": "f822a6b5a7255333249d94fe5c0ad8881b0a2732bfd45e42c6870c816a07c493",
+      "selected_pages": [
+        1
+      ]
+    },
+    {
+      "name": "Z-axis_BottomPlate",
+      "source_path": "sources/dtuv2/Z-axis_BottomPlate.pdf",
+      "sha256": "066ed91474bb74b652451a34c6b9f5b719d23dba56043b8ba6aa8f5b7479cf15",
+      "bytes": 84933,
+      "pages": 1,
+      "seconds": 0.7877779729999475,
+      "ok": true,
+      "entities": {
+        "INSERT": 27,
+        "LINE": 63,
+        "CIRCLE": 4,
+        "ARC": 16,
+        "LWPOLYLINE": 28,
+        "TEXT": 69
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "blank_dims": 0,
+      "numeric_mismatch_dims": 0,
+      "dxf_sha256": "f84d34086f2ecbb4c7e11dbbdd584693340842a5a9656ee672588f982014ba12",
+      "selected_pages": [
+        1
+      ]
+    }
+  ],
+  "dtu_abba_B1": [
+    {
+      "name": "50mmTubeAdapterFlange",
+      "source_path": "sources/dtuv2/50mmTubeAdapterFlange.PDF",
+      "sha256": "5d3142a85af620c41e22ac00e20cdfc12a8478430936f59f76038a538d89c522",
+      "bytes": 188801,
+      "pages": 2,
+      "seconds": 0.8511495520000381,
+      "ok": true,
+      "entities": {
+        "DIMENSION": 2,
+        "INSERT": 25,
+        "LINE": 100,
+        "CIRCLE": 6,
+        "ARC": 6,
+        "LWPOLYLINE": 21,
+        "TEXT": 135
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "blank_dims": 0,
+      "numeric_mismatch_dims": 0,
+      "dxf_sha256": "566f691b34fff9e51acc423b111a16774dc900b172fe58648fa69d9acca147cd",
+      "selected_pages": [
+        1,
+        2
+      ]
+    },
+    {
+      "name": "BlowerOutlet",
+      "source_path": "sources/dtuv2/BlowerOutlet.pdf",
+      "sha256": "c8b07157f3b40ef8d2dc18ae915d4f7244479ea6219d4fe3e8bb6ef1fedea1bc",
+      "bytes": 85157,
+      "pages": 2,
+      "seconds": 0.7071326989999989,
+      "ok": true,
+      "entities": {
+        "DIMENSION": 8,
+        "INSERT": 24,
+        "LINE": 204,
+        "CIRCLE": 2,
+        "ARC": 3,
+        "LWPOLYLINE": 55,
+        "TEXT": 128
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "blank_dims": 0,
+      "numeric_mismatch_dims": 0,
+      "dxf_sha256": "bc6952d774ca1da54d9f2bbf7215c071708f9237eacdedd93ec20b8bd54b6128",
+      "selected_pages": [
+        1,
+        2
+      ]
+    },
+    {
+      "name": "BuildCylinder_v2",
+      "source_path": "sources/dtuv2/BuildCylinder_v2.pdf",
+      "sha256": "1d83114c890b9fa3864d94108149aa117ac2286cb1a8d14ef5a9cc087064e29e",
+      "bytes": 84106,
+      "pages": 1,
+      "seconds": 0.3712110590000748,
+      "ok": true,
+      "entities": {
+        "DIMENSION": 9,
+        "INSERT": 21,
+        "LINE": 94,
+        "CIRCLE": 3,
+        "LWPOLYLINE": 24,
+        "TEXT": 73
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "blank_dims": 0,
+      "numeric_mismatch_dims": 0,
+      "dxf_sha256": "784e3926bf5533923080265423c11e662f6ffda5c0e938e3b6b231d17dd8117f",
+      "selected_pages": [
+        1
+      ]
+    },
+    {
+      "name": "DispenserShaft_v6",
+      "source_path": "sources/dtuv2/DispenserShaft_v6.pdf",
+      "sha256": "e5d57d66cae6ca7bbb2956249e89c11db91d4ea3e258f48658af191e926870c9",
+      "bytes": 148957,
+      "pages": 1,
+      "seconds": 0.8215631970000459,
+      "ok": true,
+      "entities": {
+        "DIMENSION": 2,
+        "INSERT": 14,
+        "LINE": 107,
+        "CIRCLE": 5,
+        "ARC": 51,
+        "LWPOLYLINE": 34,
+        "HATCH": 2,
+        "TEXT": 76
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "blank_dims": 0,
+      "numeric_mismatch_dims": 0,
+      "dxf_sha256": "5157d12ecd7125961a4759ae184f9e2ee90a42c2f3d54cdd2fe334b1b0067359",
+      "selected_pages": [
+        1
+      ]
+    },
+    {
+      "name": "InletBox",
+      "source_path": "sources/dtuv2/InletBox.pdf",
+      "sha256": "1ba3334cd127cf42e5047622d75d9a6af6e66f9b7ef03b60370a1a70312ae115",
+      "bytes": 157472,
+      "pages": 1,
+      "seconds": 1.3669835350000312,
+      "ok": true,
+      "entities": {
+        "DIMENSION": 6,
+        "INSERT": 45,
+        "LINE": 107,
+        "CIRCLE": 68,
+        "ARC": 15,
+        "LWPOLYLINE": 35,
+        "TEXT": 63
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "blank_dims": 0,
+      "numeric_mismatch_dims": 0,
+      "dxf_sha256": "b9608acae2cc60e98ec9420ac91ad250420d3cb205de892d0e0fa0063bc5b70a",
+      "selected_pages": [
+        1
+      ]
+    },
+    {
+      "name": "MainPlatform_Loop2",
+      "source_path": "sources/dtuv2/MainPlatform_Loop2.PDF",
+      "sha256": "0c48f8b515b70fd843eac7053ccc82e3c8ee4c6413b837efbca4f4fde982bea7",
+      "bytes": 166702,
+      "pages": 3,
+      "seconds": 5.068198741999936,
+      "ok": true,
+      "entities": {
+        "INSERT": 155,
+        "LINE": 294,
+        "CIRCLE": 88,
+        "ARC": 48,
+        "LWPOLYLINE": 165,
+        "TEXT": 329
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "blank_dims": 0,
+      "numeric_mismatch_dims": 0,
+      "dxf_sha256": "e2c84c932cc6f637716284bdaa63ea008457410beb8db88e296d7282dd0608bb",
+      "selected_pages": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "name": "MultiRecoater",
+      "source_path": "sources/dtuv2/MultiRecoater.pdf",
+      "sha256": "79119d541fadeb1db6e829d4e2a80ce2e63eda02fd9b7ff10f05e51cb2b5b87d",
+      "bytes": 156957,
+      "pages": 6,
+      "seconds": 2.4024518349999653,
+      "ok": true,
+      "entities": {
+        "DIMENSION": 24,
+        "INSERT": 82,
+        "LINE": 386,
+        "CIRCLE": 7,
+        "ARC": 48,
+        "LWPOLYLINE": 152,
+        "TEXT": 327
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "blank_dims": 0,
+      "numeric_mismatch_dims": 0,
+      "dxf_sha256": "b2970f4a14ad45eadc1eca6ca8f874a06c6e7f3b8d8c8ad3f0ad897ecfdb06f0",
+      "selected_pages": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    },
+    {
+      "name": "PowderValveFitting_x2",
+      "source_path": "sources/dtuv2/PowderValveFitting_x2.PDF",
+      "sha256": "243821e4bb9e173dc962f3d00d6a662eec09e8c1d7a21bd2e37f499c27f5f4e8",
+      "bytes": 105832,
+      "pages": 1,
+      "seconds": 1.0062912820000065,
+      "ok": true,
+      "entities": {
+        "DIMENSION": 5,
+        "INSERT": 25,
+        "LINE": 80,
+        "CIRCLE": 9,
+        "ARC": 12,
+        "LWPOLYLINE": 21,
+        "TEXT": 67
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "blank_dims": 0,
+      "numeric_mismatch_dims": 0,
+      "dxf_sha256": "2f1db229a0618f094e00aff845ebaa5427c1fe34bfce5251a3ac2eda9f646215",
+      "selected_pages": [
+        1
+      ]
+    },
+    {
+      "name": "Z-axis_BottomPlate",
+      "source_path": "sources/dtuv2/Z-axis_BottomPlate.pdf",
+      "sha256": "066ed91474bb74b652451a34c6b9f5b719d23dba56043b8ba6aa8f5b7479cf15",
+      "bytes": 84933,
+      "pages": 1,
+      "seconds": 0.6755591679999498,
+      "ok": true,
+      "entities": {
+        "DIMENSION": 1,
+        "INSERT": 25,
+        "LINE": 63,
+        "CIRCLE": 4,
+        "ARC": 16,
+        "LWPOLYLINE": 30,
+        "TEXT": 68
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "blank_dims": 0,
+      "numeric_mismatch_dims": 0,
+      "dxf_sha256": "d9c981a64dc22f957e5e83735cac2f9bbf0896f780624b0b11a32a956c404b9c",
+      "selected_pages": [
+        1
+      ]
+    }
+  ],
+  "dtu_abba_B2": [
+    {
+      "name": "50mmTubeAdapterFlange",
+      "source_path": "sources/dtuv2/50mmTubeAdapterFlange.PDF",
+      "sha256": "5d3142a85af620c41e22ac00e20cdfc12a8478430936f59f76038a538d89c522",
+      "bytes": 188801,
+      "pages": 2,
+      "seconds": 0.5614246080000385,
+      "ok": true,
+      "entities": {
+        "DIMENSION": 2,
+        "INSERT": 25,
+        "LINE": 100,
+        "CIRCLE": 6,
+        "ARC": 6,
+        "LWPOLYLINE": 21,
+        "TEXT": 135
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "blank_dims": 0,
+      "numeric_mismatch_dims": 0,
+      "dxf_sha256": "566f691b34fff9e51acc423b111a16774dc900b172fe58648fa69d9acca147cd",
+      "selected_pages": [
+        1,
+        2
+      ]
+    },
+    {
+      "name": "BlowerOutlet",
+      "source_path": "sources/dtuv2/BlowerOutlet.pdf",
+      "sha256": "c8b07157f3b40ef8d2dc18ae915d4f7244479ea6219d4fe3e8bb6ef1fedea1bc",
+      "bytes": 85157,
+      "pages": 2,
+      "seconds": 0.6994634379999525,
+      "ok": true,
+      "entities": {
+        "DIMENSION": 8,
+        "INSERT": 24,
+        "LINE": 204,
+        "CIRCLE": 2,
+        "ARC": 3,
+        "LWPOLYLINE": 55,
+        "TEXT": 128
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "blank_dims": 0,
+      "numeric_mismatch_dims": 0,
+      "dxf_sha256": "bc6952d774ca1da54d9f2bbf7215c071708f9237eacdedd93ec20b8bd54b6128",
+      "selected_pages": [
+        1,
+        2
+      ]
+    },
+    {
+      "name": "BuildCylinder_v2",
+      "source_path": "sources/dtuv2/BuildCylinder_v2.pdf",
+      "sha256": "1d83114c890b9fa3864d94108149aa117ac2286cb1a8d14ef5a9cc087064e29e",
+      "bytes": 84106,
+      "pages": 1,
+      "seconds": 0.3962412140000424,
+      "ok": true,
+      "entities": {
+        "DIMENSION": 9,
+        "INSERT": 21,
+        "LINE": 94,
+        "CIRCLE": 3,
+        "LWPOLYLINE": 24,
+        "TEXT": 73
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "blank_dims": 0,
+      "numeric_mismatch_dims": 0,
+      "dxf_sha256": "784e3926bf5533923080265423c11e662f6ffda5c0e938e3b6b231d17dd8117f",
+      "selected_pages": [
+        1
+      ]
+    },
+    {
+      "name": "DispenserShaft_v6",
+      "source_path": "sources/dtuv2/DispenserShaft_v6.pdf",
+      "sha256": "e5d57d66cae6ca7bbb2956249e89c11db91d4ea3e258f48658af191e926870c9",
+      "bytes": 148957,
+      "pages": 1,
+      "seconds": 1.2408191550000538,
+      "ok": true,
+      "entities": {
+        "DIMENSION": 2,
+        "INSERT": 14,
+        "LINE": 107,
+        "CIRCLE": 5,
+        "ARC": 51,
+        "LWPOLYLINE": 34,
+        "HATCH": 2,
+        "TEXT": 76
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "blank_dims": 0,
+      "numeric_mismatch_dims": 0,
+      "dxf_sha256": "5157d12ecd7125961a4759ae184f9e2ee90a42c2f3d54cdd2fe334b1b0067359",
+      "selected_pages": [
+        1
+      ]
+    },
+    {
+      "name": "InletBox",
+      "source_path": "sources/dtuv2/InletBox.pdf",
+      "sha256": "1ba3334cd127cf42e5047622d75d9a6af6e66f9b7ef03b60370a1a70312ae115",
+      "bytes": 157472,
+      "pages": 1,
+      "seconds": 1.4065436990000535,
+      "ok": true,
+      "entities": {
+        "DIMENSION": 6,
+        "INSERT": 45,
+        "LINE": 107,
+        "CIRCLE": 68,
+        "ARC": 15,
+        "LWPOLYLINE": 35,
+        "TEXT": 63
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "blank_dims": 0,
+      "numeric_mismatch_dims": 0,
+      "dxf_sha256": "b9608acae2cc60e98ec9420ac91ad250420d3cb205de892d0e0fa0063bc5b70a",
+      "selected_pages": [
+        1
+      ]
+    },
+    {
+      "name": "MainPlatform_Loop2",
+      "source_path": "sources/dtuv2/MainPlatform_Loop2.PDF",
+      "sha256": "0c48f8b515b70fd843eac7053ccc82e3c8ee4c6413b837efbca4f4fde982bea7",
+      "bytes": 166702,
+      "pages": 3,
+      "seconds": 2.7983496099999456,
+      "ok": true,
+      "entities": {
+        "INSERT": 155,
+        "LINE": 294,
+        "CIRCLE": 88,
+        "ARC": 48,
+        "LWPOLYLINE": 165,
+        "TEXT": 329
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "blank_dims": 0,
+      "numeric_mismatch_dims": 0,
+      "dxf_sha256": "e2c84c932cc6f637716284bdaa63ea008457410beb8db88e296d7282dd0608bb",
+      "selected_pages": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "name": "MultiRecoater",
+      "source_path": "sources/dtuv2/MultiRecoater.pdf",
+      "sha256": "79119d541fadeb1db6e829d4e2a80ce2e63eda02fd9b7ff10f05e51cb2b5b87d",
+      "bytes": 156957,
+      "pages": 6,
+      "seconds": 2.736473081999975,
+      "ok": true,
+      "entities": {
+        "DIMENSION": 24,
+        "INSERT": 82,
+        "LINE": 386,
+        "CIRCLE": 7,
+        "ARC": 48,
+        "LWPOLYLINE": 152,
+        "TEXT": 327
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "blank_dims": 0,
+      "numeric_mismatch_dims": 0,
+      "dxf_sha256": "b2970f4a14ad45eadc1eca6ca8f874a06c6e7f3b8d8c8ad3f0ad897ecfdb06f0",
+      "selected_pages": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    },
+    {
+      "name": "PowderValveFitting_x2",
+      "source_path": "sources/dtuv2/PowderValveFitting_x2.PDF",
+      "sha256": "243821e4bb9e173dc962f3d00d6a662eec09e8c1d7a21bd2e37f499c27f5f4e8",
+      "bytes": 105832,
+      "pages": 1,
+      "seconds": 0.84540653199997,
+      "ok": true,
+      "entities": {
+        "DIMENSION": 5,
+        "INSERT": 25,
+        "LINE": 80,
+        "CIRCLE": 9,
+        "ARC": 12,
+        "LWPOLYLINE": 21,
+        "TEXT": 67
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "blank_dims": 0,
+      "numeric_mismatch_dims": 0,
+      "dxf_sha256": "2f1db229a0618f094e00aff845ebaa5427c1fe34bfce5251a3ac2eda9f646215",
+      "selected_pages": [
+        1
+      ]
+    },
+    {
+      "name": "Z-axis_BottomPlate",
+      "source_path": "sources/dtuv2/Z-axis_BottomPlate.pdf",
+      "sha256": "066ed91474bb74b652451a34c6b9f5b719d23dba56043b8ba6aa8f5b7479cf15",
+      "bytes": 84933,
+      "pages": 1,
+      "seconds": 0.4970354679999218,
+      "ok": true,
+      "entities": {
+        "DIMENSION": 1,
+        "INSERT": 25,
+        "LINE": 63,
+        "CIRCLE": 4,
+        "ARC": 16,
+        "LWPOLYLINE": 30,
+        "TEXT": 68
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "blank_dims": 0,
+      "numeric_mismatch_dims": 0,
+      "dxf_sha256": "d9c981a64dc22f957e5e83735cac2f9bbf0896f780624b0b11a32a956c404b9c",
+      "selected_pages": [
+        1
+      ]
+    }
+  ],
+  "dtu_abba_A2": [
+    {
+      "name": "50mmTubeAdapterFlange",
+      "source_path": "sources/dtuv2/50mmTubeAdapterFlange.PDF",
+      "sha256": "5d3142a85af620c41e22ac00e20cdfc12a8478430936f59f76038a538d89c522",
+      "bytes": 188801,
+      "pages": 2,
+      "seconds": 0.7969530939999458,
+      "ok": true,
+      "entities": {
+        "DIMENSION": 3,
+        "INSERT": 24,
+        "LINE": 99,
+        "CIRCLE": 6,
+        "ARC": 6,
+        "LWPOLYLINE": 23,
+        "TEXT": 137
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "blank_dims": 3,
+      "numeric_mismatch_dims": 0,
+      "dxf_sha256": "c5a0d03644e5504d0bc6583ef9c2a23b826838c4b85abdd06561fac2a6184d42",
+      "selected_pages": [
+        1,
+        2
+      ]
+    },
+    {
+      "name": "BlowerOutlet",
+      "source_path": "sources/dtuv2/BlowerOutlet.pdf",
+      "sha256": "c8b07157f3b40ef8d2dc18ae915d4f7244479ea6219d4fe3e8bb6ef1fedea1bc",
+      "bytes": 85157,
+      "pages": 2,
+      "seconds": 1.6356360290000111,
+      "ok": true,
+      "entities": {
+        "DIMENSION": 3,
+        "INSERT": 31,
+        "LINE": 197,
+        "CIRCLE": 2,
+        "ARC": 3,
+        "LWPOLYLINE": 45,
+        "TEXT": 136
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "blank_dims": 3,
+      "numeric_mismatch_dims": 0,
+      "dxf_sha256": "c93abba13375855d251f7468c677442d29a3cccd3398cdde25fd96d607e937e7",
+      "selected_pages": [
+        1,
+        2
+      ]
+    },
+    {
+      "name": "BuildCylinder_v2",
+      "source_path": "sources/dtuv2/BuildCylinder_v2.pdf",
+      "sha256": "1d83114c890b9fa3864d94108149aa117ac2286cb1a8d14ef5a9cc087064e29e",
+      "bytes": 84106,
+      "pages": 1,
+      "seconds": 0.26339512900005957,
+      "ok": true,
+      "entities": {
+        "DIMENSION": 3,
+        "INSERT": 27,
+        "LINE": 92,
+        "CIRCLE": 3,
+        "LWPOLYLINE": 10,
+        "TEXT": 82
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "blank_dims": 3,
+      "numeric_mismatch_dims": 0,
+      "dxf_sha256": "e5b469ef0ae8e5d79309dc39d5de4c57aa24ee3bd4cf08857627de8830abb44d",
+      "selected_pages": [
+        1
+      ]
+    },
+    {
+      "name": "DispenserShaft_v6",
+      "source_path": "sources/dtuv2/DispenserShaft_v6.pdf",
+      "sha256": "e5d57d66cae6ca7bbb2956249e89c11db91d4ea3e258f48658af191e926870c9",
+      "bytes": 148957,
+      "pages": 1,
+      "seconds": 0.4319358940000484,
+      "ok": true,
+      "entities": {
+        "INSERT": 17,
+        "LINE": 107,
+        "CIRCLE": 5,
+        "ARC": 51,
+        "LWPOLYLINE": 30,
+        "HATCH": 2,
+        "TEXT": 78
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "blank_dims": 0,
+      "numeric_mismatch_dims": 0,
+      "dxf_sha256": "5b5ac799082a276382d86f3a3594c8700f1fdf36e23c78aa77a8455e7a9714c1",
+      "selected_pages": [
+        1
+      ]
+    },
+    {
+      "name": "InletBox",
+      "source_path": "sources/dtuv2/InletBox.pdf",
+      "sha256": "1ba3334cd127cf42e5047622d75d9a6af6e66f9b7ef03b60370a1a70312ae115",
+      "bytes": 157472,
+      "pages": 1,
+      "seconds": 1.128321858999925,
+      "ok": true,
+      "entities": {
+        "DIMENSION": 1,
+        "INSERT": 53,
+        "LINE": 112,
+        "CIRCLE": 68,
+        "ARC": 15,
+        "LWPOLYLINE": 25,
+        "TEXT": 69
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "blank_dims": 1,
+      "numeric_mismatch_dims": 0,
+      "dxf_sha256": "08760a33c2b051105b3d29cf1c7b6b32d7f0f6a158e7a50182242b1cd95e0b7b",
+      "selected_pages": [
+        1
+      ]
+    },
+    {
+      "name": "MainPlatform_Loop2",
+      "source_path": "sources/dtuv2/MainPlatform_Loop2.PDF",
+      "sha256": "0c48f8b515b70fd843eac7053ccc82e3c8ee4c6413b837efbca4f4fde982bea7",
+      "bytes": 166702,
+      "pages": 3,
+      "seconds": 2.896166491000031,
+      "ok": true,
+      "entities": {
+        "DIMENSION": 1,
+        "INSERT": 154,
+        "LINE": 295,
+        "CIRCLE": 88,
+        "ARC": 48,
+        "LWPOLYLINE": 165,
+        "TEXT": 329
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "blank_dims": 1,
+      "numeric_mismatch_dims": 0,
+      "dxf_sha256": "d270c5336e6296cc26508335f1fe14c02191df77467a97828c4747ef877c3dec",
+      "selected_pages": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "name": "MultiRecoater",
+      "source_path": "sources/dtuv2/MultiRecoater.pdf",
+      "sha256": "79119d541fadeb1db6e829d4e2a80ce2e63eda02fd9b7ff10f05e51cb2b5b87d",
+      "bytes": 156957,
+      "pages": 6,
+      "seconds": 2.5043410080000967,
+      "ok": true,
+      "entities": {
+        "DIMENSION": 5,
+        "INSERT": 102,
+        "LINE": 385,
+        "CIRCLE": 7,
+        "ARC": 48,
+        "LWPOLYLINE": 114,
+        "TEXT": 351
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "blank_dims": 5,
+      "numeric_mismatch_dims": 0,
+      "dxf_sha256": "49cdc477c53e0ea0c3bb75f96b9a7908a767fe6b65da360da50b7d046d940dc1",
+      "selected_pages": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    },
+    {
+      "name": "PowderValveFitting_x2",
+      "source_path": "sources/dtuv2/PowderValveFitting_x2.PDF",
+      "sha256": "243821e4bb9e173dc962f3d00d6a662eec09e8c1d7a21bd2e37f499c27f5f4e8",
+      "bytes": 105832,
+      "pages": 1,
+      "seconds": 0.7823300579999568,
+      "ok": true,
+      "entities": {
+        "DIMENSION": 1,
+        "INSERT": 29,
+        "LINE": 81,
+        "CIRCLE": 9,
+        "ARC": 12,
+        "LWPOLYLINE": 13,
+        "TEXT": 72
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "blank_dims": 1,
+      "numeric_mismatch_dims": 0,
+      "dxf_sha256": "f822a6b5a7255333249d94fe5c0ad8881b0a2732bfd45e42c6870c816a07c493",
+      "selected_pages": [
+        1
+      ]
+    },
+    {
+      "name": "Z-axis_BottomPlate",
+      "source_path": "sources/dtuv2/Z-axis_BottomPlate.pdf",
+      "sha256": "066ed91474bb74b652451a34c6b9f5b719d23dba56043b8ba6aa8f5b7479cf15",
+      "bytes": 84933,
+      "pages": 1,
+      "seconds": 0.38435556900003576,
+      "ok": true,
+      "entities": {
+        "INSERT": 27,
+        "LINE": 63,
+        "CIRCLE": 4,
+        "ARC": 16,
+        "LWPOLYLINE": 28,
+        "TEXT": 69
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "blank_dims": 0,
+      "numeric_mismatch_dims": 0,
+      "dxf_sha256": "f84d34086f2ecbb4c7e11dbbdd584693340842a5a9656ee672588f982014ba12",
+      "selected_pages": [
+        1
+      ]
+    }
+  ],
+  "resumed_exact_baseline": [
+    {
+      "name": "MET-PMC-200",
+      "source_path": "sources/tensile/hardware/drawings/mechanical/MET-PMC-200 CONJUNTO TRAVESAÑO MOVIL/MET-PMC-200.pdf",
+      "sha256": "6d70721cbe317148354efc9bc291e2f63ae1095c167c01cdc37abf81352a0d1d",
+      "bytes": 530082,
+      "pages": 1,
+      "seconds": 4.229595251999996,
+      "ok": true,
+      "entities": {
+        "DIMENSION": 11,
+        "INSERT": 211,
+        "LINE": 1087,
+        "CIRCLE": 24,
+        "ARC": 270,
+        "LWPOLYLINE": 417,
+        "HATCH": 26,
+        "TEXT": 221
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "blank_dims": 7,
+      "numeric_mismatch_dims": 0,
+      "selected_pages": [
+        1
+      ],
+      "dxf_sha256": "12fb1a314b0d7f7ed9666307621313c62b76e4dc5275286bec63de7e7d4f10ea"
+    },
+    {
+      "name": "MET-PMP-303",
+      "source_path": "sources/tensile/hardware/drawings/mechanical/MET-PMC-300 CONJUNTO MORDAZA/MET-PMP-303.pdf",
+      "sha256": "9fa669ceee543f14fac92fac31772ed1c7f7eda90bcb1bcc426220924e6ff3f8",
+      "bytes": 558531,
+      "pages": 1,
+      "seconds": 2.0838266020000162,
+      "ok": true,
+      "entities": {
+        "DIMENSION": 14,
+        "INSERT": 37,
+        "LINE": 682,
+        "CIRCLE": 5,
+        "ARC": 51,
+        "LWPOLYLINE": 203,
+        "HATCH": 1,
+        "TEXT": 149
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "blank_dims": 0,
+      "numeric_mismatch_dims": 1,
+      "selected_pages": [
+        1
+      ],
+      "dxf_sha256": "f10c2db9df06f6449a9b382c62e77e45cabe31f88e4a634f7a0e259b11890ca4"
+    },
+    {
+      "name": "MET-PMC-400",
+      "source_path": "sources/tensile/hardware/drawings/mechanical/MET-PMC-400 CONJUNTO CAJA REDUCTORA/MET-PMC-400.pdf",
+      "sha256": "08b05da7ddd61ab66ba63bb6edad38971079c46a2534cf4ae2dfcc8cc095819f",
+      "bytes": 3244904,
+      "pages": 1,
+      "seconds": 0.4476648119999993,
+      "ok": true,
+      "entities": {
+        "INSERT": 1
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "blank_dims": 0,
+      "numeric_mismatch_dims": 0,
+      "selected_pages": [
+        1
+      ],
+      "dxf_sha256": "43cd1e9c5c3cab01c5c1debef49325a766ad8d4007805ec10728ae3e63bd50d8"
+    },
+    {
+      "name": "MET-PMP-301",
+      "source_path": "sources/tensile/hardware/drawings/mechanical/MET-PMC-300 CONJUNTO MORDAZA/MET-PMP-301.pdf",
+      "sha256": "380dcbe860a7815d9c0fb3dd436d70bd5b91101d54418470b296221c398e19a7",
+      "bytes": 245485,
+      "pages": 1,
+      "seconds": 1.3312551839999855,
+      "ok": true,
+      "entities": {
+        "DIMENSION": 5,
+        "INSERT": 66,
+        "LINE": 605,
+        "CIRCLE": 2,
+        "ARC": 30,
+        "LWPOLYLINE": 83,
+        "HATCH": 2,
+        "TEXT": 138
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "blank_dims": 2,
+      "numeric_mismatch_dims": 0,
+      "selected_pages": [
+        1
+      ],
+      "dxf_sha256": "2b9375305d35ab8994a2c556196db2b27b28897ddb686104f550c2d8283d9c40"
+    },
+    {
+      "name": "MET-PMP-305",
+      "source_path": "sources/tensile/hardware/drawings/mechanical/MET-PMC-300 CONJUNTO MORDAZA/MET-PMP-305.pdf",
+      "sha256": "a0ff3ded823d5bc0dd2839c573aba34a471c0c274ed65809f391a1daf5edbce3",
+      "bytes": 743057,
+      "pages": 1,
+      "seconds": 2.506826877000009,
+      "ok": true,
+      "entities": {
+        "DIMENSION": 6,
+        "INSERT": 55,
+        "LINE": 1456,
+        "CIRCLE": 1,
+        "ARC": 28,
+        "LWPOLYLINE": 72,
+        "HATCH": 3,
+        "TEXT": 116
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "blank_dims": 4,
+      "numeric_mismatch_dims": 0,
+      "selected_pages": [
+        1
+      ],
+      "dxf_sha256": "265da950f8ccf8a08ffd701ff91aa7c2e9789418e6070b46d15482a19ef22c7f"
+    },
+    {
+      "name": "MET-PMP-502",
+      "source_path": "sources/tensile/hardware/drawings/mechanical/MET-PMC-500 CONJUNTO ESTRUCTURA SOPORTE/MET-PMP-502.pdf",
+      "sha256": "7454d21fa7df174fd9db21c3cc1bbaf327cc3f30b2f8b8600de93887c79da992",
+      "bytes": 307088,
+      "pages": 1,
+      "seconds": 8.998358523000007,
+      "ok": true,
+      "entities": {
+        "DIMENSION": 5,
+        "INSERT": 164,
+        "LINE": 2488,
+        "CIRCLE": 2,
+        "ARC": 7,
+        "LWPOLYLINE": 86,
+        "HATCH": 9,
+        "TEXT": 201
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "blank_dims": 0,
+      "numeric_mismatch_dims": 4,
+      "selected_pages": [
+        1
+      ],
+      "dxf_sha256": "ca40fdc8ee08b7bb29fdba2213cb5973ed9eb3fd58df8db9efa539a74d4983f0"
+    }
+  ],
+  "new_final_legacy_exact": [
+    {
+      "name": "MET-PMC-200",
+      "source_path": "sources/tensile/hardware/drawings/mechanical/MET-PMC-200 CONJUNTO TRAVESAÑO MOVIL/MET-PMC-200.pdf",
+      "sha256": "6d70721cbe317148354efc9bc291e2f63ae1095c167c01cdc37abf81352a0d1d",
+      "bytes": 530082,
+      "pages": 1,
+      "seconds": 6.5112185389999695,
+      "ok": true,
+      "entities": {
+        "DIMENSION": 4,
+        "INSERT": 212,
+        "LINE": 1092,
+        "CIRCLE": 24,
+        "ARC": 271,
+        "LWPOLYLINE": 418,
+        "HATCH": 26,
+        "TEXT": 221
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "blank_dims": 0,
+      "numeric_mismatch_dims": 0,
+      "selected_pages": [
+        1
+      ],
+      "dxf_sha256": "e16af7fc50c4539c9a4976bf79b54552313aeab05851809156c8e66b492bb272"
+    },
+    {
+      "name": "MET-PMP-303",
+      "source_path": "sources/tensile/hardware/drawings/mechanical/MET-PMC-300 CONJUNTO MORDAZA/MET-PMP-303.pdf",
+      "sha256": "9fa669ceee543f14fac92fac31772ed1c7f7eda90bcb1bcc426220924e6ff3f8",
+      "bytes": 558531,
+      "pages": 1,
+      "seconds": 2.4533469780000132,
+      "ok": true,
+      "entities": {
+        "DIMENSION": 12,
+        "INSERT": 36,
+        "LINE": 664,
+        "CIRCLE": 5,
+        "ARC": 51,
+        "LWPOLYLINE": 200,
+        "HATCH": 1,
+        "TEXT": 148
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "blank_dims": 0,
+      "numeric_mismatch_dims": 0,
+      "selected_pages": [
+        1
+      ],
+      "dxf_sha256": "3bd71698799084bbed7fcb784c875871a66b9adad21c0a3387a5dade3a359cc7"
+    },
+    {
+      "name": "MET-PMC-400",
+      "source_path": "sources/tensile/hardware/drawings/mechanical/MET-PMC-400 CONJUNTO CAJA REDUCTORA/MET-PMC-400.pdf",
+      "sha256": "08b05da7ddd61ab66ba63bb6edad38971079c46a2534cf4ae2dfcc8cc095819f",
+      "bytes": 3244904,
+      "pages": 1,
+      "seconds": 0.04604474600000685,
+      "ok": false,
+      "error": "ValueError: 第 1 页仅有位图及可搜索文字，无可转换的矢量图形；本程序不支持扫描版图纸，未生成标题文字残缺 DXF。",
+      "selected_pages": null
+    },
+    {
+      "name": "MET-PMP-301",
+      "source_path": "sources/tensile/hardware/drawings/mechanical/MET-PMC-300 CONJUNTO MORDAZA/MET-PMP-301.pdf",
+      "sha256": "380dcbe860a7815d9c0fb3dd436d70bd5b91101d54418470b296221c398e19a7",
+      "bytes": 245485,
+      "pages": 1,
+      "seconds": 1.1240387950000468,
+      "ok": true,
+      "entities": {
+        "DIMENSION": 1,
+        "INSERT": 66,
+        "LINE": 614,
+        "CIRCLE": 2,
+        "ARC": 30,
+        "LWPOLYLINE": 84,
+        "HATCH": 2,
+        "TEXT": 140
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "blank_dims": 0,
+      "numeric_mismatch_dims": 0,
+      "selected_pages": [
+        1
+      ],
+      "dxf_sha256": "6452099db6d6fe04db9b59de648971a87c24f0f968f7179e9be3f698cc42023c"
+    },
+    {
+      "name": "MET-PMP-305",
+      "source_path": "sources/tensile/hardware/drawings/mechanical/MET-PMC-300 CONJUNTO MORDAZA/MET-PMP-305.pdf",
+      "sha256": "a0ff3ded823d5bc0dd2839c573aba34a471c0c274ed65809f391a1daf5edbce3",
+      "bytes": 743057,
+      "pages": 1,
+      "seconds": 2.878295749000017,
+      "ok": true,
+      "entities": {
+        "DIMENSION": 5,
+        "INSERT": 54,
+        "LINE": 1458,
+        "CIRCLE": 1,
+        "ARC": 31,
+        "LWPOLYLINE": 72,
+        "HATCH": 3,
+        "TEXT": 113
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "blank_dims": 0,
+      "numeric_mismatch_dims": 0,
+      "selected_pages": [
+        1
+      ],
+      "dxf_sha256": "7b181283584b0de084d1b92fe0e995de1dcb649a97ac4da6684fa057fec42766"
+    },
+    {
+      "name": "MET-PMP-502",
+      "source_path": "sources/tensile/hardware/drawings/mechanical/MET-PMC-500 CONJUNTO ESTRUCTURA SOPORTE/MET-PMP-502.pdf",
+      "sha256": "7454d21fa7df174fd9db21c3cc1bbaf327cc3f30b2f8b8600de93887c79da992",
+      "bytes": 307088,
+      "pages": 1,
+      "seconds": 5.03228409999997,
+      "ok": true,
+      "entities": {
+        "DIMENSION": 1,
+        "INSERT": 164,
+        "LINE": 2489,
+        "CIRCLE": 2,
+        "ARC": 8,
+        "LWPOLYLINE": 86,
+        "HATCH": 9,
+        "TEXT": 205
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "blank_dims": 0,
+      "numeric_mismatch_dims": 0,
+      "selected_pages": [
+        1
+      ],
+      "dxf_sha256": "74453070ae45d783d048725720f9af79a9a11874a52dfc4417dd7bd3c839535f"
+    }
+  ],
+  "dtu_split_page_readback": [
+    {
+      "drawing": "50mmTubeAdapterFlange",
+      "page": 1,
+      "source_pdf_words": 135,
+      "readback_dims": 1,
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "entities": {
+        "DIMENSION": 1,
+        "INSERT": 13,
+        "LINE": 46,
+        "CIRCLE": 3,
+        "ARC": 6,
+        "LWPOLYLINE": 8,
+        "TEXT": 61
+      },
+      "dxf_sha256": "f68e8e5bbf70d82a3f444f1060aeff007c9dc39e5c0d8a025542c6e8c16104de"
+    },
+    {
+      "drawing": "50mmTubeAdapterFlange",
+      "page": 2,
+      "source_pdf_words": 165,
+      "readback_dims": 1,
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "entities": {
+        "DIMENSION": 1,
+        "INSERT": 12,
+        "LINE": 54,
+        "CIRCLE": 3,
+        "LWPOLYLINE": 13,
+        "TEXT": 74
+      },
+      "dxf_sha256": "62a499ba6f651aa839e3317a89af56640a5d79a9432bcb080f7155ddf8b6df14"
+    },
+    {
+      "drawing": "BlowerOutlet",
+      "page": 1,
+      "source_pdf_words": 178,
+      "readback_dims": 8,
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "entities": {
+        "DIMENSION": 8,
+        "INSERT": 18,
+        "LINE": 164,
+        "CIRCLE": 2,
+        "ARC": 3,
+        "LWPOLYLINE": 51,
+        "TEXT": 70
+      },
+      "dxf_sha256": "aba367a993abaf65d80b462da11c5560ea02dcc9faea43eb24177dd788c62618"
+    },
+    {
+      "drawing": "BlowerOutlet",
+      "page": 2,
+      "source_pdf_words": 142,
+      "readback_dims": 0,
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "entities": {
+        "INSERT": 6,
+        "LINE": 40,
+        "LWPOLYLINE": 4,
+        "TEXT": 58
+      },
+      "dxf_sha256": "cffad3aecd6c3794d55b39a7b09395d5a87af66dc58c7e5e820c2bbe6e9034c3"
+    },
+    {
+      "drawing": "BuildCylinder_v2",
+      "page": 1,
+      "source_pdf_words": 202,
+      "readback_dims": 9,
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "entities": {
+        "DIMENSION": 9,
+        "INSERT": 21,
+        "LINE": 94,
+        "CIRCLE": 3,
+        "LWPOLYLINE": 24,
+        "TEXT": 73
+      },
+      "dxf_sha256": "784e3926bf5533923080265423c11e662f6ffda5c0e938e3b6b231d17dd8117f"
+    },
+    {
+      "drawing": "DispenserShaft_v6",
+      "page": 1,
+      "source_pdf_words": 185,
+      "readback_dims": 2,
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "entities": {
+        "DIMENSION": 2,
+        "INSERT": 14,
+        "LINE": 107,
+        "CIRCLE": 5,
+        "ARC": 51,
+        "LWPOLYLINE": 34,
+        "HATCH": 2,
+        "TEXT": 76
+      },
+      "dxf_sha256": "5157d12ecd7125961a4759ae184f9e2ee90a42c2f3d54cdd2fe334b1b0067359"
+    },
+    {
+      "drawing": "InletBox",
+      "page": 1,
+      "source_pdf_words": 155,
+      "readback_dims": 6,
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "entities": {
+        "DIMENSION": 6,
+        "INSERT": 45,
+        "LINE": 107,
+        "CIRCLE": 68,
+        "ARC": 15,
+        "LWPOLYLINE": 35,
+        "TEXT": 63
+      },
+      "dxf_sha256": "b9608acae2cc60e98ec9420ac91ad250420d3cb205de892d0e0fa0063bc5b70a"
+    },
+    {
+      "drawing": "MainPlatform_Loop2",
+      "page": 1,
+      "source_pdf_words": 154,
+      "readback_dims": 0,
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "entities": {
+        "INSERT": 34,
+        "LINE": 154,
+        "CIRCLE": 70,
+        "ARC": 4,
+        "LWPOLYLINE": 147,
+        "TEXT": 77
+      },
+      "dxf_sha256": "1f5f4999de3735dc674577f82aee4e7492e4e0d02c52fa780c6ce3291d122669"
+    },
+    {
+      "drawing": "MainPlatform_Loop2",
+      "page": 2,
+      "source_pdf_words": 230,
+      "readback_dims": 0,
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "entities": {
+        "INSERT": 92,
+        "LINE": 88,
+        "CIRCLE": 15,
+        "ARC": 24,
+        "LWPOLYLINE": 4,
+        "TEXT": 154
+      },
+      "dxf_sha256": "5ca99adafb7f06fff99a12d5fa32fc55f894b2226f88b9b65f6a4bf62efc13c1"
+    },
+    {
+      "drawing": "MainPlatform_Loop2",
+      "page": 3,
+      "source_pdf_words": 186,
+      "readback_dims": 0,
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "entities": {
+        "INSERT": 29,
+        "LINE": 52,
+        "CIRCLE": 3,
+        "ARC": 20,
+        "LWPOLYLINE": 14,
+        "TEXT": 98
+      },
+      "dxf_sha256": "62b652dc3b5aba8245c99b5ea26b80c6d94767fa66aaccc734bc0c31c0e09016"
+    },
+    {
+      "drawing": "MultiRecoater",
+      "page": 1,
+      "source_pdf_words": 128,
+      "readback_dims": 6,
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "entities": {
+        "DIMENSION": 6,
+        "INSERT": 16,
+        "LINE": 61,
+        "CIRCLE": 1,
+        "LWPOLYLINE": 18,
+        "TEXT": 56
+      },
+      "dxf_sha256": "52df6dbdba50a7b98d43f89db9d20e2d2fbcef8cad280fcfde3409abf4f199af"
+    },
+    {
+      "drawing": "MultiRecoater",
+      "page": 2,
+      "source_pdf_words": 123,
+      "readback_dims": 3,
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "entities": {
+        "DIMENSION": 3,
+        "INSERT": 13,
+        "LINE": 49,
+        "CIRCLE": 2,
+        "LWPOLYLINE": 11,
+        "TEXT": 56
+      },
+      "dxf_sha256": "19ea2de88f9add6b3aa3be3db39bbf99cdb54d89fb3f2704ce3052311df5cd84"
+    },
+    {
+      "drawing": "MultiRecoater",
+      "page": 3,
+      "source_pdf_words": 89,
+      "readback_dims": 5,
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "entities": {
+        "DIMENSION": 5,
+        "INSERT": 7,
+        "LINE": 67,
+        "CIRCLE": 2,
+        "LWPOLYLINE": 19,
+        "TEXT": 57
+      },
+      "dxf_sha256": "4059b0855eb8cc3156f0aa69f1d76890b04d8203817894a395cc87229048baac"
+    },
+    {
+      "drawing": "MultiRecoater",
+      "page": 4,
+      "source_pdf_words": 130,
+      "readback_dims": 6,
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "entities": {
+        "DIMENSION": 6,
+        "INSERT": 10,
+        "LINE": 56,
+        "CIRCLE": 1,
+        "ARC": 4,
+        "LWPOLYLINE": 16,
+        "TEXT": 55
+      },
+      "dxf_sha256": "7b1acda369b466419ee040fd6dd2a245cfc63675ecebb9b333efe3f79af25d4b"
+    },
+    {
+      "drawing": "MultiRecoater",
+      "page": 5,
+      "source_pdf_words": 83,
+      "readback_dims": 4,
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "entities": {
+        "DIMENSION": 4,
+        "INSERT": 3,
+        "LINE": 68,
+        "CIRCLE": 1,
+        "ARC": 4,
+        "LWPOLYLINE": 15,
+        "TEXT": 54
+      },
+      "dxf_sha256": "ef605c3eea0c64666e5a829b8fee4c5eda70f8802e3eabe14b60b132feed2342"
+    },
+    {
+      "drawing": "MultiRecoater",
+      "page": 6,
+      "source_pdf_words": 108,
+      "readback_dims": 0,
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "entities": {
+        "INSERT": 33,
+        "LINE": 85,
+        "ARC": 40,
+        "LWPOLYLINE": 73,
+        "TEXT": 49
+      },
+      "dxf_sha256": "506aa4d95c331da24beb51d32af1cf626566556b490263188969f89222b4977d"
+    },
+    {
+      "drawing": "PowderValveFitting_x2",
+      "page": 1,
+      "source_pdf_words": 142,
+      "readback_dims": 5,
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "entities": {
+        "DIMENSION": 5,
+        "INSERT": 25,
+        "LINE": 80,
+        "CIRCLE": 9,
+        "ARC": 12,
+        "LWPOLYLINE": 21,
+        "TEXT": 67
+      },
+      "dxf_sha256": "2f1db229a0618f094e00aff845ebaa5427c1fe34bfce5251a3ac2eda9f646215"
+    },
+    {
+      "drawing": "Z-axis_BottomPlate",
+      "page": 1,
+      "source_pdf_words": 152,
+      "readback_dims": 1,
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "entities": {
+        "DIMENSION": 1,
+        "INSERT": 25,
+        "LINE": 63,
+        "CIRCLE": 4,
+        "ARC": 16,
+        "LWPOLYLINE": 30,
+        "TEXT": 68
+      },
+      "dxf_sha256": "d9c981a64dc22f957e5e83735cac2f9bbf0896f780624b0b11a32a956c404b9c"
+    }
+  ],
+  "source_nominal_token_verified_count": 57,
+  "corexy_stress": [
+    {
+      "name": "Assembly_drawing",
+      "scope": "full document",
+      "pages": 6,
+      "ok": false,
+      "time_limit_seconds": 55,
+      "status": "TIMEOUT",
+      "exit_code": 124
+    },
+    {
+      "name": "Assembly_drawing",
+      "source_path": "sources/corexy/Assembly_drawing.pdf",
+      "sha256": "992e0fd51ee8406177c704eecf6f8ccce86d017c5a24fe9ec9b94a447f862df1",
+      "pages": 6,
+      "seconds": 0.252770723000026,
+      "ok": true,
+      "entities": {
+        "INSERT": 21,
+        "LINE": 111,
+        "ARC": 115,
+        "LWPOLYLINE": 89,
+        "TEXT": 20
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "dxf_sha256": "c02ce8feeda9e4924314ca720eadea6fc17fc15426435678934d7c5e584a63d0",
+      "scope": "page 4 only",
+      "selected_pages": [
+        4
+      ],
+      "native_dimensions": 0,
+      "status": "reference geometry"
+    },
+    {
+      "name": "Assembly_Bill_materials",
+      "scope": "full document",
+      "pages": 7,
+      "ok": false,
+      "time_limit_seconds": 55,
+      "status": "TIMEOUT",
+      "exit_code": 124
+    },
+    {
+      "name": "Assembly_Bill_materials",
+      "source_path": "sources/corexy/Assembly_Bill_materials.pdf",
+      "sha256": "8c5c0ed5af880624b47c91ae434d87143bdd1928154cc656155d57737eeb39a0",
+      "pages": 7,
+      "seconds": 0.38921074400002453,
+      "ok": true,
+      "entities": {
+        "INSERT": 37,
+        "LINE": 101,
+        "ARC": 291,
+        "LWPOLYLINE": 68,
+        "TEXT": 18
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "dxf_sha256": "6dc5e6cb252819f97f8f61d02516208e1f9ff03cd7a579889841747feaa09193",
+      "scope": "page 4 only",
+      "selected_pages": [
+        4
+      ],
+      "native_dimensions": 0,
+      "status": "reference geometry"
+    },
+    {
+      "name": "Reactivation_Upgrading_FFF_3D_Printer_CoreXY_2",
+      "source_path": "sources/corexy/Reactivation_Upgrading_FFF_3D_Printer_CoreXY_2.pdf",
+      "sha256": "f9e7cdd4da79ef92593cdb7be4db7b23ca9d124cd9bae860bdb399f9e5a9c819",
+      "pages": 1,
+      "seconds": 0.009035197999992306,
+      "ok": false,
+      "error": "ValueError: 第 1 页仅有位图及可搜索文字，无可转换的矢量图形；本程序不支持扫描版图纸，未生成标题文字残缺 DXF。",
+      "status": "unsupported raster correctly rejected"
+    }
+  ],
+  "unit_tests": {
+    "run": 209,
+    "passed": 207,
+    "skipped": 2,
+    "failed": 0,
+    "mode": "local suite; no ONNX installed"
+  }
+}

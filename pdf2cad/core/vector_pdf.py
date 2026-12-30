@@ -167,12 +167,15 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
                 oc_map[k] = sanitize_layer_name(obj['/Name'])
 
     form_xobjects = {}
+    image_xobjects = set()
     if '/XObject' in res:
         try:
             xobjs = res['/XObject'].get_object()
             for xk, xv in xobjs.items():
                 xobj = xv.get_object()
-                if xobj.get('/Subtype') == '/Form':
+                if xobj.get('/Subtype') == '/Image':
+                    image_xobjects.add(xk)
+                elif xobj.get('/Subtype') == '/Form':
                     fmat = tuple(float(v) for v in xobj.get('/Matrix', [1, 0, 0, 1, 0, 0]))
                     fdata = xobj.get_data().decode('latin1', errors='replace')
                     form_xobjects[xk] = (fmat, fdata)
@@ -218,6 +221,7 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
     lineweight_pt = None
     in_bt = False
     has_bt_block = False
+    image_drawn = False
     last_tf_size = 12.0
     last_tm_info = (0.0, 0.0, 0.0, 12.0)
 
@@ -306,7 +310,7 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
     def parse_stream_lines(stream_text):
         """单次扫描词法 tokenizer + 操作数栈状态机，替代全文正则替换与逐行 split，坐标零漂移。"""
         nonlocal ctm, current_layer, stroke_rgb, fill_rgb, dash_ltype, dash_period_pt, lineweight_pt
-        nonlocal in_bt, has_bt_block, last_tf_size, last_tm_info
+        nonlocal in_bt, has_bt_block, last_tf_size, last_tm_info, image_drawn
         nonlocal curr_subpath, curr_has_bezier, subpaths
 
         if '%' in stream_text:
@@ -589,7 +593,9 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
                 continue
 
             if tok == 'Do':
-                if operands and isinstance(operands[-1], str) and operands[-1] in form_xobjects:
+                if operands and isinstance(operands[-1], str) and operands[-1] in image_xobjects:
+                    image_drawn = True
+                elif operands and isinstance(operands[-1], str) and operands[-1] in form_xobjects:
                     fmat, fdata = form_xobjects[operands[-1]]
                     saved_state = (ctm, stroke_rgb, fill_rgb, dash_ltype, dash_period_pt, lineweight_pt)
                     ctm = mat_mul(fmat, ctm)
@@ -663,6 +669,15 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
         )
     else:
         pdf_texts_pt = []
+
+    # A raster engineering drawing can include only a searchable title
+    # or watermark. Such a page is not a usable vector CAD conversion.
+    # Keep the original PDF intact and reject before writing a title-only DXF.
+    if image_drawn and not all_strokes_pt and not hatches_pt and not solids_pt:
+        raise ValueError(
+            f"第 {page_index + 1} 页仅有位图及可搜索文字，无可转换的矢量图形；"
+            "本程序不支持扫描版图纸，未生成标题文字残缺 DXF。"
+        )
 
     # 若当前页为纯扫描件（无矢量笔画、无填充且无内嵌文字），返回 None 由上层触发光栅回退
     if len(all_strokes_pt) < 5 and len(pdf_texts_pt) == 0 and len(hatches_pt) == 0:

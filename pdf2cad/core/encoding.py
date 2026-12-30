@@ -71,6 +71,8 @@ STANDARD_LAYER_NAMES = {
 # 预编译正则，消除高频调用时的重复正则查找开销
 _RE_RESTORE_1 = re.compile(r'([a-zA-Z]\.:)(?=[A-Za-z0-9])')
 _RE_RESTORE_2 = re.compile(r'\.(?=[A-Za-z]{2,})')
+_RE_DECIMAL_PLACEHOLDER = re.compile(r'(?<![A-Za-z0-9])(?:[Xx]+|[0-9]+)\.[Xx]+(?![A-Za-z0-9])')
+_RE_DECIMAL_COMMA = re.compile(r'^(\d+),(\d+)(.*)$')
 _RE_RESTORE_3 = re.compile(r',(?=[A-Za-z])')
 _RE_RESTORE_4 = re.compile(r'([a-z]{2,})([A-Z][a-z]{2,})')
 _RE_RESTORE_5 = re.compile(r'([A-Za-z]{6,})')
@@ -431,7 +433,11 @@ def restore_english_spacing(s):
         return s
     _had_space = any(ch.isspace() for ch in s)
     s = _RE_RESTORE_1.sub(r'\1 ', s)
-    s = _RE_RESTORE_2.sub('. ', s)
+    # Decimal tolerance placeholders (X.XX / 0.XXX) are engineering
+    # tokens, not sentence punctuation. Keep their original spelling.
+    decimal_dots = {match.start() + match.group().index('.')
+                    for match in _RE_DECIMAL_PLACEHOLDER.finditer(s)}
+    s = _RE_RESTORE_2.sub(lambda m: '.' if m.start() in decimal_dots else '. ', s)
     s = _RE_RESTORE_3.sub(', ', s)
     s = _RE_RESTORE_4.sub(r'\1 \2', s)
     s = re.sub(r'(\d(?:ST|ND|RD|TH))(?=[A-Z]{3,})', r'\1 ', s)
@@ -571,6 +577,15 @@ def parse_dimension_numeric_value(txt):
         s = s[1:-1].strip()
     if any(k in s for k in ("X", "x", "°", "%%d", "/", "↧", "深", "均布")):
         return None
+    # Several metric CAD exporters preserve a decimal comma (e.g. 117,53).
+    # A single 3-digit suffix can be a thousands group: do not guess unless
+    # the integer part is zero or has at least four digits.
+    comma = _RE_DECIMAL_COMMA.match(s)
+    if comma:
+        whole, fractional, suffix = comma.groups()
+        if len(fractional) == 3 and whole != '0' and len(whole) <= 3:
+            return None
+        s = whole + '.' + fractional + suffix
     m = _RE_DIM_NUM.match(s)
     if not m:
         return None

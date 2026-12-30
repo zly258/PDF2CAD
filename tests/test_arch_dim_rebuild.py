@@ -97,8 +97,8 @@ class TestArchDimRebuild(unittest.TestCase):
             self.assertEqual(d["layer"], "AXIS")
             self.assertAlmostEqual(d["dist_pt"], 80.0, places=4)
 
-    def test_ratio_inconsistent_tick_dim_text_refilled(self):
-        """文字截断导致比例偏离的斜线尺寸清空误绑文字、由测量值回填。"""
+    def test_ratio_inconsistent_tick_dim_preserves_original_label(self):
+        """比例冲突：原始可见文字应保留，不猜测测量值覆盖文字。"""
         xs = [100.0 + 80.0 * i for i in range(11)]  # 10 段
         strokes = [_stroke([(x, 200.0) for x in xs], layer="AXIS", aci=3)]
         for x in xs:
@@ -111,9 +111,10 @@ class TestArchDimRebuild(unittest.TestCase):
             txt = "80" if i == 4 else "800"
             texts.append(_pdf_text(txt, 0.5 * (xs[i] + xs[i + 1]), 204.0, "AXIS",
                                    stream_pos=1 + 2 * i))
-        used, _, _, dims, _, _, _, _ = assemble_all_annotations([], strokes, texts, self.rec)
-        self.assertEqual(len(dims), 10)
+        used, _, used_texts, dims, _, _, _, _ = assemble_all_annotations([], strokes, texts, self.rec)
+        self.assertEqual(len(dims), 9)
         self.assertTrue(all(d["text"] == "800" for d in dims))
+        self.assertNotIn(4, used_texts)  # the source label 80 stays independent
 
 
 if __name__ == "__main__":

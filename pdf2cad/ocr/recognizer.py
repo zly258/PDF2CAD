@@ -89,6 +89,26 @@ class UniversalTextRecognizer:
             while len(cache) > self._cache_max:
                 cache.popitem(last=False)
 
+    @staticmethod
+    def _ocr_runtime_kwargs():
+        """Bound per-process ONNX pools; small OCR crops do not benefit
+        from three unconstrained thread pools per worker. 0 restores the
+        upstream automatic scheduling. This changes scheduling only.
+        """
+        try:
+            cores = len(os.sched_getaffinity(0))
+        except (AttributeError, OSError):
+            cores = os.cpu_count() or 1
+        default = max(1, min(2, cores))
+        try:
+            threads = int(os.environ.get("PDF2CAD_OCR_THREADS", str(default)))
+        except (TypeError, ValueError):
+            threads = default
+        if threads == 0:
+            return {}
+        return {"intra_op_num_threads": max(1, min(threads, max(1, cores))),
+                "inter_op_num_threads": 1}
+
     def get_rapid_ocr(self):
         """按需延迟加载并全局共享 RapidOCR 实例（基于 ONNXRuntime，轻量极速）。"""
         if UniversalTextRecognizer._shared_rapid_ocr is None and not UniversalTextRecognizer._rapid_init_attempted:
@@ -96,7 +116,14 @@ class UniversalTextRecognizer:
             for mod_name in ("rapidocr_onnxruntime", "rapidocr"):
                 try:
                     mod = __import__(mod_name, fromlist=["RapidOCR"])
-                    inst = mod.RapidOCR()
+                    if mod_name == "rapidocr_onnxruntime":
+                        try:
+                            inst = mod.RapidOCR(**self._ocr_runtime_kwargs())
+                        except TypeError:
+                            # Older ONNX wrappers may not accept options.
+                            inst = mod.RapidOCR()
+                    else:
+                        inst = mod.RapidOCR()
                     self._apply_rapid_det_limits(inst)
                     UniversalTextRecognizer._shared_rapid_ocr = inst
                     break

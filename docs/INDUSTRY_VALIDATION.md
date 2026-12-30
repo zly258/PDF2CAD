@@ -1,5 +1,7 @@
 # 跨行业真实 PDF → DXF 验证
 
+[当前颜色、图层、尺寸及密集图保真实测](FIDELITY_VALIDATION.md)。以下保留原始历史结果，并非全部使用当前代码复跑。
+
 [English](INDUSTRY_VALIDATION.en.md) · [源数据与许可](validation/industry-sources.json) · [逐图读回结果](validation/industry-results.json) · [既有制造图验证](VALIDATION_REPORT.md)
 
 [局部算法计时与输出一致性](validation/industry-collinear-benchmark.json) · [DTU复验数据](validation/industry-dtu-regression.json)

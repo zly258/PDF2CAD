@@ -17,7 +17,7 @@ from collections import defaultdict
 
 import numpy as np
 
-from .encoding import get_entity_style, is_pure_dim_or_text_layer, with_style
+from .encoding import color_tokens_compatible, get_entity_style, is_pure_dim_or_text_layer, with_style
 from .geometry import (
     SpatialGrid2D,
     fit_circle_or_arc,
@@ -506,7 +506,9 @@ def deduplicate_and_merge_circles_arcs(circles_list, arcs_list, pos_tol=0.25, r_
                 bucket = lay_grid.get((gx + dx, gy + dy))
                 if not bucket:
                     continue
-                for ocx, ocy, orad in bucket:
+                for ocx, ocy, orad, other_color in bucket:
+                    if not color_tokens_compatible(aci, other_color):
+                        continue
                     ddx = cx - ocx
                     ddy = cy - ocy
                     if ddx * ddx + ddy * ddy <= pos_tol_sq and abs(r - orad) <= r_lim:
@@ -518,7 +520,7 @@ def deduplicate_and_merge_circles_arcs(circles_list, arcs_list, pos_tol=0.25, r_
                 break
         if not is_dup:
             unique_circles.append(c_item)
-            lay_grid[(gx, gy)].append((cx, cy, r))
+            lay_grid[(gx, gy)].append((cx, cy, r, aci))
 
     # 过滤掉已被同图层 CIRCLE 完全覆盖的冗余 ARC，并对剩余 ARC 按 (layer, cx, cy, r) 空间网格聚类合并角度区间
     a_cell = max(pos_tol, 0.25)
@@ -542,7 +544,9 @@ def deduplicate_and_merge_circles_arcs(circles_list, arcs_list, pos_tol=0.25, r_
                     bucket = lay_c_grid.get((cgx + dx, cgy + dy))
                     if not bucket:
                         continue
-                    for ccx, ccy, crad in bucket:
+                    for ccx, ccy, crad, other_color in bucket:
+                        if not color_tokens_compatible(aci, other_color):
+                            continue
                         ddx = cx - ccx
                         ddy = cy - ccy
                         if ddx * ddx + ddy * ddy <= p_tol_a_sq:
@@ -572,6 +576,8 @@ def deduplicate_and_merge_circles_arcs(circles_list, arcs_list, pos_tol=0.25, r_
         matched_g = None
         for g_idx in cand_g_ids:
             g = arc_groups[g_idx]
+            if not color_tokens_compatible(aci, g['aci']):
+                continue
             ddx = cx - g['cx']
             ddy = cy - g['cy']
             if ddx * ddx + ddy * ddy <= pos_tol_sq and abs(r - g['r']) <= r_lim_a:
@@ -1485,6 +1491,8 @@ def overkill_deduplicate_entities(lines_list, polylines_list, solids_list, tol=0
             dup = False
             for k_idx in grid.query_radius(cx, cy, tol * 2.0):
                 k_item, k_bb = kept_layer[k_idx]
+                if not color_tokens_compatible(item[1], k_item[1]):
+                    continue
                 if abs(bx0 - k_bb[0]) > tol or abs(by0 - k_bb[1]) > tol or abs(bx1 - k_bb[2]) > tol or abs(by1 - k_bb[3]) > tol:
                     continue
                 if _polylines_geometrically_equal(pts, is_cl, k_item[2], k_item[3], tol):
@@ -1501,22 +1509,22 @@ def overkill_deduplicate_entities(lines_list, polylines_list, solids_list, tol=0
     # 2) 构建每层 LWPOLYLINE 线段空间索引（用于清理被多段线完全覆盖的冗余 LINE）
     poly_segs_by_layer = defaultdict(list)
     for item in kept_polylines:
-        lay, _, pts, is_cl = item
+        lay, aci, pts, is_cl = item
         n_p = len(pts)
         for i in range(n_p - 1):
-            poly_segs_by_layer[lay].append((pts[i], pts[i + 1]))
+            poly_segs_by_layer[lay].append((pts[i], pts[i + 1], aci))
         if is_cl and n_p >= 3:
-            poly_segs_by_layer[lay].append((pts[-1], pts[0]))
+            poly_segs_by_layer[lay].append((pts[-1], pts[0], aci))
 
     poly_seg_grids = {}
     for lay, segs in poly_segs_by_layer.items():
-        lens = [math.hypot(q1[0] - q0[0], q1[1] - q0[1]) for q0, q1 in segs]
+        lens = [math.hypot(q1[0] - q0[0], q1[1] - q0[1]) for q0, q1, _ in segs]
         med_l = float(np.median(lens)) if lens else 10.0
         # 自适应网格尺度，避免长边跨桶爆炸，同时保持查询 O(1)
         max_l = max(lens) if lens else 10.0
         cell_sz = max(10.0, med_l, max_l * 0.25)
         sgrid = SpatialGrid2D(cell_size=cell_sz)
-        for s_idx, (q0, q1) in enumerate(segs):
+        for s_idx, (q0, q1, _) in enumerate(segs):
             sgrid.insert_bbox(min(q0[0], q1[0]) - tol, min(q0[1], q1[1]) - tol, max(q0[0], q1[0]) + tol, max(q0[1], q1[1]) + tol, s_idx)
         poly_seg_grids[lay] = (sgrid, segs)
 
@@ -1545,7 +1553,9 @@ def overkill_deduplicate_entities(lines_list, polylines_list, solids_list, tol=0
                 sgrid, psegs = pgrid_info
                 cands = sgrid.query_bbox(min(p0[0], p1[0]) - tol, min(p0[1], p1[1]) - tol, max(p0[0], p1[0]) + tol, max(p0[1], p1[1]) + tol)
                 for s_idx in cands:
-                    q0, q1 = psegs[s_idx]
+                    q0, q1, pcolor = psegs[s_idx]
+                    if not color_tokens_compatible(item[1], pcolor):
+                        continue
                     if _line_covered_by_segment(p0, p1, q0, q1, tol):
                         covered = True
                         break
@@ -1557,7 +1567,9 @@ def overkill_deduplicate_entities(lines_list, polylines_list, solids_list, tol=0
             mx, my = 0.5 * (p0[0] + p1[0]), 0.5 * (p0[1] + p1[1])
             dup = False
             for k_idx in mid_grid.query_radius(mx, my, tol * 2.0):
-                kp0, kp1 = kept_layer[k_idx]
+                kp0, kp1, kcolor = kept_layer[k_idx]
+                if not color_tokens_compatible(item[1], kcolor):
+                    continue
                 d_fwd = max((p0[0] - kp0[0]) ** 2 + (p0[1] - kp0[1]) ** 2, (p1[0] - kp1[0]) ** 2 + (p1[1] - kp1[1]) ** 2)
                 if d_fwd <= tol_sq:
                     dup = True
@@ -1570,7 +1582,7 @@ def overkill_deduplicate_entities(lines_list, polylines_list, solids_list, tol=0
                 removed_lines += 1
             else:
                 idx_new = len(kept_layer)
-                kept_layer.append((p0, p1))
+                kept_layer.append((p0, p1, item[1]))
                 mid_grid.insert_point((mx, my), idx_new)
                 kept_lines.append(item)
 
@@ -1598,7 +1610,9 @@ def overkill_deduplicate_entities(lines_list, polylines_list, solids_list, tol=0
             cy = sum(p[1] for p in cpts) / len(cpts)
             dup = False
             for k_idx in grid.query_radius(cx, cy, tol * 2.0):
-                k_pts = kept_layer[k_idx]
+                k_pts, kcolor = kept_layer[k_idx]
+                if not color_tokens_compatible(item[1], kcolor):
+                    continue
                 if _polylines_geometrically_equal(cpts, True, k_pts, True, tol):
                     dup = True
                     break
@@ -1606,7 +1620,7 @@ def overkill_deduplicate_entities(lines_list, polylines_list, solids_list, tol=0
                 removed_solids += 1
             else:
                 idx_new = len(kept_layer)
-                kept_layer.append(cpts)
+                kept_layer.append((cpts, item[1]))
                 grid.insert_point((cx, cy), idx_new)
                 kept_solids.append(item)
 

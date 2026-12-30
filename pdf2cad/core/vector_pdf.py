@@ -39,7 +39,7 @@ from .encoding import (
     is_title_or_frame_layer,
     mat_mul,
     remap_to_standard_layer,
-    rgb_to_aci,
+    pdf_rgb_to_color_token,
     sanitize_layer_name,
     snap_lineweight_pt_to_acad,
     with_style,
@@ -174,10 +174,18 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
             for k, v in props.items():
                 obj = v.get_object()
                 if '/Name' in obj:
-                    layers[k] = sanitize_layer_name(obj['/Name'])
+                    layers[('/OC', k)] = sanitize_layer_name(obj['/Name'])
+                # Adobe Illustrator marks named design layers with /Layer
+                # BDC and a property /Title instead of an OCG /Name.
+                # The tag must actually be /Layer to use this name.
+                if '/Title' in obj:
+                    layers[('/Layer', k)] = sanitize_layer_name(obj['/Title'])
         if '/XObject' in res:
             xobjects = res['/XObject'].get_object()
-        scope = (layers, xobjects)
+        color_spaces = res.get('/ColorSpace', {})
+        if hasattr(color_spaces, 'get_object'):
+            color_spaces = color_spaces.get_object()
+        scope = (layers, xobjects, color_spaces)
         scope_cache[key] = scope
         return scope
 
@@ -215,8 +223,48 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
     ctm_stack = []
     oc_layer_stack = []
     current_layer = "0"
-    stroke_rgb = (1.0, 1.0, 1.0)
-    fill_rgb = (1.0, 1.0, 1.0)
+    # PDF graphics state initially uses DeviceGray black.
+    stroke_rgb = fill_rgb = (0.0, 0.0, 0.0)
+    stroke_cs = fill_cs = '/DeviceGray'
+    unsupported_color_spaces = set()
+    def device_color_space(name, spaces):
+        if name in ('/DeviceGray', '/DeviceRGB', '/DeviceCMYK'):
+            return name
+        try:
+            spec = spaces[name].get_object()
+            if isinstance(spec, str):
+                return spec if spec in ('/DeviceGray', '/DeviceRGB', '/DeviceCMYK') else None
+            if spec[0] == '/ICCBased':
+                profile = spec[1].get_object()
+                n = int(profile.get('/N', 0))
+                alternate = str(profile.get('/Alternate', ''))
+                default = {1: '/DeviceGray', 3: '/DeviceRGB', 4: '/DeviceCMYK'}.get(n)
+                # Use PDF alternate/device components. ICC profile transforms
+                # are deliberately not advertised as color-managed accuracy.
+                return default if alternate in ('', default) else None
+            if spec[0] == '/CalGray':
+                return '/DeviceGray'
+            if spec[0] == '/CalRGB':
+                return '/DeviceRGB'
+        except (KeyError, IndexError, TypeError, ValueError, AttributeError):
+            pass
+        return None
+
+    def device_components_to_rgb(space, values):
+        n = {'/DeviceGray': 1, '/DeviceRGB': 3, '/DeviceCMYK': 4}.get(space)
+        if n is None or len(values) != n:
+            return None
+        try:
+            vals = [float(x) for x in values]
+            if any(not math.isfinite(x) for x in vals):
+                return None
+            if n == 1:
+                return gray_to_rgb(vals[0])
+            if n == 3:
+                return tuple(vals)
+            return cmyk_to_rgb(*vals)
+        except (TypeError, ValueError):
+            return None
     dash_ltype = "CONTINUOUS"
     dash_period_pt = 0.0
     lineweight_pt = None
@@ -247,8 +295,8 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
 
     def _emit_painted_subpaths(paint_op, raw_subpaths):
         eff_lay = effective_layer()
-        stroke_aci = rgb_to_aci(stroke_rgb)
-        fill_aci = rgb_to_aci(fill_rgb)
+        stroke_aci = pdf_rgb_to_color_token(stroke_rgb)
+        fill_aci = pdf_rgb_to_color_token(fill_rgb)
         lw_enum = snap_lineweight_pt_to_acad(lineweight_pt)
         cur_lt = dash_ltype
         cur_dp = dash_period_pt
@@ -310,11 +358,11 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
 
     def parse_stream_lines(stream_text, scope):
         """单次扫描词法 tokenizer + 操作数栈状态机，替代全文正则替换与逐行 split，坐标零漂移。"""
-        nonlocal ctm, current_layer, stroke_rgb, fill_rgb, dash_ltype, dash_period_pt, lineweight_pt
+        nonlocal ctm, current_layer, stroke_rgb, fill_rgb, stroke_cs, fill_cs, dash_ltype, dash_period_pt, lineweight_pt
         nonlocal in_bt, has_bt_block, last_tf_size, last_tm_info, image_drawn
         nonlocal curr_subpath, curr_has_bezier, subpaths
 
-        oc_map, xobjects = scope
+        oc_map, xobjects, color_spaces = scope
         if '%' in stream_text:
             stream_text = _RE_PDF_COMMENT.sub('', stream_text)
         tokens = _RE_PDF_TOK.findall(stream_text)
@@ -448,13 +496,13 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
 
             if tok == 'q':
                 if not in_bt:
-                    ctm_stack.append((ctm, stroke_rgb, fill_rgb, dash_ltype, dash_period_pt, lineweight_pt))
+                    ctm_stack.append((ctm, stroke_rgb, fill_rgb, stroke_cs, fill_cs, dash_ltype, dash_period_pt, lineweight_pt))
                 operands.clear()
                 continue
 
             if tok == 'Q':
                 if not in_bt and ctm_stack:
-                    ctm, stroke_rgb, fill_rgb, dash_ltype, dash_period_pt, lineweight_pt = ctm_stack.pop()
+                    ctm, stroke_rgb, fill_rgb, stroke_cs, fill_cs, dash_ltype, dash_period_pt, lineweight_pt = ctm_stack.pop()
                     ca, cb, cc, cd, ce, cf = ctm
                 operands.clear()
                 continue
@@ -473,61 +521,35 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
                 operands.clear()
                 continue
 
-            if tok == 'RG':
-                if not in_bt and len(operands) >= 3:
-                    try:
-                        stroke_rgb = (_float(operands[-3]), _float(operands[-2]), _float(operands[-1]))
-                    except (ValueError, TypeError):
-                        pass
+            if tok in ('CS', 'cs'):
+                if operands and isinstance(operands[-1], str):
+                    new_space = device_color_space(operands[-1], color_spaces)
+                    if new_space is None:
+                        unsupported_color_spaces.add(operands[-1])
+                    # The new color space selects its initial black value.
+                    if tok == 'CS':
+                        stroke_cs, stroke_rgb = new_space, (0.0, 0.0, 0.0)
+                    else:
+                        fill_cs, fill_rgb = new_space, (0.0, 0.0, 0.0)
                 operands.clear()
                 continue
 
-            if tok == 'rg':
-                if not in_bt and len(operands) >= 3:
-                    try:
-                        fill_rgb = (_float(operands[-3]), _float(operands[-2]), _float(operands[-1]))
-                    except (ValueError, TypeError):
-                        pass
-                operands.clear()
-                continue
-
-            if tok == 'G':
-                if not in_bt and operands:
-                    try:
-                        stroke_rgb = gray_to_rgb(_float(operands[-1]))
-                    except (ValueError, TypeError):
-                        pass
-                operands.clear()
-                continue
-
-            if tok == 'g':
-                if not in_bt and operands:
-                    try:
-                        fill_rgb = gray_to_rgb(_float(operands[-1]))
-                    except (ValueError, TypeError):
-                        pass
-                operands.clear()
-                continue
-
-            if tok == 'K':
-                if not in_bt and len(operands) >= 4:
-                    try:
-                        stroke_rgb = cmyk_to_rgb(
-                            _float(operands[-4]), _float(operands[-3]), _float(operands[-2]), _float(operands[-1])
-                        )
-                    except (ValueError, TypeError):
-                        pass
-                operands.clear()
-                continue
-
-            if tok == 'k':
-                if not in_bt and len(operands) >= 4:
-                    try:
-                        fill_rgb = cmyk_to_rgb(
-                            _float(operands[-4]), _float(operands[-3]), _float(operands[-2]), _float(operands[-1])
-                        )
-                    except (ValueError, TypeError):
-                        pass
+            if tok in ('SC', 'SCN', 'sc', 'scn', 'RG', 'rg', 'G', 'g', 'K', 'k'):
+                is_stroke = tok[0].isupper()
+                space = {'RG': '/DeviceRGB', 'G': '/DeviceGray', 'K': '/DeviceCMYK'}.get(tok.upper())
+                if space is not None:
+                    if is_stroke:
+                        stroke_cs = space
+                    else:
+                        fill_cs = space
+                else:
+                    space = stroke_cs if is_stroke else fill_cs
+                rgb = device_components_to_rgb(space, operands)
+                if rgb is not None:
+                    if is_stroke:
+                        stroke_rgb = rgb
+                    else:
+                        fill_rgb = rgb
                 operands.clear()
                 continue
 
@@ -578,8 +600,8 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
 
             if tok == 'BDC':
                 oc_layer_stack.append(current_layer)
-                if len(operands) >= 2 and operands[-2] == '/OC' and isinstance(operands[-1], str):
-                    current_layer = oc_map.get(operands[-1], "0")
+                if len(operands) >= 2 and operands[-2] in ('/OC', '/Layer') and isinstance(operands[-1], str):
+                    current_layer = oc_map.get((operands[-2], operands[-1]), current_layer)
                 operands.clear()
                 continue
 
@@ -613,7 +635,7 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
                             form_cache[key] = (fmat, fdata, obj.get('/Resources'))
                         fmat, fdata, resources = form_cache[key]
                         child_scope = resource_scope(resources) if resources is not None else scope
-                        saved_state = (ctm, stroke_rgb, fill_rgb, dash_ltype, dash_period_pt,
+                        saved_state = (ctm, stroke_rgb, fill_rgb, stroke_cs, fill_cs, dash_ltype, dash_period_pt,
                                        lineweight_pt, current_layer, in_bt, last_tf_size,
                                        last_tm_info, curr_subpath, curr_has_bezier, subpaths)
                         saved_ctm_stack = list(ctm_stack)
@@ -627,7 +649,7 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
                             parse_stream_lines(fdata, child_scope)
                         finally:
                             active_forms.remove(key)
-                            (ctm, stroke_rgb, fill_rgb, dash_ltype, dash_period_pt,
+                            (ctm, stroke_rgb, fill_rgb, stroke_cs, fill_cs, dash_ltype, dash_period_pt,
                              lineweight_pt, current_layer, in_bt, last_tf_size,
                              last_tm_info, curr_subpath, curr_has_bezier, subpaths) = saved_state
                             ctm_stack[:] = saved_ctm_stack
@@ -750,6 +772,8 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
             pdf_texts_pt = clean_texts
 
     page_warnings = []
+    if unsupported_color_spaces:
+        page_warnings.append("未支持的 PDF 颜色空间（使用黑色近似）：" + ", ".join(sorted(unsupported_color_spaces)))
     if corrupted_cid_groups_skipped:
         page_warnings.append(
             f"{corrupted_cid_groups_skipped} 组 CID 文字因 ToUnicode 损坏/错位且内嵌字形不可用被跳过"
@@ -1125,7 +1149,7 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
             hatches_out.extend(build_glyph_solid_hatches(exact_shx_strokes_pt, scale_from_pt=scale_from_pt))
 
     return {
-        "oc_layers": list(dict.fromkeys(v for layers, _ in scope_cache.values() for v in layers.values())),
+        "oc_layers": list(dict.fromkeys(v for layers, _, _ in scope_cache.values() for v in layers.values())),
         "scale_from_pt": scale_from_pt,
         "ltscale": global_ltscale,
         "dimlfac": dimlfac,

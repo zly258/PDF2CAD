@@ -1,5 +1,7 @@
 # Cross-industry real PDF → DXF validation
 
+[Updated color/layer, dimension and dense-drawing fidelity verification](FIDELITY_VALIDATION.en.md). The results below are historical and not claimed to have all been rerun.
+
 [中文](INDUSTRY_VALIDATION.md) · [Source provenance and licences](validation/industry-sources.json) · [Per-drawing read-back results](validation/industry-results.json) · [Previous manufacturing validation](VALIDATION_REPORT.en.md)
 
 [Kernel timings and exact equality](validation/industry-collinear-benchmark.json) · [DTU regression data](validation/industry-dtu-regression.json)

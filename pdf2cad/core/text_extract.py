@@ -24,7 +24,8 @@ from .encoding import (
     GDT_SYMBOL_MAP,
     auto_fix_pdf_mojibake,
     restore_english_spacing,
-    rgb_to_aci,
+    pdf_rgb_to_color_token,
+    color_token_aci,
 )
 
 
@@ -120,7 +121,7 @@ def _prune_content_stream_for_text(raw: bytes) -> bytes:
 
 def _normalize_ncolor(ncolor):
     if ncolor is None:
-        return (1.0, 1.0, 1.0)
+        return (0.0, 0.0, 0.0)
     if isinstance(ncolor, (int, float)):
         v = float(ncolor)
         return (v, v, v)
@@ -133,7 +134,7 @@ def _normalize_ncolor(ncolor):
         if len(ncolor) == 4:
             c, m, y, k = (float(x) for x in ncolor)
             return ((1.0 - c) * (1.0 - k), (1.0 - m) * (1.0 - k), (1.0 - y) * (1.0 - k))
-    return (1.0, 1.0, 1.0)
+    return (0.0, 0.0, 0.0)
 
 
 def _extract_page_chars_fast(pdf_path, page_index=0):
@@ -413,6 +414,11 @@ def extract_sorted_pdf_texts(pdf_path, bt_records, escaped_slashes=None, all_str
                 font_h = max(font_h, 2.0)
             fn_name = str(ch.get("fontname", "")).upper()
             c_txt = GDT_SYMBOL_MAP.get(txt_raw, txt_raw) if "GDT" in fn_name else txt_raw
+            # Solid Edge ISO1Symbols encodes the diameter glyph as Latin O.
+            # Restrict this verified CAD symbol mapping to that exact font
+            # family (never reinterpret ordinary engineering O/letter IDs).
+            if fn_name.rsplit('+', 1)[-1] == 'SOLIDEDGEISO1SYMBOLS' and txt_raw == 'O':
+                c_txt = 'Ø'
 
             # 过滤同坐标重影字符
             dedup_key = (c_txt, round(e, 1), round(f_mat, 1), round(angle, 0))
@@ -420,7 +426,7 @@ def extract_sorted_pdf_texts(pdf_path, bt_records, escaped_slashes=None, all_str
                 continue
             seen_char_pos.add(dedup_key)
 
-            color = ch.get("non_stroking_color") or (1.0, 1.0, 1.0)
+            color = _normalize_ncolor(ch.get("non_stroking_color"))
             along = e * cos_r + f_mat * sin_r
             perp = -e * sin_r + f_mat * cos_r
             char_items.append({
@@ -506,6 +512,8 @@ def extract_sorted_pdf_texts(pdf_path, bt_records, escaped_slashes=None, all_str
                             if used[j]:
                                 continue
                             cand = char_items[j]
+                            if cand["color"] != seed["color"]:
+                                continue
                             if abs(cand["rad"] - seed["rad"]) > 0.05:
                                 continue
                             if abs(cand["perp"] - base_perp) > perp_tol:
@@ -570,9 +578,9 @@ def extract_sorted_pdf_texts(pdf_path, bt_records, escaped_slashes=None, all_str
             non_dot_hs = [c["font_h"] for c in cluster if c["txt"] not in (".", "°", "/")]
             max_h = max(non_dot_hs) if non_dot_hs else max(c["font_h"] for c in cluster)
             best_bt = _nearest_bt(sx, sy)
-            aci = rgb_to_aci(seed["color"])
+            aci = pdf_rgb_to_color_token(seed["color"])
             layer = best_bt[2]
-            if layer == "0" and aci == 3:
+            if layer == "0" and color_token_aci(aci) == 3:
                 layer = "DIM"
             fn_counts = defaultdict(int)
             for c in cluster:

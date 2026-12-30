@@ -1,0 +1,229 @@
+[
+  {
+    "repo": "Teog-DesignTeam/Locally-made-Pedal-Driven-Pump",
+    "revision": "a1470bc6370dc8790fa9ce6f08d16ddde9f423de",
+    "licence": "CERN-OHL-S-2.0 (repo LICENSE; README wording inconsistent; metrics only)",
+    "industry": "water machinery",
+    "id": "teog_pump",
+    "path": "Pump (Bicycle Pump) Drawing .pdf",
+    "url": "https://raw.githubusercontent.com/Teog-DesignTeam/Locally-made-Pedal-Driven-Pump/a1470bc6370dc8790fa9ce6f08d16ddde9f423de/Pump%20%28Bicycle%20Pump%29%20Drawing%20.pdf",
+    "sha256": "eafa9ad5d0981477fcf4972166b0d142c642f23e5dc385ed23d45c800d5e0206",
+    "bytes": 2743660,
+    "pages": 4,
+    "path_counts": [
+      3376,
+      3376,
+      5047,
+      19627
+    ],
+    "selected_pages": "all",
+    "source_url": "https://github.com/Teog-DesignTeam/Locally-made-Pedal-Driven-Pump/blob/a1470bc6370dc8790fa9ce6f08d16ddde9f423de/Pump%20%28Bicycle%20Pump%29%20Drawing%20.pdf"
+  },
+  {
+    "repo": "ingelibre/ingetrazo",
+    "revision": "fa8f349aab49e116ed7b456d88877bf0cb1831f7",
+    "licence": "GPL-3.0 software; sample drawing license unclear, metrics only",
+    "industry": "municipal design / architectural reference",
+    "id": "yanque_arco-yanque",
+    "path": "examples/arco-yanque.pdf",
+    "url": "https://raw.githubusercontent.com/ingelibre/ingetrazo/fa8f349aab49e116ed7b456d88877bf0cb1831f7/examples/arco-yanque.pdf",
+    "sha256": "11ed183f50a660fd7f36ea79671845f76608ab8265aca1862f62043da2a3bdd3",
+    "bytes": 1107853,
+    "pages": 1,
+    "path_counts": [
+      324
+    ],
+    "selected_pages": "all",
+    "source_url": "https://github.com/ingelibre/ingetrazo/blob/fa8f349aab49e116ed7b456d88877bf0cb1831f7/examples/arco-yanque.pdf"
+  },
+  {
+    "repo": "ingelibre/ingetrazo",
+    "revision": "fa8f349aab49e116ed7b456d88877bf0cb1831f7",
+    "licence": "GPL-3.0 software; sample drawing license unclear, metrics only",
+    "industry": "municipal design / architectural reference",
+    "id": "yanque_banca-pergola-yanque",
+    "path": "examples/banca-pergola-yanque.pdf",
+    "url": "https://raw.githubusercontent.com/ingelibre/ingetrazo/fa8f349aab49e116ed7b456d88877bf0cb1831f7/examples/banca-pergola-yanque.pdf",
+    "sha256": "b24da2fe451999daafa1abbf6c47b9e31b9371f37d52bec0a3f4b762fca3a30a",
+    "bytes": 1314677,
+    "pages": 1,
+    "path_counts": [
+      178
+    ],
+    "selected_pages": "all",
+    "source_url": "https://github.com/ingelibre/ingetrazo/blob/fa8f349aab49e116ed7b456d88877bf0cb1831f7/examples/banca-pergola-yanque.pdf"
+  },
+  {
+    "repo": "ingelibre/ingetrazo",
+    "revision": "fa8f349aab49e116ed7b456d88877bf0cb1831f7",
+    "licence": "GPL-3.0 software; sample drawing license unclear, metrics only",
+    "industry": "municipal design / architectural reference",
+    "id": "yanque_luminaria-solar-yanque",
+    "path": "examples/luminaria-solar-yanque.pdf",
+    "url": "https://raw.githubusercontent.com/ingelibre/ingetrazo/fa8f349aab49e116ed7b456d88877bf0cb1831f7/examples/luminaria-solar-yanque.pdf",
+    "sha256": "4135be8868cc6a59c8ee69cef7104094e61e5a8fe8c575d196acc67411d946f4",
+    "bytes": 823194,
+    "pages": 1,
+    "path_counts": [
+      115
+    ],
+    "selected_pages": "all",
+    "source_url": "https://github.com/ingelibre/ingetrazo/blob/fa8f349aab49e116ed7b456d88877bf0cb1831f7/examples/luminaria-solar-yanque.pdf"
+  },
+  {
+    "repo": "ingelibre/ingetrazo",
+    "revision": "fa8f349aab49e116ed7b456d88877bf0cb1831f7",
+    "licence": "GPL-3.0 software; sample drawing license unclear, metrics only",
+    "industry": "municipal design / architectural reference",
+    "id": "yanque_pileta-fuente-yanque",
+    "path": "examples/pileta-fuente-yanque.pdf",
+    "url": "https://raw.githubusercontent.com/ingelibre/ingetrazo/fa8f349aab49e116ed7b456d88877bf0cb1831f7/examples/pileta-fuente-yanque.pdf",
+    "sha256": "07a77f482716abc94ad7917c9891323dde06f85e9e7ffd1cbeeccf98e4baa94f",
+    "bytes": 1151431,
+    "pages": 1,
+    "path_counts": [
+      198
+    ],
+    "selected_pages": "all",
+    "source_url": "https://github.com/ingelibre/ingetrazo/blob/fa8f349aab49e116ed7b456d88877bf0cb1831f7/examples/pileta-fuente-yanque.pdf"
+  },
+  {
+    "repo": "ImperialCollegeLondon/OpenFrame",
+    "revision": "19c312931f4fdcbfaf3725fbef3db075a32413c6",
+    "licence": "CERN-OHL-P-2.0 hardware; drawing-specific attribution/rights not separately verified; metrics only",
+    "industry": "scientific optical fabrication",
+    "id": "optics_OF-PP-SM2",
+    "path": "openFrame part description PDFs/OF-PP-SM2.pdf",
+    "url": "https://raw.githubusercontent.com/ImperialCollegeLondon/OpenFrame/19c312931f4fdcbfaf3725fbef3db075a32413c6/openFrame%20part%20description%20PDFs/OF-PP-SM2.pdf",
+    "sha256": "0f8e1673f8d32931c9f940cb49b77d525ad14b919a51c71188c0426486a3b27d",
+    "bytes": 22089,
+    "pages": 1,
+    "path_counts": [
+      740
+    ],
+    "selected_pages": "all",
+    "source_url": "https://github.com/ImperialCollegeLondon/OpenFrame/blob/19c312931f4fdcbfaf3725fbef3db075a32413c6/openFrame%20part%20description%20PDFs/OF-PP-SM2.pdf"
+  },
+  {
+    "repo": "ImperialCollegeLondon/OpenFrame",
+    "revision": "19c312931f4fdcbfaf3725fbef3db075a32413c6",
+    "licence": "CERN-OHL-P-2.0 hardware; drawing-specific attribution/rights not separately verified; metrics only",
+    "industry": "scientific optical fabrication",
+    "id": "optics_OF-AD-TI-PILLAR-TI-ARM",
+    "path": "openFrame part description PDFs/OF-AD-TI-PILLAR-TI-ARM.pdf",
+    "url": "https://raw.githubusercontent.com/ImperialCollegeLondon/OpenFrame/19c312931f4fdcbfaf3725fbef3db075a32413c6/openFrame%20part%20description%20PDFs/OF-AD-TI-PILLAR-TI-ARM.pdf",
+    "sha256": "533c5721cabe65aba01ff4aa0a4cc6e9e585d7ea54b9029f461930c11ac21be1",
+    "bytes": 52701,
+    "pages": 1,
+    "path_counts": [
+      1830
+    ],
+    "selected_pages": "all",
+    "source_url": "https://github.com/ImperialCollegeLondon/OpenFrame/blob/19c312931f4fdcbfaf3725fbef3db075a32413c6/openFrame%20part%20description%20PDFs/OF-AD-TI-PILLAR-TI-ARM.pdf"
+  },
+  {
+    "repo": "ImperialCollegeLondon/OpenFrame",
+    "revision": "19c312931f4fdcbfaf3725fbef3db075a32413c6",
+    "licence": "CERN-OHL-P-2.0 hardware; drawing-specific attribution/rights not separately verified; metrics only",
+    "industry": "scientific optical fabrication",
+    "id": "optics_OF-CL-LC",
+    "path": "openFrame part description PDFs/OF-CL-LC.pdf",
+    "url": "https://raw.githubusercontent.com/ImperialCollegeLondon/OpenFrame/19c312931f4fdcbfaf3725fbef3db075a32413c6/openFrame%20part%20description%20PDFs/OF-CL-LC.pdf",
+    "sha256": "d19ee30c5512eece52c74303ddd748af6908c3676b66c4e507e646b06980210c",
+    "bytes": 31965,
+    "pages": 1,
+    "path_counts": [
+      1188
+    ],
+    "selected_pages": "all",
+    "source_url": "https://github.com/ImperialCollegeLondon/OpenFrame/blob/19c312931f4fdcbfaf3725fbef3db075a32413c6/openFrame%20part%20description%20PDFs/OF-CL-LC.pdf"
+  },
+  {
+    "repo": "ImperialCollegeLondon/OpenFrame",
+    "revision": "19c312931f4fdcbfaf3725fbef3db075a32413c6",
+    "licence": "CERN-OHL-P-2.0 hardware; drawing-specific attribution/rights not separately verified; metrics only",
+    "industry": "scientific optical fabrication",
+    "id": "optics_OF-LL-CORE",
+    "path": "openFrame part description PDFs/OF-LL-CORE.pdf",
+    "url": "https://raw.githubusercontent.com/ImperialCollegeLondon/OpenFrame/19c312931f4fdcbfaf3725fbef3db075a32413c6/openFrame%20part%20description%20PDFs/OF-LL-CORE.pdf",
+    "sha256": "d4216610d51841f4f8ece00741e11575d35f2338a24f3bca93c73a0cb587a7d4",
+    "bytes": 424659,
+    "pages": 1,
+    "path_counts": [
+      3005
+    ],
+    "selected_pages": "all",
+    "source_url": "https://github.com/ImperialCollegeLondon/OpenFrame/blob/19c312931f4fdcbfaf3725fbef3db075a32413c6/openFrame%20part%20description%20PDFs/OF-LL-CORE.pdf"
+  },
+  {
+    "repo": "hydromisc/hydromisc",
+    "revision": "1fe067b21f9b892c0355b350842ffb62635102f6",
+    "licence": "Public source, README has conditional distribution terms; metrics only",
+    "industry": "irrigation controller",
+    "id": "hydro_schematic",
+    "path": "board/fab/hydromisc-schematics-revC.pdf",
+    "url": "https://raw.githubusercontent.com/hydromisc/hydromisc/1fe067b21f9b892c0355b350842ffb62635102f6/board/fab/hydromisc-schematics-revC.pdf",
+    "sha256": "bd09b3bf50dbcecb6b5525b1da1767fa50588f2420ebe23a8473222b5d82ce58",
+    "bytes": 231698,
+    "pages": 4,
+    "path_counts": [
+      2329,
+      5303,
+      16321,
+      10367
+    ],
+    "selected_pages": "all",
+    "source_url": "https://github.com/hydromisc/hydromisc/blob/1fe067b21f9b892c0355b350842ffb62635102f6/board/fab/hydromisc-schematics-revC.pdf"
+  },
+  {
+    "repo": "shapeoko/ShapeOko",
+    "revision": "bcdde5dd5a7a217cc97dfb74a5968d31b922b7fa",
+    "licence": "CC BY-SA 3.0 explicitly printed in source drawing; BJD / buildlog.net; comparison same license",
+    "industry": "CNC mechanical fabrication",
+    "id": "shapeoko_MSK01-01",
+    "path": "drawings_pdf/MSK01-01.pdf",
+    "url": "https://raw.githubusercontent.com/shapeoko/ShapeOko/bcdde5dd5a7a217cc97dfb74a5968d31b922b7fa/drawings_pdf/MSK01-01.pdf",
+    "sha256": "9e665c299407135de0be8fd7f6a1e77ad600027e91f4e171912930254ff1da55",
+    "bytes": 37609,
+    "pages": 1,
+    "path_counts": [
+      263
+    ],
+    "selected_pages": "all",
+    "source_url": "https://github.com/shapeoko/ShapeOko/blob/bcdde5dd5a7a217cc97dfb74a5968d31b922b7fa/drawings_pdf/MSK01-01.pdf"
+  },
+  {
+    "repo": "shapeoko/ShapeOko",
+    "revision": "bcdde5dd5a7a217cc97dfb74a5968d31b922b7fa",
+    "licence": "Public source, no repository license confirmed; metrics only",
+    "industry": "CNC mechanical fabrication",
+    "id": "shapeoko_MSK01-05A",
+    "path": "drawings_pdf/MSK01-05A.pdf",
+    "url": "https://raw.githubusercontent.com/shapeoko/ShapeOko/bcdde5dd5a7a217cc97dfb74a5968d31b922b7fa/drawings_pdf/MSK01-05A.pdf",
+    "sha256": "d2a54e6bff89ee5325a0dd1f11b956b7982cd32036a2e20f26e25b88be661d99",
+    "bytes": 276327,
+    "pages": 1,
+    "path_counts": [
+      101
+    ],
+    "selected_pages": "all",
+    "source_url": "https://github.com/shapeoko/ShapeOko/blob/bcdde5dd5a7a217cc97dfb74a5968d31b922b7fa/drawings_pdf/MSK01-05A.pdf"
+  },
+  {
+    "repo": "shapeoko/ShapeOko",
+    "revision": "bcdde5dd5a7a217cc97dfb74a5968d31b922b7fa",
+    "licence": "Public source, no repository license confirmed; metrics only",
+    "industry": "CNC mechanical fabrication",
+    "id": "shapeoko_SM-FA01",
+    "path": "drawings_pdf/SM-FA01.pdf",
+    "url": "https://raw.githubusercontent.com/shapeoko/ShapeOko/bcdde5dd5a7a217cc97dfb74a5968d31b922b7fa/drawings_pdf/SM-FA01.pdf",
+    "sha256": "7a69bd4f559563abf2a057c8d5e92c9cb05a3be85bc56242c4e31e3a21b377fb",
+    "bytes": 363587,
+    "pages": 1,
+    "path_counts": [
+      759
+    ],
+    "selected_pages": "all",
+    "source_url": "https://github.com/shapeoko/ShapeOko/blob/bcdde5dd5a7a217cc97dfb74a5968d31b922b7fa/drawings_pdf/SM-FA01.pdf"
+  }
+]

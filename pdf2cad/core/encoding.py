@@ -12,6 +12,7 @@
 # <https://www.gnu.org/licenses/>。
 """基础矩阵运算、颜色映射、AIGDT 工程符号解码与全自动防乱码编码器（参考脚本 §1）。"""
 from functools import lru_cache
+import math
 import re
 
 
@@ -325,6 +326,55 @@ def rgb_to_aci(rgb):
     if r > 0.75 and g < 0.25 and b > 0.75:
         return 6
     return 7
+
+
+# Internal entity color tokens preserve the full RGB payload through the existing
+# tuple slots, equality-based geometry merge/group keys and block remapping.
+# Ordinary ACI values remain unchanged. The marker is outside the 24-bit range;
+# never serialize the token itself as an ACI or DXF true-color value.
+_TRUE_COLOR_MARKER = 1 << 24
+
+
+def color_token_truecolor(color):
+    if isinstance(color, int) and _TRUE_COLOR_MARKER <= color < 2 * _TRUE_COLOR_MARKER:
+        return color - _TRUE_COLOR_MARKER
+    return None
+
+
+def pdf_rgb_to_color_token(rgb):
+    """Encode device RGB with 8-bit/channel precision, retaining exact ACI primaries.
+
+    Black stays background-adaptive ACI 7 for normal CAD drawing readability;
+    white is explicit RGB white rather than adaptive ACI 7 (e.g. white fills).
+    """
+    if not rgb or len(rgb) < 3:
+        return 7
+    try:
+        vals = tuple(float(v) for v in rgb[:3])
+        if not all(math.isfinite(v) for v in vals):
+            return 7
+        r, g, b = (round(255 * max(0.0, min(1.0, v))) for v in vals)
+    except (TypeError, ValueError, OverflowError):
+        return 7
+    primaries = {(0, 0, 0): 7, (255, 0, 0): 1, (255, 255, 0): 2,
+                 (0, 255, 0): 3, (0, 255, 255): 4, (0, 0, 255): 5, (255, 0, 255): 6}
+    if (r, g, b) in primaries:
+        return primaries[r, g, b]
+    return _TRUE_COLOR_MARKER | (r << 16) | (g << 8) | b
+
+
+def color_token_aci(color):
+    """Legacy R12/R2000 fallback, preserving the former approximate ACI policy."""
+    truecolor = color_token_truecolor(color)
+    if truecolor is not None:
+        return rgb_to_aci(((truecolor >> 16) / 255.0, ((truecolor >> 8) & 255) / 255.0,
+                           (truecolor & 255) / 255.0))
+    return color
+
+
+def color_tokens_compatible(a, b):
+    """Legacy overkill may prefer non-default ACI, but never discard distinct RGB."""
+    return a == b or (color_token_truecolor(a) is None and color_token_truecolor(b) is None)
 
 
 def auto_fix_pdf_mojibake(s):

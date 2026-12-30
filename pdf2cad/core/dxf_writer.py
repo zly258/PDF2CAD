@@ -18,6 +18,8 @@ import numpy as np
 from .config import DEFAULT_DXF_VERSION, SUPPORTED_DXF_VERSIONS
 from .encoding import (
     ACAD_LINEWEIGHTS,
+    color_token_aci,
+    color_token_truecolor,
     STANDARD_LTYPE_DEFS,
     SUPPORTED_LTYPE_NAMES,
     format_cad_text,
@@ -78,12 +80,19 @@ def _is_finite_pt(p):
 
 def _safe_aci(aci):
     try:
-        v = int(aci)
+        v = int(color_token_aci(aci))
     except Exception:
         return 7
     if 1 <= v <= 255:
         return v
     return 7
+
+
+def _write_color(wp, color):
+    wp(62, _safe_aci(color))
+    rgb = color_token_truecolor(color)
+    if rgb is not None and getattr(wp, "supports_truecolor", False):
+        wp(420, rgb)
 
 
 def _clean_polyline_pts(pts):
@@ -264,7 +273,7 @@ def _write_hatch(wp, h, handle_gen=None, owner_handle=None):
     if not loops:
         return
     lay = sanitize_layer_name(h.get("layer", "0"))
-    aci = _safe_aci(h.get("aci", 7))
+    aci = h.get("aci", 7)
     lineweight = h.get("lineweight")
     wp(0, "HATCH")
     if handle_gen is not None:
@@ -272,7 +281,7 @@ def _write_hatch(wp, h, handle_gen=None, owner_handle=None):
         wp(330, owner_handle)
         wp(100, "AcDbEntity")
     wp(8, lay)
-    wp(62, aci)
+    _write_color(wp, aci)
     _write_entity_style(wp, lay, lineweight=lineweight, is_modern=(handle_gen is not None))
     if handle_gen is not None:
         wp(100, "AcDbHatch")
@@ -309,7 +318,6 @@ def write_polyline_entity(
     if len(clean_pts) < 2:
         return
     lay = sanitize_layer_name(lay)
-    aci = _safe_aci(aci)
 
     if len(clean_pts) == 2 and not is_closed:
         _write_line(
@@ -326,7 +334,7 @@ def write_polyline_entity(
             wp(330, owner_handle)
             wp(100, "AcDbEntity")
         wp(8, lay)
-        wp(62, aci)
+        _write_color(wp, aci)
         _write_entity_style(wp, lay, ltype=ltype, ltscale=ltscale, lineweight=lineweight, is_modern=(handle_gen is not None))
         if handle_gen is not None:
             wp(100, "AcDbPolyline")
@@ -346,7 +354,7 @@ def write_polyline_entity(
         else:
             poly_h = None
         wp(8, lay)
-        wp(62, aci)
+        _write_color(wp, aci)
         _write_entity_style(wp, lay, ltype=ltype, ltscale=ltscale, lineweight=lineweight, is_modern=(handle_gen is not None))
         if handle_gen is not None:
             wp(100, "AcDb2dPolyline")
@@ -362,7 +370,7 @@ def write_polyline_entity(
                 wp(330, poly_h)
                 wp(100, "AcDbEntity")
             wp(8, lay)
-            wp(62, aci)
+            _write_color(wp, aci)
             if handle_gen is not None:
                 wp(100, "AcDbVertex")
                 wp(100, "AcDb2dVertex")
@@ -389,7 +397,7 @@ def _write_line(wp, lay, aci, p0, p1, handle_gen=None, owner_handle=None, ltype=
         wp(330, owner_handle)
         wp(100, "AcDbEntity")
     wp(8, safe_lay)
-    wp(62, _safe_aci(aci))
+    _write_color(wp, aci)
     _write_entity_style(wp, safe_lay, ltype=ltype, ltscale=ltscale, lineweight=lineweight, is_modern=(handle_gen is not None))
     if handle_gen is not None:
         wp(100, "AcDbLine")
@@ -411,7 +419,7 @@ def _write_circle(wp, lay, aci, cx, cy, r, handle_gen=None, owner_handle=None, l
         wp(330, owner_handle)
         wp(100, "AcDbEntity")
     wp(8, safe_lay)
-    wp(62, _safe_aci(aci))
+    _write_color(wp, aci)
     _write_entity_style(wp, safe_lay, ltype=ltype, ltscale=ltscale, lineweight=lineweight, is_modern=(handle_gen is not None))
     if handle_gen is not None:
         wp(100, "AcDbCircle")
@@ -432,7 +440,7 @@ def _write_arc(wp, lay, aci, cx, cy, r, a0, a1, handle_gen=None, owner_handle=No
         wp(330, owner_handle)
         wp(100, "AcDbEntity")
     wp(8, safe_lay)
-    wp(62, _safe_aci(aci))
+    _write_color(wp, aci)
     _write_entity_style(wp, safe_lay, ltype=ltype, ltscale=ltscale, lineweight=lineweight, is_modern=(handle_gen is not None))
     if handle_gen is not None:
         wp(100, "AcDbCircle")
@@ -461,7 +469,7 @@ def _write_solid(wp, lay, aci, pts, handle_gen=None, owner_handle=None):
         wp(330, owner_handle)
         wp(100, "AcDbEntity")
     wp(8, sanitize_layer_name(lay))
-    wp(62, _safe_aci(aci))
+    _write_color(wp, aci)
     if handle_gen is not None:
         wp(100, "AcDbTrace")
     wp(10, f"{p0[0]:.4f}")
@@ -502,7 +510,7 @@ def _write_text(wp, lay, aci, txt, x_mm, y_mm, h_mm, angle, handle_gen=None, own
         wp(330, owner_handle)
         wp(100, "AcDbEntity")
     wp(8, sanitize_layer_name(lay))
-    wp(62, _safe_aci(aci))
+    _write_color(wp, aci)
     if handle_gen is not None:
         wp(100, "AcDbText")
     wp(10, f"{x_mm:.4f}")
@@ -536,7 +544,7 @@ def _write_attribute_entity(wp, kind, attr, x_mm, y_mm, handle_gen=None, owner_h
         wp(330, owner_handle)
         wp(100, "AcDbEntity")
     wp(8, lay)
-    wp(62, _safe_aci(attr.get("aci", 7)))
+    _write_color(wp, attr.get("aci", 7))
     if handle_gen is not None:
         wp(100, "AcDbText")
     wp(10, f"{float(x_mm):.4f}")
@@ -579,7 +587,7 @@ def _write_insert_attributes(wp, sb, ins_pt, handle_gen=None, owner_handle=None,
 def _write_dimension(wp, bname, d, handle_gen=None, owner_handle=None, dxf_version="AC1032"):
     """按 d['kind'] 写出符合 AutoCAD 规范的 DIMENSION 实体（支持 LINEAR / ALIGNED / ANGULAR / DIAMETER / RADIUS）。"""
     lay = sanitize_layer_name(d.get("layer", "0"))
-    aci = _safe_aci(d.get("aci", 2))
+    aci = d.get("aci", 2)
     kind = str(d.get("kind") or "LINEAR").strip().upper()
     if kind not in ("LINEAR", "ALIGNED", "ANGULAR", "DIAMETER", "RADIUS"):
         kind = "LINEAR"
@@ -630,7 +638,7 @@ def _write_dimension(wp, bname, d, handle_gen=None, owner_handle=None, dxf_versi
         wp(330, owner_handle)
         wp(100, "AcDbEntity")
     wp(8, lay)
-    wp(62, aci)
+    _write_color(wp, aci)
     if is_modern:
         wp(100, "AcDbDimension")
         if dxf_version == "AC1032":
@@ -788,7 +796,7 @@ def _compute_extents(lines_out, circles_out, arcs_out, polylines_out, texts_out,
 
 def _write_dim_block_contents(wp, d, handle_gen=None, owner_handle=None, use_lwpolyline=False):
     lay = sanitize_layer_name(d['layer'])
-    aci = _safe_aci(d['aci'])
+    aci = d['aci']
     for p0, p1 in deduplicate_line_pairs(d.get('dim_lines', []) + d.get('ext_lines', [])):
         _write_line(wp, lay, aci, p0, p1, handle_gen=handle_gen, owner_handle=owner_handle)
     for cx, cy, r, a0, a1_ang in d.get('arcs', []):
@@ -1140,6 +1148,7 @@ def _write_modern_dxf(
 
     def wp(code, val):
         body_lines.append(f"{code:3d}\n{val}\n")
+    wp.supports_truecolor = is_r2018
 
     # ---------------- CLASSES ----------------
     wp(0, "SECTION")

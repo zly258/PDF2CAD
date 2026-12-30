@@ -210,23 +210,42 @@ def _cluster_shx_strokes_fast(rem_strokes, typical_arrow_len, h_barriers=None, v
             parent[rb] = ra
 
     glyph_gap = max(min(typical_arrow_len * 0.25, 1.8), 0.75)
-    grid1 = SpatialGrid2D(cell_size=max(typical_arrow_len * 2.0, 6.0))
+    # The exact rule allows ONE glyph_gap separation, so only the query
+    # needs padding. Previously expanding both stored boxes and queries
+    # resulted in a very dense candidate graph on real PCB schematics.
+    grid1 = SpatialGrid2D(cell_size=max(glyph_gap * 2.0, 2.0))
+    representatives = {}
+    representative_ids = []
     for i, it in enumerate(rem_strokes):
-        grid1.insert_bbox(it[1] - glyph_gap, it[2] - glyph_gap, it[3] + glyph_gap, it[4] + glyph_gap, i)
+        key = (it[5]['layer'], it[1], it[2], it[3], it[4])
+        previous = representatives.get(key)
+        if previous is not None:
+            # Identical boxes necessarily pass the original gap and height
+            # tests. Retain every original stroke in the union-find output,
+            # but avoid repeating identical neighbourhood searches.
+            union(previous, i)
+        else:
+            representatives[key] = i
+            representative_ids.append(i)
+            grid1.insert_bbox(it[1], it[2], it[3], it[4], i)
 
-    for i, it1 in enumerate(rem_strokes):
+    for i in representative_ids:
+        it1 = rem_strokes[i]
         lay1 = it1[5]['layer']
         x0, y0, x1, y1 = it1[1], it1[2], it1[3], it1[4]
-        for j in grid1.query_bbox(x0 - glyph_gap, y0 - glyph_gap, x1 + glyph_gap, y1 + glyph_gap):
+        eps = 1e-12 * (1.0 + abs(x0) + abs(y0) + abs(x1) + abs(y1))
+        for j in grid1.query_bbox(x0 - glyph_gap - eps, y0 - glyph_gap - eps,
+                                  x1 + glyph_gap + eps, y1 + glyph_gap + eps):
             if j <= i:
                 continue
             it2 = rem_strokes[j]
             if it2[5]['layer'] != lay1:
                 continue
+            if it2[1] > x1 + glyph_gap + eps or it2[2] > y1 + glyph_gap + eps or it2[3] < x0 - glyph_gap - eps or it2[4] < y0 - glyph_gap - eps:
+                continue
             dx_gap = max(0.0, max(x0, it2[1]) - min(x1, it2[3]))
             dy_gap = max(0.0, max(y0, it2[2]) - min(y1, it2[4]))
             if dx_gap <= glyph_gap and dy_gap <= glyph_gap:
-                # 防止高大管线/折线（如 19pt 排水立管）与紧邻的小字高 SHX 文字（如 5pt DN50）粘连
                 h_a, h_b = max(y1 - y0, 1e-3), max(it2[4] - it2[2], 1e-3)
                 h_hi, h_lo = (h_a, h_b) if h_a >= h_b else (h_b, h_a)
                 if h_hi > typical_arrow_len * 1.8 and h_lo > typical_arrow_len * 0.55 and h_hi > 2.2 * h_lo:
@@ -305,9 +324,9 @@ def _cluster_shx_strokes_fast(rem_strokes, typical_arrow_len, h_barriers=None, v
             g_parent[rb] = ra
 
     search_pad = max(typical_arrow_len * 1.6, 4.0)
-    grid2 = SpatialGrid2D(cell_size=max(typical_arrow_len * 3.0, 10.0))
+    grid2 = SpatialGrid2D(cell_size=max(typical_arrow_len, 4.0))
     for i, g in enumerate(glyphs):
-        grid2.insert_bbox(g[0] - search_pad, g[1] - search_pad, g[2] + search_pad, g[3] + search_pad, i)
+        grid2.insert_bbox(g[0], g[1], g[2], g[3], i)
 
     has_horiz = [False] * m
     vert_candidates = []
@@ -316,7 +335,8 @@ def _cluster_shx_strokes_fast(rem_strokes, typical_arrow_len, h_barriers=None, v
         lay1 = g1[4][0][5]['layer']
         x0, y0, x1, y1 = g1[0], g1[1], g1[2], g1[3]
         w1, h1 = max(x1 - x0, 1e-3), max(y1 - y0, 1e-3)
-        for j in grid2.query_bbox(x0 - search_pad, y0 - search_pad, x1 + search_pad, y1 + search_pad):
+        eps = 1e-12 * (1.0 + abs(x0) + abs(y0) + abs(x1) + abs(y1))
+        for j in grid2.query_bbox(x0 - search_pad - eps, y0 - search_pad - eps, x1 + search_pad + eps, y1 + search_pad + eps):
             if j <= i:
                 continue
             g2 = glyphs[j]
@@ -687,7 +707,15 @@ def _detect_architectural_tick_pairs(two_pt_lines, used_stroke_indices):
         y0, y1 = (p0[1], p1[1]) if p0[1] <= p1[1] else (p1[1], p0[1])
         dim_grid.insert_bbox(x0 - 8.0, y0 - 8.0, x1 + 8.0, y1 + 8.0, d_i)
 
-    def _find_connecting_dim_line(tk1, tk2):
+    def _pair_possible(tk1, tk2):
+        dx, dy = tk2['mid'][0] - tk1['mid'][0], tk2['mid'][1] - tk1['mid'][1]
+        span = math.hypot(dx, dy)
+        if span < max(0.6 * (tk1['len'] + tk2['len']), 4.0):
+            return False
+        ux, uy = dx / span, dy / span
+        return all(0.48 <= abs(t['dir'][0] * ux + t['dir'][1] * uy) <= 0.88 for t in (tk1, tk2))
+
+    def _find_connecting_dim_line_uncached(tk1, tk2):
         m1, m2 = tk1['mid'], tk2['mid']
         dx, dy = m2[0] - m1[0], m2[1] - m1[1]
         dist = math.hypot(dx, dy)
@@ -770,7 +798,7 @@ def _detect_architectural_tick_pairs(two_pt_lines, used_stroke_indices):
             _tk['mid'][0] + 1.0, _tk['mid'][1] + 1.0, _ti,
         )
 
-    def _has_intermediate_tick(tk_a, tk_b):
+    def _has_intermediate_tick_uncached(tk_a, tk_b):
         ax, ay = tk_a['mid']
         bx, by = tk_b['mid']
         span = math.hypot(bx - ax, by - ay)
@@ -795,6 +823,25 @@ def _detect_architectural_tick_pairs(two_pt_lines, used_stroke_indices):
                 return True
         return False
 
+    # Bound memoization: many repeated same pairs arise from clustered
+    # electronic drawings with multiple coincident candidate segments.
+    from functools import lru_cache
+    tick_index = {id(t): i for i, t in enumerate(ticks)}
+
+    @lru_cache(maxsize=65536)
+    def _connecting_cached(i, j):
+        return _find_connecting_dim_line_uncached(ticks[i], ticks[j])
+
+    @lru_cache(maxsize=65536)
+    def _intermediate_cached(i, j):
+        return _has_intermediate_tick_uncached(ticks[i], ticks[j])
+
+    def _find_connecting_dim_line(tk1, tk2):
+        return _connecting_cached(tick_index[id(tk1)], tick_index[id(tk2)])
+
+    def _has_intermediate_tick(tk1, tk2):
+        return _intermediate_cached(tick_index[id(tk1)], tick_index[id(tk2)])
+
     # Pass 1: 流顺序相邻配对（AutoCAD 打印 PDF 同一标注的两端斜线通常紧邻输出）
     n_tk = len(ticks)
     for i in range(n_tk):
@@ -816,7 +863,7 @@ def _detect_architectural_tick_pairs(two_pt_lines, used_stroke_indices):
                 continue
             if abs(tk1['dir'][0] * tk2['dir'][0] + tk1['dir'][1] * tk2['dir'][1]) < 0.94:
                 continue
-            if _has_intermediate_tick(tk1, tk2):
+            if not _pair_possible(tk1, tk2) or _has_intermediate_tick(tk1, tk2):
                 continue
             res = _find_connecting_dim_line(tk1, tk2)
             if res is not None:
@@ -915,7 +962,7 @@ def _detect_architectural_tick_pairs(two_pt_lines, used_stroke_indices):
                         continue
                     if abs(tk1['dir'][0] * tk2['dir'][0] + tk1['dir'][1] * tk2['dir'][1]) < 0.94:
                         continue
-                    if _has_intermediate_tick(tk1, tk2):
+                    if not _pair_possible(tk1, tk2) or _has_intermediate_tick(tk1, tk2):
                         continue
                     res = _find_connecting_dim_line(tk1, tk2)
                     if res is not None:
@@ -1281,8 +1328,23 @@ def assemble_all_annotations(
 ):
     cfg = getattr(recognizer, "cfg", None)
     fidelity_mode = resolve_shx_fidelity(cfg)
+    # A named electrical schematic with many pin/component designators does
+    # not have CAD measurement semantics: matching a pin number to a symbol
+    # span can even yield a spurious consistent page scale. Apply this only
+    # when source text identifies schematic content, no explicit metric scale
+    # or dimension layer exists, and the native electrical evidence is strong.
+    source_title_text = ' '.join(t.get('text', '').upper() for t in pdf_texts_pt)
+    explicit_scales = detect_metric_scale_labels(pdf_texts_pt)
+    metric_title = bool(re.search(r'\bDIMENSIONS\s+(?:ARE\s+)?IN\s+(?:MM|MILLIMETERS|MILLIMETRES)\b', source_title_text))
+    designators = set(re.findall(r'\b(?:R|C|J|U|Q|D|L|TP|CN)\d{1,4}\b',source_title_text))
+    circuit_nets = set(re.findall(r'\b(?:GND|PGND|AGND|VDD|VSS|VCC|VBUS|CAN\d?_[HL]|USB\d?_[A-Z0-9]+)\b',source_title_text))
+    source_schematic = (
+        ('原理图' in source_title_text or bool(re.search(r'\bSCHEMATIC\b',source_title_text)))
+        and len(designators) >= 8 and len(circuit_nets) >= 2 and not explicit_scales and not metric_title
+        and not any(_has_explicit_dim_keyword(st['layer']) for st in all_strokes_pt)
+    )
     arrows = []
-    for idx, (layer, aci, pts, stream_pos) in enumerate(solids_pt):
+    for idx, (layer, aci, pts, stream_pos) in enumerate([] if source_schematic else solids_pt):
         if is_title_or_frame_layer(layer):
             continue
         unique_pts = []
@@ -1392,7 +1454,7 @@ def assemble_all_annotations(
         i += 1
 
     # 全天候兼容非实心箭头：仅在纯标注/引线层（排除纯文字层，避免误吞 Q235A 等字母 'A'）识别双线开口 V 形箭头
-    for s_idx, s_info in enumerate(all_strokes_pt):
+    for s_idx, s_info in enumerate([] if source_schematic else all_strokes_pt):
         if s_idx in used_stroke_indices or not is_pure_dim_or_text_layer(s_info['layer']):
             continue
         _lu = str(s_info['layer']).upper()
@@ -1523,7 +1585,7 @@ def assemble_all_annotations(
     two_pt_line_ids = [two_pt_line_ids[i] for i in _order]
 
     # 识别建筑/给排水斜线（45° 短划）尺寸端点对，并纳入统一尺寸组装管线
-    tick_pairs = _detect_architectural_tick_pairs(two_pt_lines, used_stroke_indices)
+    tick_pairs = [] if source_schematic else _detect_architectural_tick_pairs(two_pt_lines, used_stroke_indices)
     if tick_pairs:
         dim_pairs.extend(tick_pairs)
         dim_pairs.sort(key=lambda pair: min(pair[0]['stream_pos'], pair[1]['stream_pos']))
@@ -1555,7 +1617,6 @@ def assemble_all_annotations(
         hi = bisect_right(text_stream_values, end + margin)
         return ((j, pdf_texts_pt[j]) for j in sorted(text_stream_order[lo:hi]))
 
-    explicit_scales = detect_metric_scale_labels(pdf_texts_pt)
     # Mechanical pages declaring one small metric scale do not supply
     # sufficient evidence for blank sketch/section strokes to become
     # architectural tick dimensions. Multi-scale and architectural sheets
@@ -1563,7 +1624,6 @@ def assemble_all_annotations(
     mechanical_tick_scale = None
     # Source title blocks explicitly declaring metric dimensions and warning
     # against scaling allow conservative cleanup even on 1:10 detail sheets.
-    source_title_text = " ".join(t.get('text', '').upper() for t in pdf_texts_pt)
     metric_mechanical_title = (
         "DIMENSIONS ARE IN MILLIMETERS" in source_title_text and
         "DO NOT SCALE DRAWING" in source_title_text
@@ -2293,6 +2353,8 @@ def assemble_all_annotations(
     if arch_plot_n is not None:
         scale_source = "arch_plot_scale_vote"
     scale_warnings = []
+    if source_schematic:
+        scale_warnings.append("检测到具有明确原理图标题和电气位号/网络的图纸，按纸面保留文字和矢量，不将管脚编号重建为尺寸。")
     scale_multi = len(scale_labels) > 1
     valid_ratios = [float(r) for r in (scale_ratios or ()) if r and math.isfinite(r) and r > 1e-4]
     if arch_true_enabled and scale_labels:
@@ -2592,6 +2654,37 @@ def assemble_all_annotations(
         _release_rejected_annotation_sources(kept_paper, rejected_paper, used_stroke_indices,
                                              used_solid_indices, used_pdf_text_indices)
         assembled_dims_pt = kept_paper
+
+    # On a metric fabrication drawing with independently calibrated scaling,
+    # a mismatched linear measurement is not proof of valid native geometry.
+    # Keep the source label, strokes, arrows and extension lines instead of
+    # publishing a misleading native dimension or inventing a blank value.
+    # Leave explicitly mixed-scale sheets to their existing local-scale path.
+    if (fidelity_mode == 'exact' and metric_title and not scale_multi and
+            scale_source == 'dimension_ratios' and scale_confidence == 'high'):
+        kept_metric, rejected_metric = [], []
+        for d in assembled_dims_pt:
+            if d.get('kind') not in ('LINEAR', 'ALIGNED'):
+                kept_metric.append(d)
+                continue
+            value = parse_dimension_numeric_value(d.get('text') or '')
+            p0, p1 = d['defpoint1'], d['defpoint2']
+            dx, dy = p1[0]-p0[0], p1[1]-p0[1]
+            if d['kind'] == 'LINEAR':
+                angle = math.radians(d['dim_angle_deg'])
+                actual = abs(dx*math.cos(angle)+dy*math.sin(angle))*auto_scale
+            else:
+                actual = math.hypot(dx, dy)*auto_scale
+            if (value is not None and abs(value-actual) > max(0.05, value*0.025)) or (
+                    not d.get('text') and not _has_explicit_dim_keyword(d.get('layer',''))):
+                rejected_metric.append(d)
+            else:
+                kept_metric.append(d)
+        if rejected_metric:
+            _release_rejected_annotation_sources(kept_metric, rejected_metric, used_stroke_indices,
+                                                 used_solid_indices, used_pdf_text_indices)
+            assembled_dims_pt = kept_metric
+            scale_warnings.append(f'{len(rejected_metric)} 个公制标注的定义点测量值与源文字不一致或文字缺失，已保留原始文字和图线，需复核。')
 
     # Outline reservations are scratch ownership for candidate arrows. Keep
     # only accepted dimension ownership and single arrows (processed by the

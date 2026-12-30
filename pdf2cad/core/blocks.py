@@ -20,6 +20,7 @@ import numpy as np
 
 from .encoding import (
     with_style,
+    color_tokens_compatible,
     is_annotation_layer,
     is_pure_dim_or_text_layer,
     is_title_or_frame_layer,
@@ -434,7 +435,9 @@ def _weld_leader_geometry(polylines_rel, lines_rel, tol=0.6):
             for j in range(len(chains)):
                 if used[j]:
                     continue
-                _, _, cand = chains[j]
+                _, candidate_color, cand = chains[j]
+                if not color_tokens_compatible(c_aci, candidate_color):
+                    continue
                 if math.hypot(curr[-1][0] - cand[0][0], curr[-1][1] - cand[0][1]) <= tol:
                     curr = curr + cand[1:]
                     used[j] = True
@@ -539,6 +542,7 @@ def merge_same_cell_justified_texts(texts_out, lines_out, polylines_out):
             c_lay, c_aci, c_txt, cx, cy, c_th, c_ang = t
             if (
                 p_lay == c_lay
+                and color_tokens_compatible(p_aci, c_aci)
                 and abs(p_ang) <= 2.0
                 and abs(c_ang) <= 2.0
                 and abs(py - cy) <= max(p_th, c_th) * 0.22
@@ -957,11 +961,13 @@ def deduplicate_and_instantiate_block_references(sym_blocks_out):
             return False
         if p1 in ("TABLE_BLOCK", "TITLE_TABLE", "HATCH_REGION"):
             return False
-        t1 = sorted((str(t[2]).strip(), float(t[4]), float(t[5])) for t in sb1.get('texts', []))
-        t2 = sorted((str(t[2]).strip(), float(t[4]), float(t[5])) for t in sb2.get('texts', []))
+        t1 = sorted((str(t[2]).strip(), float(t[4]), float(t[5]), t[1]) for t in sb1.get('texts', []))
+        t2 = sorted((str(t[2]).strip(), float(t[4]), float(t[5]), t[1]) for t in sb2.get('texts', []))
         if len(t1) != len(t2):
             return False
-        for (s1, h1, a1), (s2, h2, a2) in zip(t1, t2):
+        for (s1, h1, a1, c1), (s2, h2, a2, c2) in zip(t1, t2):
+            if not color_tokens_compatible(c1, c2):
+                return False
             if s1 != s2 or abs(h1 - h2) > max(0.5, 0.15 * max(h1, h2)) or abs((a1 - a2 + 180.0) % 360.0 - 180.0) > 3.0:
                 return False
         # 属性只比对 ATTDEF 标签集合，不比对各 INSERT 的属性值：
@@ -980,26 +986,34 @@ def deduplicate_and_instantiate_block_references(sym_blocks_out):
         hatches2 = sb2.get('hatches', [])
         if len(polys1) != len(polys2) or len(lines1) != len(lines2) or len(circs1) != len(circs2) or len(hatches1) != len(hatches2):
             return False
+        for h1, h2 in zip(hatches1,hatches2):
+            if not color_tokens_compatible(h1.get('aci',7),h2.get('aci',7)):
+                return False
+        ar1, ar2 = sb1.get('arcs',[]), sb2.get('arcs',[])
+        if len(ar1) != len(ar2) or any(not color_tokens_compatible(a[1],b[1]) for a,b in zip(ar1,ar2)):
+            return False
         is_shx_exact = (p1 == "SHX_TXT")
         tol = 1e-3 if is_shx_exact else max(0.8, 0.045 * max(_max_radius(sb1), _max_radius(sb2)))
         for (_, aci1, pts1, cl1), (_, aci2, pts2, cl2) in zip(polys1, polys2):
             if cl1 != cl2 or len(pts1) != len(pts2):
                 return False
-            if is_shx_exact and aci1 != aci2:
+            if (is_shx_exact and aci1 != aci2) or not color_tokens_compatible(aci1, aci2):
                 return False
             direct_ok = all(math.hypot(a[0] - b[0], a[1] - b[1]) <= tol for a, b in zip(pts1, pts2))
             rev_ok = all(math.hypot(a[0] - b[0], a[1] - b[1]) <= tol for a, b in zip(pts1, reversed(pts2)))
             if not (direct_ok or rev_ok):
                 return False
         for (_, aci1, a0, a1), (_, aci2, b0, b1) in zip(lines1, lines2):
-            if is_shx_exact and aci1 != aci2:
+            if (is_shx_exact and aci1 != aci2) or not color_tokens_compatible(aci1, aci2):
                 return False
             d_ok = (math.hypot(a0[0] - b0[0], a0[1] - b0[1]) <= tol and math.hypot(a1[0] - b1[0], a1[1] - b1[1]) <= tol)
             r_ok = (math.hypot(a0[0] - b1[0], a0[1] - b1[1]) <= tol and math.hypot(a1[0] - b0[0], a1[1] - b0[1]) <= tol)
             if not (d_ok or r_ok):
                 return False
         # 圆必须比对圆心与半径：否则不同半径的轴线圆圈会被误合并为同一定义。
-        for (_, _, cx1, cy1, cr1), (_, _, cx2, cy2, cr2) in zip(circs1, circs2):
+        for (_, aci1, cx1, cy1, cr1), (_, aci2, cx2, cy2, cr2) in zip(circs1, circs2):
+            if not color_tokens_compatible(aci1, aci2):
+                return False
             if math.hypot(cx1 - cx2, cy1 - cy2) > tol or abs(cr1 - cr2) > max(tol, 0.05 * max(cr1, cr2)):
                 return False
         # SOLID 填充碎片（如剖切箭头带碎片）同样必须比对：否则合并块
@@ -1012,7 +1026,7 @@ def deduplicate_and_instantiate_block_references(sym_blocks_out):
         for _lay1, _aci1, pts1 in solids1:
             hit = None
             for j, (_lay2, _aci2, pts2) in enumerate(unmatched):
-                if len(pts1) == len(pts2) and all(
+                if color_tokens_compatible(_aci1, _aci2) and len(pts1) == len(pts2) and all(
                         any(math.hypot(a[0] - b[0], a[1] - b[1]) <= tol for b in pts2)
                         for a in pts1):
                     hit = j
@@ -1059,7 +1073,7 @@ def _merge_callout_collinear_texts(rel_texts):
     for it in items:
         if merged:
             prev = merged[-1]
-            if prev[0] == it[0] and abs(prev[5] - it[5]) < 1.0 and abs(prev[3][1] - it[3][1]) <= prev[4] * 0.25:
+            if prev[0] == it[0] and color_tokens_compatible(prev[1], it[1]) and abs(prev[5] - it[5]) < 1.0 and abs(prev[3][1] - it[3][1]) <= prev[4] * 0.25:
                 dx = it[3][0] - prev[3][0]
                 if 0.0 < dx <= (len(prev[2]) + 1.5) * prev[4] * 0.85 and (prev[2].endswith(('X', 'x', '-', '~')) or it[2].startswith(('X', 'x', '-', '~'))):
                     merged[-1] = (prev[0], prev[1], prev[2] + it[2], prev[3], prev[4], prev[5])

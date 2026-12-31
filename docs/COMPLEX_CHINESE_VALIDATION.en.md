@@ -2,6 +2,8 @@
 
 [中文](COMPLEX_CHINESE_VALIDATION.md) · [Source links and SHA256](validation/complex-chinese-sources.json) · [Full measured results](validation/complex-chinese-results.json) · [Earlier Chinese validation](CHINESE_DETAIL_VALIDATION.en.md)
 
+> Follow-up: [embedded font and CNC drawing validation](FONT_RECOVERY_VALIDATION.en.md) independently recovered the missing-ToUnicode source glyph mapping on additional sheets. This report retains its original measurements.
+
 ## Scope
 
 30 publicly accessible engineering sheets and manufacturer reference pages, containing 422,350 PyMuPDF source drawing paths, all real: a complete 14-sheet steelwork package (notes, grids, beam/column connections and details); seven pump-station construction sheets; two Grundfos sectional equipment drawings and parts lists; five Danfoss steering/valve/butterfly reference pages; one waterworks layout; one steel enclosure detail. Manufacturer illustrations are distinguished from construction sheets. The 91,885-path maximum is a dense **steelwork technical notes and table sheet**, not an assembly view. The largest graphical steelwork sheet has 28,650 paths.

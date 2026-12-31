@@ -32,6 +32,8 @@ Recover editable CAD geometry from a printed or exported **vector PDF** when the
 
 **[Complex Chinese engineering drawing validation](./docs/COMPLEX_CHINESE_VALIDATION.en.md)**: complete steelwork and pump-station drawings, equipment sections; measured large-sheet performance and annotation limits.
 
+**[Embedded font and CNC drawing validation](./docs/FONT_RECOVERY_VALIDATION.en.md)**: source-backed Unicode recovery for actual pump-station electrical drawings, specification punctuation and outline-dimension consistency, with open CNC manufacturing drawing read-back and comparison.
+
 **[Native dimension association and multi-page scaling](./docs/METRIC_VALIDATION.en.md)**: actual PV drawing label-association corrections, per-page measurement-factor isolation, 10 engineering files/16 pages with independently measured dimensions and honest fallback.
 
 **[Color, layer and dense-drawing fidelity verification](./docs/FIDELITY_VALIDATION.en.md)**: actual source RGB restored, Illustrator layer preservation, dense schematic speed and independently verified geometry/labels; 13 new full-source documents and honest hybrid-raster limitations.

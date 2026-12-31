@@ -2,6 +2,8 @@
 
 [English](COMPLEX_CHINESE_VALIDATION.en.md) · [来源及原PDF/提取页SHA256](validation/complex-chinese-sources.json) · [完整实测数据](validation/complex-chinese-results.json) · [基础中文专项](CHINESE_DETAIL_VALIDATION.md)
 
+> 后续复测：[源字体反查与 CNC 工程图验证](FONT_RECOVERY_VALIDATION.md) 已在新增资料中恢复该批缺失 ToUnicode 的真实字形映射；本页保留当时测量结果。
+
 ## 真实测试范围
 
 30张实际公开工程图纸及设备资料，累计 422,350 条 PyMuPDF 源绘图路径，非合成样例：完整14页钢结构施工图（含总体说明、轴网、钢梁柱节点和详图）；7页排水泵站施工图；格兰富泵剖面及零部件清单2页；丹佛斯液压转向器、阀门、蝶阀资料5页；水厂布置1页；钢结构围挡详图1页。厂家资料与完整CAD施工图分列。最大91,885路径页是**密集钢结构技术说明与表格**，不是机械装配视图。钢结构施工图实际图形页最高28,650路径。

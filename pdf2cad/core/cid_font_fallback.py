@@ -187,6 +187,52 @@ def detect_untrusted_cid_fonts(raw_chars, text_groups):
     return untrusted
 
 
+def recover_embedded_cid_unicode_map(font_bytes, cid_to_gid=None):
+    """Invert the embedded TrueType Unicode cmap through the PDF CID→GID map.
+
+    Only a unique Unicode scalar for a nonzero glyph is evidence. Conflicts
+    between Unicode subtables/aliases, absent glyphs, private-use values and
+    malformed CID maps are intentionally unresolved. No external font,
+    character-shape guess, or PDF BaseFont-name heuristic is used.
+    """
+    from fontTools.ttLib import TTFont
+
+    with TTFont(io.BytesIO(font_bytes), lazy=True) as font:
+        if "cmap" not in font or "glyf" not in font:
+            return {}
+        glyph_to_chars = defaultdict(set)
+        for table in font["cmap"].tables:
+            if not table.isUnicode() or not hasattr(table, "cmap"):
+                continue
+            for code, glyph in table.cmap.items():
+                if not isinstance(code, int) or not (0 <= code <= 0x10FFFF):
+                    continue
+                glyph_to_chars[glyph].add(code)
+        gid_to_char = {}
+        for glyph, codepoints in glyph_to_chars.items():
+            if len(codepoints) != 1:
+                continue
+            code = next(iter(codepoints))
+            ch = chr(code)
+            if not (ch.isprintable() or ch == " ") or code == 0xFFFD:
+                continue
+            if 0xE000 <= code <= 0xF8FF or 0xF0000 <= code <= 0x10FFFD:
+                continue
+            gid = font.getGlyphID(glyph)
+            if gid > 0:
+                gid_to_char[gid] = ch
+
+        if cid_to_gid is None:
+            return {gid: ch for gid, ch in gid_to_char.items() if gid <= 0xFFFF}
+        if len(cid_to_gid) % 2 or len(cid_to_gid) > 2 * 65536:
+            return {}
+        return {
+            cid: gid_to_char[gid]
+            for cid, (gid,) in enumerate(struct.iter_unpack(">H", cid_to_gid))
+            if gid in gid_to_char
+        }
+
+
 def recover_cid_unicode_from_glyphs(ttfont, gid):
     """可选扩展接口：基于嵌入字形轮廓相似度反查常见中文字体 Unicode（默认返回 None，直接走 1:1 矢量轮廓保真）。"""
     return None

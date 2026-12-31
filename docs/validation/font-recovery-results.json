@@ -1,0 +1,2846 @@
+[
+  {
+    "id": "station102",
+    "source_url": "https://www.szzyjy.com.cn/uploadfile/0a554c3b-46ec-4cd0-b404-abba18de1fbb/%E5%A4%A7%E5%90%8C%E8%B7%AF%E4%B8%8B%E7%A9%BF%E9%9B%A8%E6%B0%B4%E7%AE%A1%E6%8F%90%E5%8D%87%E6%94%B9%E9%80%A0%E9%A1%B9%E7%9B%AE%E6%8B%9B%E6%A0%87%E5%9B%BE%E7%BA%B8.pdf#page=102",
+    "page": 102,
+    "source_sha256": "d5abd1495e0c28224fd14c01bcf8e1af2ee5071e1d60a3e8ac0d4e4628ee98f2",
+    "original_sha256": "67e61fe21084e1d1ae37be8dc2dbc21287cfb28aa517f0d4a4b78c9c7e02a42f",
+    "source_paths": 6284,
+    "source_images": 1,
+    "license": "public access; redistribution permission not established",
+    "baseline": {
+      "dxfversion": "AC1032",
+      "sha256": "963d78f649b2bd31131bb11226de38e1776b4904eb6b75aee54beca07dda4667",
+      "size_bytes": 5686191,
+      "entities": 3112,
+      "types": {
+        "INSERT": 114,
+        "LINE": 1726,
+        "CIRCLE": 43,
+        "ARC": 143,
+        "LWPOLYLINE": 796,
+        "HATCH": 195,
+        "TEXT": 95
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "editable_text_runs": 95,
+      "han_occurrences": 0,
+      "han_distinct": 0,
+      "literal_slashes": 0,
+      "fallback_groups": 65,
+      "skipped_groups": 0,
+      "candidate_outline_strokes": 2116,
+      "native_dims": 0,
+      "parseable": 0,
+      "mismatch": 0,
+      "dimensions": [],
+      "seconds": 11.02245997099999,
+      "scale": 0.3528,
+      "text_examples": [
+        "YJV22-8.715kV-3*95",
+        "YJV22-8.715kV-3*95",
+        "YJV22-8.715kV-3*95",
+        "YJV22-8.715kV-3*95"
+      ]
+    },
+    "candidate": {
+      "dxfversion": "AC1032",
+      "sha256": "b65ee9e3d8fc764f8959e716588119e7ffff99db6d8e7569eb3fc8e4c684953e",
+      "size_bytes": 2782859,
+      "entities": 3022,
+      "types": {
+        "INSERT": 49,
+        "LINE": 1667,
+        "CIRCLE": 43,
+        "ARC": 143,
+        "LWPOLYLINE": 767,
+        "HATCH": 195,
+        "TEXT": 158
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "editable_text_runs": 158,
+      "han_occurrences": 235,
+      "han_distinct": 107,
+      "literal_slashes": 32,
+      "fallback_groups": 0,
+      "skipped_groups": 0,
+      "candidate_outline_strokes": 775,
+      "native_dims": 0,
+      "parseable": 0,
+      "mismatch": 0,
+      "dimensions": [],
+      "seconds": 11.544126449000032,
+      "scale": 0.3528,
+      "text_examples": [
+        "YJV22-8.7/15kV-3*95",
+        "YJV22-8.7/15kV-3*95",
+        "YJV22-8.7/15kV-3*95",
+        "主变柜",
+        "YJV22-8.7/15kV-3*95",
+        "额定短时耐受电流:"
+      ]
+    }
+  },
+  {
+    "id": "station103",
+    "source_url": "https://www.szzyjy.com.cn/uploadfile/0a554c3b-46ec-4cd0-b404-abba18de1fbb/%E5%A4%A7%E5%90%8C%E8%B7%AF%E4%B8%8B%E7%A9%BF%E9%9B%A8%E6%B0%B4%E7%AE%A1%E6%8F%90%E5%8D%87%E6%94%B9%E9%80%A0%E9%A1%B9%E7%9B%AE%E6%8B%9B%E6%A0%87%E5%9B%BE%E7%BA%B8.pdf#page=103",
+    "page": 103,
+    "source_sha256": "359f9cc9568f9f0439ab25270b4318366518e1d00c6e6f40ddd2c9d4131b602b",
+    "original_sha256": "67e61fe21084e1d1ae37be8dc2dbc21287cfb28aa517f0d4a4b78c9c7e02a42f",
+    "source_paths": 7216,
+    "source_images": 1,
+    "license": "public access; redistribution permission not established",
+    "baseline": {
+      "dxfversion": "AC1032",
+      "sha256": "3410c10ea3dd28de06d655322aeaafda9de2d389435703f11f685bf0faa0d3f8",
+      "size_bytes": 8409982,
+      "entities": 3883,
+      "types": {
+        "INSERT": 53,
+        "LINE": 1898,
+        "CIRCLE": 26,
+        "ARC": 273,
+        "LWPOLYLINE": 341,
+        "HATCH": 1290,
+        "TEXT": 2
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "editable_text_runs": 2,
+      "han_occurrences": 0,
+      "han_distinct": 0,
+      "literal_slashes": 0,
+      "fallback_groups": 2,
+      "skipped_groups": 0,
+      "candidate_outline_strokes": 745,
+      "native_dims": 0,
+      "parseable": 0,
+      "mismatch": 0,
+      "dimensions": [],
+      "seconds": 19.096743653000033,
+      "scale": 0.3528,
+      "text_examples": [
+        "MCCB-10004340"
+      ]
+    },
+    "candidate": {
+      "dxfversion": "AC1032",
+      "sha256": "7b786f9dd815b57e4d6ad4181431c24898ef3603a5744ebd3031cb3f8c68da17",
+      "size_bytes": 8358658,
+      "entities": 3883,
+      "types": {
+        "INSERT": 51,
+        "LINE": 1898,
+        "CIRCLE": 26,
+        "ARC": 273,
+        "LWPOLYLINE": 341,
+        "HATCH": 1290,
+        "TEXT": 4
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "editable_text_runs": 4,
+      "han_occurrences": 5,
+      "han_distinct": 5,
+      "literal_slashes": 1,
+      "fallback_groups": 0,
+      "skipped_groups": 0,
+      "candidate_outline_strokes": 722,
+      "native_dims": 0,
+      "parseable": 0,
+      "mismatch": 0,
+      "dimensions": [],
+      "seconds": 18.016727348000018,
+      "scale": 0.3528,
+      "text_examples": [
+        "MCCB-1000/4340",
+        "厂家配供"
+      ]
+    }
+  },
+  {
+    "id": "station107",
+    "source_url": "https://www.szzyjy.com.cn/uploadfile/0a554c3b-46ec-4cd0-b404-abba18de1fbb/%E5%A4%A7%E5%90%8C%E8%B7%AF%E4%B8%8B%E7%A9%BF%E9%9B%A8%E6%B0%B4%E7%AE%A1%E6%8F%90%E5%8D%87%E6%94%B9%E9%80%A0%E9%A1%B9%E7%9B%AE%E6%8B%9B%E6%A0%87%E5%9B%BE%E7%BA%B8.pdf#page=107",
+    "page": 107,
+    "source_sha256": "558e0e4ea641ccaf3643b4dcabc908ed2417890068d17d3988cef5145b6a1299",
+    "original_sha256": "67e61fe21084e1d1ae37be8dc2dbc21287cfb28aa517f0d4a4b78c9c7e02a42f",
+    "source_paths": 7277,
+    "source_images": 1,
+    "license": "public access; redistribution permission not established",
+    "baseline": {
+      "dxfversion": "AC1032",
+      "sha256": "25d546f9959e789424eee98ad96984b518ca6551994d5eb0dbf79fecf6091b0b",
+      "size_bytes": 2668517,
+      "entities": 2130,
+      "types": {
+        "INSERT": 79,
+        "LINE": 1464,
+        "ARC": 49,
+        "LWPOLYLINE": 348,
+        "HATCH": 190
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "editable_text_runs": 0,
+      "han_occurrences": 0,
+      "han_distinct": 0,
+      "literal_slashes": 0,
+      "fallback_groups": 0,
+      "skipped_groups": 0,
+      "candidate_outline_strokes": 1289,
+      "native_dims": 0,
+      "parseable": 0,
+      "mismatch": 0,
+      "dimensions": [],
+      "seconds": 6.488848503999975,
+      "scale": 0.3528,
+      "text_examples": []
+    },
+    "candidate": {
+      "dxfversion": "AC1032",
+      "sha256": "25d546f9959e789424eee98ad96984b518ca6551994d5eb0dbf79fecf6091b0b",
+      "size_bytes": 2668517,
+      "entities": 2130,
+      "types": {
+        "INSERT": 79,
+        "LINE": 1464,
+        "ARC": 49,
+        "LWPOLYLINE": 348,
+        "HATCH": 190
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "editable_text_runs": 0,
+      "han_occurrences": 0,
+      "han_distinct": 0,
+      "literal_slashes": 0,
+      "fallback_groups": 0,
+      "skipped_groups": 0,
+      "candidate_outline_strokes": 1289,
+      "native_dims": 0,
+      "parseable": 0,
+      "mismatch": 0,
+      "dimensions": [],
+      "seconds": 7.058750959999998,
+      "scale": 0.3528,
+      "text_examples": []
+    }
+  },
+  {
+    "id": "station108",
+    "source_url": "https://www.szzyjy.com.cn/uploadfile/0a554c3b-46ec-4cd0-b404-abba18de1fbb/%E5%A4%A7%E5%90%8C%E8%B7%AF%E4%B8%8B%E7%A9%BF%E9%9B%A8%E6%B0%B4%E7%AE%A1%E6%8F%90%E5%8D%87%E6%94%B9%E9%80%A0%E9%A1%B9%E7%9B%AE%E6%8B%9B%E6%A0%87%E5%9B%BE%E7%BA%B8.pdf#page=108",
+    "page": 108,
+    "source_sha256": "a7dc84ea20d7291ad865780e64c6617836e89e31b71f3bdd66b2c45046705b2e",
+    "original_sha256": "67e61fe21084e1d1ae37be8dc2dbc21287cfb28aa517f0d4a4b78c9c7e02a42f",
+    "source_paths": 6281,
+    "source_images": 1,
+    "license": "public access; redistribution permission not established",
+    "baseline": {
+      "dxfversion": "AC1032",
+      "sha256": "8829c11f755f974c0b089ae4852656dbdd73cb372f489ac2683f6c9fc76b5499",
+      "size_bytes": 2765918,
+      "entities": 1719,
+      "types": {
+        "INSERT": 42,
+        "LINE": 1336,
+        "CIRCLE": 4,
+        "ARC": 47,
+        "LWPOLYLINE": 126,
+        "HATCH": 164
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "editable_text_runs": 0,
+      "han_occurrences": 0,
+      "han_distinct": 0,
+      "literal_slashes": 0,
+      "fallback_groups": 7,
+      "skipped_groups": 0,
+      "candidate_outline_strokes": 947,
+      "native_dims": 0,
+      "parseable": 0,
+      "mismatch": 0,
+      "dimensions": [],
+      "seconds": 7.342881523000017,
+      "scale": 0.3528,
+      "text_examples": []
+    },
+    "candidate": {
+      "dxfversion": "AC1032",
+      "sha256": "8047db32affff692b21630c477d2440d093331025e03efae09593b4e6a65514f",
+      "size_bytes": 2282160,
+      "entities": 2031,
+      "types": {
+        "INSERT": 28,
+        "LINE": 1565,
+        "CIRCLE": 4,
+        "ARC": 47,
+        "LWPOLYLINE": 216,
+        "HATCH": 164,
+        "TEXT": 7
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "editable_text_runs": 7,
+      "han_occurrences": 20,
+      "han_distinct": 19,
+      "literal_slashes": 0,
+      "fallback_groups": 0,
+      "skipped_groups": 0,
+      "candidate_outline_strokes": 706,
+      "native_dims": 0,
+      "parseable": 0,
+      "mismatch": 0,
+      "dimensions": [],
+      "seconds": 6.569166241000005,
+      "scale": 0.3528,
+      "text_examples": []
+    }
+  },
+  {
+    "id": "station109",
+    "source_url": "https://www.szzyjy.com.cn/uploadfile/0a554c3b-46ec-4cd0-b404-abba18de1fbb/%E5%A4%A7%E5%90%8C%E8%B7%AF%E4%B8%8B%E7%A9%BF%E9%9B%A8%E6%B0%B4%E7%AE%A1%E6%8F%90%E5%8D%87%E6%94%B9%E9%80%A0%E9%A1%B9%E7%9B%AE%E6%8B%9B%E6%A0%87%E5%9B%BE%E7%BA%B8.pdf#page=109",
+    "page": 109,
+    "source_sha256": "5ed11d0010e99c5b1fd2483a7ce204e009898cdf2bd135d27d72b380b7a2e981",
+    "original_sha256": "67e61fe21084e1d1ae37be8dc2dbc21287cfb28aa517f0d4a4b78c9c7e02a42f",
+    "source_paths": 9347,
+    "source_images": 1,
+    "license": "public access; redistribution permission not established",
+    "baseline": {
+      "dxfversion": "AC1032",
+      "sha256": "f6c90753f2a25fa60548f863c655366c803dcf5b663849fcb8d7f75fcb6a5bf5",
+      "size_bytes": 3372923,
+      "entities": 2288,
+      "types": {
+        "DIMENSION": 8,
+        "INSERT": 184,
+        "LINE": 1412,
+        "ARC": 47,
+        "LWPOLYLINE": 344,
+        "HATCH": 293
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "editable_text_runs": 0,
+      "han_occurrences": 0,
+      "han_distinct": 0,
+      "literal_slashes": 0,
+      "fallback_groups": 0,
+      "skipped_groups": 0,
+      "candidate_outline_strokes": 3014,
+      "native_dims": 8,
+      "parseable": 8,
+      "mismatch": 4,
+      "dimensions": [
+        {
+          "label": "1600",
+          "dimension_type": 0,
+          "effective": 1600.97803992,
+          "nominal": 1600.0,
+          "mismatch": false
+        },
+        {
+          "label": "120",
+          "dimension_type": 0,
+          "effective": 106.54847879999996,
+          "nominal": 120.0,
+          "mismatch": true
+        },
+        {
+          "label": "060",
+          "dimension_type": 0,
+          "effective": 1121.0100515999995,
+          "nominal": 60.0,
+          "mismatch": true
+        },
+        {
+          "label": "840",
+          "dimension_type": 0,
+          "effective": 925.42263552,
+          "nominal": 840.0,
+          "mismatch": true
+        },
+        {
+          "label": "889.7",
+          "dimension_type": 0,
+          "effective": 889.4062483199999,
+          "nominal": 889.7,
+          "mismatch": false
+        },
+        {
+          "label": "1419.1",
+          "dimension_type": 0,
+          "effective": 1419.1472767199998,
+          "nominal": 1419.1,
+          "mismatch": false
+        },
+        {
+          "label": "200",
+          "dimension_type": 0,
+          "effective": 177.83209343999997,
+          "nominal": 200.0,
+          "mismatch": true
+        },
+        {
+          "label": "1500",
+          "dimension_type": 1,
+          "effective": 1499.9990510848143,
+          "nominal": 1500.0,
+          "mismatch": false
+        }
+      ],
+      "seconds": 7.579384549999986,
+      "scale": 0.3528,
+      "text_examples": []
+    },
+    "candidate": {
+      "dxfversion": "AC1032",
+      "sha256": "c12d0817a06a10245fa895146bd49e5a8cc83baea4c1231f08bb256eddb96f8e",
+      "size_bytes": 3371486,
+      "entities": 2304,
+      "types": {
+        "DIMENSION": 4,
+        "INSERT": 188,
+        "LINE": 1424,
+        "ARC": 47,
+        "LWPOLYLINE": 348,
+        "HATCH": 293
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "editable_text_runs": 0,
+      "han_occurrences": 0,
+      "han_distinct": 0,
+      "literal_slashes": 0,
+      "fallback_groups": 0,
+      "skipped_groups": 0,
+      "candidate_outline_strokes": 3026,
+      "native_dims": 4,
+      "parseable": 4,
+      "mismatch": 0,
+      "dimensions": [
+        {
+          "label": "1600",
+          "dimension_type": 0,
+          "effective": 1600.97803992,
+          "nominal": 1600.0,
+          "mismatch": false
+        },
+        {
+          "label": "889.7",
+          "dimension_type": 0,
+          "effective": 889.4062483199999,
+          "nominal": 889.7,
+          "mismatch": false
+        },
+        {
+          "label": "1419.1",
+          "dimension_type": 0,
+          "effective": 1419.1472767199998,
+          "nominal": 1419.1,
+          "mismatch": false
+        },
+        {
+          "label": "1500",
+          "dimension_type": 1,
+          "effective": 1499.9990510848143,
+          "nominal": 1500.0,
+          "mismatch": false
+        }
+      ],
+      "seconds": 8.33696202200008,
+      "scale": 0.3528,
+      "text_examples": []
+    }
+  },
+  {
+    "id": "station110",
+    "source_url": "https://www.szzyjy.com.cn/uploadfile/0a554c3b-46ec-4cd0-b404-abba18de1fbb/%E5%A4%A7%E5%90%8C%E8%B7%AF%E4%B8%8B%E7%A9%BF%E9%9B%A8%E6%B0%B4%E7%AE%A1%E6%8F%90%E5%8D%87%E6%94%B9%E9%80%A0%E9%A1%B9%E7%9B%AE%E6%8B%9B%E6%A0%87%E5%9B%BE%E7%BA%B8.pdf#page=110",
+    "page": 110,
+    "source_sha256": "c8e271195a47f814f9b1aa31af5e8572ffbe97659b09038c23233f50f9617053",
+    "original_sha256": "67e61fe21084e1d1ae37be8dc2dbc21287cfb28aa517f0d4a4b78c9c7e02a42f",
+    "source_paths": 10372,
+    "source_images": 1,
+    "license": "public access; redistribution permission not established",
+    "baseline": {
+      "dxfversion": "AC1032",
+      "sha256": "2f8aeb569d11318d204e736e51a9ce5ca7c85a81d6ebb5daaa74856c0332c01f",
+      "size_bytes": 5214636,
+      "entities": 2326,
+      "types": {
+        "INSERT": 110,
+        "LINE": 1439,
+        "CIRCLE": 22,
+        "ARC": 51,
+        "LWPOLYLINE": 425,
+        "HATCH": 279
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "editable_text_runs": 0,
+      "han_occurrences": 0,
+      "han_distinct": 0,
+      "literal_slashes": 0,
+      "fallback_groups": 11,
+      "skipped_groups": 0,
+      "candidate_outline_strokes": 3051,
+      "native_dims": 0,
+      "parseable": 0,
+      "mismatch": 0,
+      "dimensions": [],
+      "seconds": 9.799096269000017,
+      "scale": 0.3528,
+      "text_examples": []
+    },
+    "candidate": {
+      "dxfversion": "AC1032",
+      "sha256": "a6e842f034bc75bc24b0dd308501420a04ecc48bd2daba1687a09c3530e8bb2b",
+      "size_bytes": 3290189,
+      "entities": 2753,
+      "types": {
+        "INSERT": 72,
+        "LINE": 1622,
+        "CIRCLE": 22,
+        "ARC": 50,
+        "LWPOLYLINE": 697,
+        "HATCH": 279,
+        "TEXT": 11
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "editable_text_runs": 11,
+      "han_occurrences": 156,
+      "han_distinct": 91,
+      "literal_slashes": 1,
+      "fallback_groups": 0,
+      "skipped_groups": 0,
+      "candidate_outline_strokes": 1433,
+      "native_dims": 0,
+      "parseable": 0,
+      "mismatch": 0,
+      "dimensions": [],
+      "seconds": 9.048359473000005,
+      "scale": 0.3528,
+      "text_examples": [
+        "3)高压出线柜至变压器所需电缆为YJV22-8.7/15kV-3x95，"
+      ]
+    }
+  },
+  {
+    "id": "station111",
+    "source_url": "https://www.szzyjy.com.cn/uploadfile/0a554c3b-46ec-4cd0-b404-abba18de1fbb/%E5%A4%A7%E5%90%8C%E8%B7%AF%E4%B8%8B%E7%A9%BF%E9%9B%A8%E6%B0%B4%E7%AE%A1%E6%8F%90%E5%8D%87%E6%94%B9%E9%80%A0%E9%A1%B9%E7%9B%AE%E6%8B%9B%E6%A0%87%E5%9B%BE%E7%BA%B8.pdf#page=111",
+    "page": 111,
+    "source_sha256": "1922c63bd8bd4c993138f4a5bdcbf51777133cc72722416762bda3f28e8c53ed",
+    "original_sha256": "67e61fe21084e1d1ae37be8dc2dbc21287cfb28aa517f0d4a4b78c9c7e02a42f",
+    "source_paths": 6867,
+    "source_images": 1,
+    "license": "public access; redistribution permission not established",
+    "baseline": {
+      "dxfversion": "AC1032",
+      "sha256": "91dbfe5d64351c2001ceafde224cde637673085535a207e6d1b31064bc7c5702",
+      "size_bytes": 2977636,
+      "entities": 2378,
+      "types": {
+        "DIMENSION": 5,
+        "INSERT": 68,
+        "LINE": 1819,
+        "CIRCLE": 10,
+        "ARC": 49,
+        "LWPOLYLINE": 238,
+        "HATCH": 185,
+        "TEXT": 4
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "editable_text_runs": 4,
+      "han_occurrences": 0,
+      "han_distinct": 0,
+      "literal_slashes": 0,
+      "fallback_groups": 4,
+      "skipped_groups": 0,
+      "candidate_outline_strokes": 1733,
+      "native_dims": 5,
+      "parseable": 0,
+      "mismatch": 0,
+      "dimensions": [
+        {
+          "label": "",
+          "dimension_type": 0,
+          "effective": 74.9511,
+          "nominal": null,
+          "mismatch": false
+        },
+        {
+          "label": "",
+          "dimension_type": 0,
+          "effective": 11.9803,
+          "nominal": null,
+          "mismatch": false
+        },
+        {
+          "label": "",
+          "dimension_type": 0,
+          "effective": 8.995799999999988,
+          "nominal": null,
+          "mismatch": false
+        },
+        {
+          "label": "",
+          "dimension_type": 0,
+          "effective": 59.96510000000001,
+          "nominal": null,
+          "mismatch": false
+        },
+        {
+          "label": "",
+          "dimension_type": 0,
+          "effective": 11.9803,
+          "nominal": null,
+          "mismatch": false
+        }
+      ],
+      "seconds": 7.00426878899998,
+      "scale": 0.3528,
+      "text_examples": []
+    },
+    "candidate": {
+      "dxfversion": "AC1032",
+      "sha256": "c9e0015e123becb4f9bdc2abb5685b56007d79c3d22c73846b9946965f23df41",
+      "size_bytes": 2684580,
+      "entities": 2378,
+      "types": {
+        "DIMENSION": 5,
+        "INSERT": 64,
+        "LINE": 1819,
+        "CIRCLE": 10,
+        "ARC": 49,
+        "LWPOLYLINE": 238,
+        "HATCH": 185,
+        "TEXT": 8
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "editable_text_runs": 8,
+      "han_occurrences": 28,
+      "han_distinct": 24,
+      "literal_slashes": 0,
+      "fallback_groups": 0,
+      "skipped_groups": 0,
+      "candidate_outline_strokes": 1604,
+      "native_dims": 5,
+      "parseable": 0,
+      "mismatch": 0,
+      "dimensions": [
+        {
+          "label": "",
+          "dimension_type": 0,
+          "effective": 74.9511,
+          "nominal": null,
+          "mismatch": false
+        },
+        {
+          "label": "",
+          "dimension_type": 0,
+          "effective": 11.9803,
+          "nominal": null,
+          "mismatch": false
+        },
+        {
+          "label": "",
+          "dimension_type": 0,
+          "effective": 8.995799999999988,
+          "nominal": null,
+          "mismatch": false
+        },
+        {
+          "label": "",
+          "dimension_type": 0,
+          "effective": 59.96510000000001,
+          "nominal": null,
+          "mismatch": false
+        },
+        {
+          "label": "",
+          "dimension_type": 0,
+          "effective": 11.9803,
+          "nominal": null,
+          "mismatch": false
+        }
+      ],
+      "seconds": 7.144311771000048,
+      "scale": 0.3528,
+      "text_examples": []
+    }
+  },
+  {
+    "id": "station112",
+    "source_url": "https://www.szzyjy.com.cn/uploadfile/0a554c3b-46ec-4cd0-b404-abba18de1fbb/%E5%A4%A7%E5%90%8C%E8%B7%AF%E4%B8%8B%E7%A9%BF%E9%9B%A8%E6%B0%B4%E7%AE%A1%E6%8F%90%E5%8D%87%E6%94%B9%E9%80%A0%E9%A1%B9%E7%9B%AE%E6%8B%9B%E6%A0%87%E5%9B%BE%E7%BA%B8.pdf#page=112",
+    "page": 112,
+    "source_sha256": "092b867ef99b0134d5feaf61259b1c8c418a16b89c2b3dbd522ca9f5c78c2174",
+    "original_sha256": "67e61fe21084e1d1ae37be8dc2dbc21287cfb28aa517f0d4a4b78c9c7e02a42f",
+    "source_paths": 5653,
+    "source_images": 1,
+    "license": "public access; redistribution permission not established",
+    "baseline": {
+      "dxfversion": "AC1032",
+      "sha256": "06a596812cb2ca29543ba988929d55a7b24310c0c0103ffbe5404bf40766e3a3",
+      "size_bytes": 4891963,
+      "entities": 2004,
+      "types": {
+        "INSERT": 77,
+        "LINE": 1502,
+        "CIRCLE": 7,
+        "ARC": 59,
+        "LWPOLYLINE": 162,
+        "HATCH": 185,
+        "TEXT": 12
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "editable_text_runs": 12,
+      "han_occurrences": 0,
+      "han_distinct": 0,
+      "literal_slashes": 0,
+      "fallback_groups": 38,
+      "skipped_groups": 0,
+      "candidate_outline_strokes": 2532,
+      "native_dims": 0,
+      "parseable": 0,
+      "mismatch": 0,
+      "dimensions": [],
+      "seconds": 7.717070635000027,
+      "scale": 0.3528,
+      "text_examples": []
+    },
+    "candidate": {
+      "dxfversion": "AC1032",
+      "sha256": "5e4203c64d6a1ed8750f0dce301c9cb038167f6136057b0ddd4e93ca19db6c9d",
+      "size_bytes": 2567919,
+      "entities": 1967,
+      "types": {
+        "INSERT": 40,
+        "LINE": 1480,
+        "CIRCLE": 7,
+        "ARC": 59,
+        "LWPOLYLINE": 150,
+        "HATCH": 185,
+        "TEXT": 46
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "editable_text_runs": 46,
+      "han_occurrences": 197,
+      "han_distinct": 101,
+      "literal_slashes": 0,
+      "fallback_groups": 0,
+      "skipped_groups": 0,
+      "candidate_outline_strokes": 1444,
+      "native_dims": 0,
+      "parseable": 0,
+      "mismatch": 0,
+      "dimensions": [],
+      "seconds": 6.817493428000034,
+      "scale": 0.3528,
+      "text_examples": []
+    }
+  },
+  {
+    "id": "station113",
+    "source_url": "https://www.szzyjy.com.cn/uploadfile/0a554c3b-46ec-4cd0-b404-abba18de1fbb/%E5%A4%A7%E5%90%8C%E8%B7%AF%E4%B8%8B%E7%A9%BF%E9%9B%A8%E6%B0%B4%E7%AE%A1%E6%8F%90%E5%8D%87%E6%94%B9%E9%80%A0%E9%A1%B9%E7%9B%AE%E6%8B%9B%E6%A0%87%E5%9B%BE%E7%BA%B8.pdf#page=113",
+    "page": 113,
+    "source_sha256": "f9a68ec470c0d22c14aa48b67bec78c873f86a68422ceed3c714940b11d71022",
+    "original_sha256": "67e61fe21084e1d1ae37be8dc2dbc21287cfb28aa517f0d4a4b78c9c7e02a42f",
+    "source_paths": 5984,
+    "source_images": 1,
+    "license": "public access; redistribution permission not established",
+    "baseline": {
+      "dxfversion": "AC1032",
+      "sha256": "ddb3e14762916d363c70c1f066e0eb71cf05bd81103e28dad563b3c1775c6d5b",
+      "size_bytes": 6251645,
+      "entities": 2581,
+      "types": {
+        "INSERT": 43,
+        "LINE": 1382,
+        "CIRCLE": 16,
+        "ARC": 85,
+        "LWPOLYLINE": 153,
+        "HATCH": 902
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "editable_text_runs": 0,
+      "han_occurrences": 0,
+      "han_distinct": 0,
+      "literal_slashes": 0,
+      "fallback_groups": 0,
+      "skipped_groups": 0,
+      "candidate_outline_strokes": 849,
+      "native_dims": 0,
+      "parseable": 0,
+      "mismatch": 0,
+      "dimensions": [],
+      "seconds": 14.31873778499994,
+      "scale": 0.3528,
+      "text_examples": []
+    },
+    "candidate": {
+      "dxfversion": "AC1032",
+      "sha256": "ddb3e14762916d363c70c1f066e0eb71cf05bd81103e28dad563b3c1775c6d5b",
+      "size_bytes": 6251645,
+      "entities": 2581,
+      "types": {
+        "INSERT": 43,
+        "LINE": 1382,
+        "CIRCLE": 16,
+        "ARC": 85,
+        "LWPOLYLINE": 153,
+        "HATCH": 902
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "editable_text_runs": 0,
+      "han_occurrences": 0,
+      "han_distinct": 0,
+      "literal_slashes": 0,
+      "fallback_groups": 0,
+      "skipped_groups": 0,
+      "candidate_outline_strokes": 849,
+      "native_dims": 0,
+      "parseable": 0,
+      "mismatch": 0,
+      "dimensions": [],
+      "seconds": 14.765715140999987,
+      "scale": 0.3528,
+      "text_examples": []
+    }
+  },
+  {
+    "id": "station114",
+    "source_url": "https://www.szzyjy.com.cn/uploadfile/0a554c3b-46ec-4cd0-b404-abba18de1fbb/%E5%A4%A7%E5%90%8C%E8%B7%AF%E4%B8%8B%E7%A9%BF%E9%9B%A8%E6%B0%B4%E7%AE%A1%E6%8F%90%E5%8D%87%E6%94%B9%E9%80%A0%E9%A1%B9%E7%9B%AE%E6%8B%9B%E6%A0%87%E5%9B%BE%E7%BA%B8.pdf#page=114",
+    "page": 114,
+    "source_sha256": "a6486c479c8ac2f71dd479748c1de75eaba19f5d77418c062308c5476872e437",
+    "original_sha256": "67e61fe21084e1d1ae37be8dc2dbc21287cfb28aa517f0d4a4b78c9c7e02a42f",
+    "source_paths": 8217,
+    "source_images": 1,
+    "license": "public access; redistribution permission not established",
+    "baseline": {
+      "dxfversion": "AC1032",
+      "sha256": "9c6f983ba03a73f3d02107735f4bf204d916b82d3163babd712322667a3e9325",
+      "size_bytes": 3953393,
+      "entities": 4058,
+      "types": {
+        "INSERT": 84,
+        "LINE": 3589,
+        "ARC": 69,
+        "LWPOLYLINE": 142,
+        "HATCH": 174
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "editable_text_runs": 0,
+      "han_occurrences": 0,
+      "han_distinct": 0,
+      "literal_slashes": 0,
+      "fallback_groups": 8,
+      "skipped_groups": 0,
+      "candidate_outline_strokes": 2042,
+      "native_dims": 0,
+      "parseable": 0,
+      "mismatch": 0,
+      "dimensions": [],
+      "seconds": 8.231922081999983,
+      "scale": 0.3528,
+      "text_examples": []
+    },
+    "candidate": {
+      "dxfversion": "AC1032",
+      "sha256": "f07c8c1149dbe0d27df6ee99270d565bfcb0e8d9ee059c59f7efb60b19af74c1",
+      "size_bytes": 2771947,
+      "entities": 4438,
+      "types": {
+        "INSERT": 47,
+        "LINE": 3943,
+        "ARC": 53,
+        "LWPOLYLINE": 216,
+        "HATCH": 174,
+        "TEXT": 5
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "editable_text_runs": 5,
+      "han_occurrences": 62,
+      "han_distinct": 47,
+      "literal_slashes": 1,
+      "fallback_groups": 0,
+      "skipped_groups": 0,
+      "candidate_outline_strokes": 1232,
+      "native_dims": 0,
+      "parseable": 0,
+      "mismatch": 0,
+      "dimensions": [],
+      "seconds": 7.9758094899999605,
+      "scale": 0.3528,
+      "text_examples": []
+    }
+  },
+  {
+    "id": "station115",
+    "source_url": "https://www.szzyjy.com.cn/uploadfile/0a554c3b-46ec-4cd0-b404-abba18de1fbb/%E5%A4%A7%E5%90%8C%E8%B7%AF%E4%B8%8B%E7%A9%BF%E9%9B%A8%E6%B0%B4%E7%AE%A1%E6%8F%90%E5%8D%87%E6%94%B9%E9%80%A0%E9%A1%B9%E7%9B%AE%E6%8B%9B%E6%A0%87%E5%9B%BE%E7%BA%B8.pdf#page=115",
+    "page": 115,
+    "source_sha256": "f0ffc97dcf916f959c6deb7463d6a62126dffc01afd11212c05906372c7ee3e2",
+    "original_sha256": "67e61fe21084e1d1ae37be8dc2dbc21287cfb28aa517f0d4a4b78c9c7e02a42f",
+    "source_paths": 8452,
+    "source_images": 1,
+    "license": "public access; redistribution permission not established",
+    "baseline": {
+      "dxfversion": "AC1032",
+      "sha256": "cb108c50612d9bb8447fa6ba53ffeaab5503ed0bbe35f06c3f55ef14dc8c6f6f",
+      "size_bytes": 3930418,
+      "entities": 2127,
+      "types": {
+        "INSERT": 171,
+        "LINE": 1508,
+        "CIRCLE": 20,
+        "ARC": 47,
+        "LWPOLYLINE": 160,
+        "HATCH": 221
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "editable_text_runs": 0,
+      "han_occurrences": 0,
+      "han_distinct": 0,
+      "literal_slashes": 0,
+      "fallback_groups": 28,
+      "skipped_groups": 0,
+      "candidate_outline_strokes": 4224,
+      "native_dims": 0,
+      "parseable": 0,
+      "mismatch": 0,
+      "dimensions": [],
+      "seconds": 8.635610186000008,
+      "scale": 0.3528,
+      "text_examples": []
+    },
+    "candidate": {
+      "dxfversion": "AC1032",
+      "sha256": "72598e2c7fe4163e72801cb8c97c88d8866134eb38f6c95526748c4df3b2f370",
+      "size_bytes": 3150734,
+      "entities": 2306,
+      "types": {
+        "INSERT": 130,
+        "LINE": 1652,
+        "CIRCLE": 20,
+        "ARC": 47,
+        "LWPOLYLINE": 208,
+        "HATCH": 221,
+        "TEXT": 28
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "editable_text_runs": 28,
+      "han_occurrences": 64,
+      "han_distinct": 38,
+      "literal_slashes": 0,
+      "fallback_groups": 0,
+      "skipped_groups": 0,
+      "candidate_outline_strokes": 3750,
+      "native_dims": 0,
+      "parseable": 0,
+      "mismatch": 0,
+      "dimensions": [],
+      "seconds": 8.232862479999994,
+      "scale": 0.3528,
+      "text_examples": []
+    }
+  },
+  {
+    "id": "station116",
+    "source_url": "https://www.szzyjy.com.cn/uploadfile/0a554c3b-46ec-4cd0-b404-abba18de1fbb/%E5%A4%A7%E5%90%8C%E8%B7%AF%E4%B8%8B%E7%A9%BF%E9%9B%A8%E6%B0%B4%E7%AE%A1%E6%8F%90%E5%8D%87%E6%94%B9%E9%80%A0%E9%A1%B9%E7%9B%AE%E6%8B%9B%E6%A0%87%E5%9B%BE%E7%BA%B8.pdf#page=116",
+    "page": 116,
+    "source_sha256": "261b60bda8e12a25ec26b68d4e2cb59acf4b31d67eaeecebd1b6f819a62564c4",
+    "original_sha256": "67e61fe21084e1d1ae37be8dc2dbc21287cfb28aa517f0d4a4b78c9c7e02a42f",
+    "source_paths": 5096,
+    "source_images": 1,
+    "license": "public access; redistribution permission not established",
+    "baseline": {
+      "dxfversion": "AC1032",
+      "sha256": "c6752a6bbb1bf5aa6a60cb7dc64be8a429784ce4c0539f23a9455c9482a5687f",
+      "size_bytes": 3080594,
+      "entities": 1680,
+      "types": {
+        "INSERT": 17,
+        "LINE": 1302,
+        "CIRCLE": 2,
+        "ARC": 48,
+        "LWPOLYLINE": 129,
+        "HATCH": 182
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "editable_text_runs": 0,
+      "han_occurrences": 0,
+      "han_distinct": 0,
+      "literal_slashes": 0,
+      "fallback_groups": 7,
+      "skipped_groups": 0,
+      "candidate_outline_strokes": 969,
+      "native_dims": 0,
+      "parseable": 0,
+      "mismatch": 0,
+      "dimensions": [],
+      "seconds": 6.2565014479999945,
+      "scale": 0.3528,
+      "text_examples": []
+    },
+    "candidate": {
+      "dxfversion": "AC1032",
+      "sha256": "5565b1bf90be04a7003f635bef22f4414d40e543824cfd462b193f414bb15a50",
+      "size_bytes": 2297416,
+      "entities": 2025,
+      "types": {
+        "INSERT": 11,
+        "LINE": 1577,
+        "CIRCLE": 2,
+        "ARC": 48,
+        "LWPOLYLINE": 198,
+        "HATCH": 182,
+        "TEXT": 7
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "editable_text_runs": 7,
+      "han_occurrences": 61,
+      "han_distinct": 35,
+      "literal_slashes": 0,
+      "fallback_groups": 0,
+      "skipped_groups": 0,
+      "candidate_outline_strokes": 608,
+      "native_dims": 0,
+      "parseable": 0,
+      "mismatch": 0,
+      "dimensions": [],
+      "seconds": 6.274164080999981,
+      "scale": 0.3528,
+      "text_examples": []
+    }
+  },
+  {
+    "id": "station118",
+    "source_url": "https://www.szzyjy.com.cn/uploadfile/0a554c3b-46ec-4cd0-b404-abba18de1fbb/%E5%A4%A7%E5%90%8C%E8%B7%AF%E4%B8%8B%E7%A9%BF%E9%9B%A8%E6%B0%B4%E7%AE%A1%E6%8F%90%E5%8D%87%E6%94%B9%E9%80%A0%E9%A1%B9%E7%9B%AE%E6%8B%9B%E6%A0%87%E5%9B%BE%E7%BA%B8.pdf#page=118",
+    "page": 118,
+    "source_sha256": "949cceb38d30629b48929e33449bf762e6becd89845907e4ddb9b266ccf68ab8",
+    "original_sha256": "67e61fe21084e1d1ae37be8dc2dbc21287cfb28aa517f0d4a4b78c9c7e02a42f",
+    "source_paths": 9412,
+    "source_images": 0,
+    "license": "public access; redistribution permission not established",
+    "baseline": {
+      "dxfversion": "AC1032",
+      "sha256": "7502645637969d1c0e00aadb158613806b4aa1987545e6ee38c59250bc91650e",
+      "size_bytes": 3180258,
+      "entities": 7483,
+      "types": {
+        "DIMENSION": 12,
+        "INSERT": 5690,
+        "LINE": 1265,
+        "CIRCLE": 42,
+        "ARC": 53,
+        "LWPOLYLINE": 400,
+        "HATCH": 1,
+        "TEXT": 20
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "editable_text_runs": 20,
+      "han_occurrences": 63,
+      "han_distinct": 48,
+      "literal_slashes": 0,
+      "fallback_groups": 0,
+      "skipped_groups": 0,
+      "candidate_outline_strokes": 8512,
+      "native_dims": 12,
+      "parseable": 12,
+      "mismatch": 1,
+      "dimensions": [
+        {
+          "label": "3000",
+          "dimension_type": 0,
+          "effective": 3001.4333000000006,
+          "nominal": 3000.0,
+          "mismatch": false
+        },
+        {
+          "label": "15000",
+          "dimension_type": 0,
+          "effective": 14998.699999999999,
+          "nominal": 15000.0,
+          "mismatch": false
+        },
+        {
+          "label": "2620",
+          "dimension_type": 0,
+          "effective": 2620.433299999999,
+          "nominal": 2620.0,
+          "mismatch": false
+        },
+        {
+          "label": "2100",
+          "dimension_type": 0,
+          "effective": 2110.3166999999994,
+          "nominal": 2100.0,
+          "mismatch": false
+        },
+        {
+          "label": "3890",
+          "dimension_type": 0,
+          "effective": 3886.199999999997,
+          "nominal": 3890.0,
+          "mismatch": false
+        },
+        {
+          "label": "3390",
+          "dimension_type": 0,
+          "effective": 3384.550000000001,
+          "nominal": 3390.0,
+          "mismatch": false
+        },
+        {
+          "label": "7145.9",
+          "dimension_type": 0,
+          "effective": 7145.866600000001,
+          "nominal": 7145.9,
+          "mismatch": false
+        },
+        {
+          "label": "7265.5",
+          "dimension_type": 0,
+          "effective": 7277.0999999999985,
+          "nominal": 7265.5,
+          "mismatch": false
+        },
+        {
+          "label": "3740.1",
+          "dimension_type": 0,
+          "effective": 3738.0333999999984,
+          "nominal": 3740.1,
+          "mismatch": false
+        },
+        {
+          "label": "3030",
+          "dimension_type": 0,
+          "effective": 3024.716699999999,
+          "nominal": 3030.0,
+          "mismatch": false
+        },
+        {
+          "label": "240",
+          "dimension_type": 0,
+          "effective": 276.51762578634276,
+          "nominal": 240.0,
+          "mismatch": true
+        },
+        {
+          "label": "3530",
+          "dimension_type": 0,
+          "effective": 3530.5999999999985,
+          "nominal": 3530.0,
+          "mismatch": false
+        }
+      ],
+      "seconds": 9.910564465999983,
+      "scale": 35.2778,
+      "text_examples": []
+    },
+    "candidate": {
+      "dxfversion": "AC1032",
+      "sha256": "7502645637969d1c0e00aadb158613806b4aa1987545e6ee38c59250bc91650e",
+      "size_bytes": 3180258,
+      "entities": 7483,
+      "types": {
+        "DIMENSION": 12,
+        "INSERT": 5690,
+        "LINE": 1265,
+        "CIRCLE": 42,
+        "ARC": 53,
+        "LWPOLYLINE": 400,
+        "HATCH": 1,
+        "TEXT": 20
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "editable_text_runs": 20,
+      "han_occurrences": 63,
+      "han_distinct": 48,
+      "literal_slashes": 0,
+      "fallback_groups": 0,
+      "skipped_groups": 0,
+      "candidate_outline_strokes": 8512,
+      "native_dims": 12,
+      "parseable": 12,
+      "mismatch": 1,
+      "dimensions": [
+        {
+          "label": "3000",
+          "dimension_type": 0,
+          "effective": 3001.4333000000006,
+          "nominal": 3000.0,
+          "mismatch": false
+        },
+        {
+          "label": "15000",
+          "dimension_type": 0,
+          "effective": 14998.699999999999,
+          "nominal": 15000.0,
+          "mismatch": false
+        },
+        {
+          "label": "2620",
+          "dimension_type": 0,
+          "effective": 2620.433299999999,
+          "nominal": 2620.0,
+          "mismatch": false
+        },
+        {
+          "label": "2100",
+          "dimension_type": 0,
+          "effective": 2110.3166999999994,
+          "nominal": 2100.0,
+          "mismatch": false
+        },
+        {
+          "label": "3890",
+          "dimension_type": 0,
+          "effective": 3886.199999999997,
+          "nominal": 3890.0,
+          "mismatch": false
+        },
+        {
+          "label": "3390",
+          "dimension_type": 0,
+          "effective": 3384.550000000001,
+          "nominal": 3390.0,
+          "mismatch": false
+        },
+        {
+          "label": "7145.9",
+          "dimension_type": 0,
+          "effective": 7145.866600000001,
+          "nominal": 7145.9,
+          "mismatch": false
+        },
+        {
+          "label": "7265.5",
+          "dimension_type": 0,
+          "effective": 7277.0999999999985,
+          "nominal": 7265.5,
+          "mismatch": false
+        },
+        {
+          "label": "3740.1",
+          "dimension_type": 0,
+          "effective": 3738.0333999999984,
+          "nominal": 3740.1,
+          "mismatch": false
+        },
+        {
+          "label": "3030",
+          "dimension_type": 0,
+          "effective": 3024.716699999999,
+          "nominal": 3030.0,
+          "mismatch": false
+        },
+        {
+          "label": "240",
+          "dimension_type": 0,
+          "effective": 276.51762578634276,
+          "nominal": 240.0,
+          "mismatch": true
+        },
+        {
+          "label": "3530",
+          "dimension_type": 0,
+          "effective": 3530.5999999999985,
+          "nominal": 3530.0,
+          "mismatch": false
+        }
+      ],
+      "seconds": 9.421542828999918,
+      "scale": 35.2778,
+      "text_examples": []
+    }
+  },
+  {
+    "id": "station119",
+    "source_url": "https://www.szzyjy.com.cn/uploadfile/0a554c3b-46ec-4cd0-b404-abba18de1fbb/%E5%A4%A7%E5%90%8C%E8%B7%AF%E4%B8%8B%E7%A9%BF%E9%9B%A8%E6%B0%B4%E7%AE%A1%E6%8F%90%E5%8D%87%E6%94%B9%E9%80%A0%E9%A1%B9%E7%9B%AE%E6%8B%9B%E6%A0%87%E5%9B%BE%E7%BA%B8.pdf#page=119",
+    "page": 119,
+    "source_sha256": "1b12fbbc1cb28411f543300c12909d061dd2f4eeaf032e639d1ea5ea67bd5172",
+    "original_sha256": "67e61fe21084e1d1ae37be8dc2dbc21287cfb28aa517f0d4a4b78c9c7e02a42f",
+    "source_paths": 20611,
+    "source_images": 0,
+    "license": "public access; redistribution permission not established",
+    "baseline": {
+      "dxfversion": "AC1032",
+      "sha256": "0df1292ab64951f53497c5939195435d3f492400f54be36c2823744d5cc7fe06",
+      "size_bytes": 4526466,
+      "entities": 8534,
+      "types": {
+        "DIMENSION": 41,
+        "INSERT": 5787,
+        "LINE": 1529,
+        "CIRCLE": 57,
+        "ARC": 107,
+        "LWPOLYLINE": 973,
+        "HATCH": 20,
+        "TEXT": 20
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "editable_text_runs": 20,
+      "han_occurrences": 61,
+      "han_distinct": 45,
+      "literal_slashes": 0,
+      "fallback_groups": 0,
+      "skipped_groups": 0,
+      "candidate_outline_strokes": 13961,
+      "native_dims": 41,
+      "parseable": 41,
+      "mismatch": 6,
+      "dimensions": [
+        {
+          "label": "2350.6",
+          "dimension_type": 0,
+          "effective": 2349.5,
+          "nominal": 2350.6,
+          "mismatch": false
+        },
+        {
+          "label": "99.5",
+          "dimension_type": 0,
+          "effective": 95.77919999999995,
+          "nominal": 99.5,
+          "mismatch": true
+        },
+        {
+          "label": "100.5",
+          "dimension_type": 0,
+          "effective": 95.77909999999974,
+          "nominal": 100.5,
+          "mismatch": true
+        },
+        {
+          "label": "100.5",
+          "dimension_type": 0,
+          "effective": 95.77920000000086,
+          "nominal": 100.5,
+          "mismatch": true
+        },
+        {
+          "label": "3599.4",
+          "dimension_type": 0,
+          "effective": 3595.6875,
+          "nominal": 3599.4,
+          "mismatch": false
+        },
+        {
+          "label": "400",
+          "dimension_type": 0,
+          "effective": 400.0499999999993,
+          "nominal": 400.0,
+          "mismatch": false
+        },
+        {
+          "label": "400",
+          "dimension_type": 0,
+          "effective": 400.0499999999993,
+          "nominal": 400.0,
+          "mismatch": false
+        },
+        {
+          "label": "400",
+          "dimension_type": 0,
+          "effective": 400.0500000000002,
+          "nominal": 400.0,
+          "mismatch": false
+        },
+        {
+          "label": "400",
+          "dimension_type": 0,
+          "effective": 400.0499999999993,
+          "nominal": 400.0,
+          "mismatch": false
+        },
+        {
+          "label": "321.7",
+          "dimension_type": 0,
+          "effective": 319.6165999999994,
+          "nominal": 321.7,
+          "mismatch": false
+        },
+        {
+          "label": "400",
+          "dimension_type": 0,
+          "effective": 395.28750000000036,
+          "nominal": 400.0,
+          "mismatch": false
+        },
+        {
+          "label": "150.3",
+          "dimension_type": 0,
+          "effective": 148.16669999999976,
+          "nominal": 150.3,
+          "mismatch": false
+        },
+        {
+          "label": "179.9",
+          "dimension_type": 0,
+          "effective": 179.91670000000067,
+          "nominal": 179.9,
+          "mismatch": false
+        },
+        {
+          "label": "150.3",
+          "dimension_type": 0,
+          "effective": 152.92919999999958,
+          "nominal": 150.3,
+          "mismatch": false
+        },
+        {
+          "label": "150.3",
+          "dimension_type": 0,
+          "effective": 145.52080000000024,
+          "nominal": 150.3,
+          "mismatch": true
+        },
+        {
+          "label": "36.2",
+          "dimension_type": 0,
+          "effective": 36.23147187803562,
+          "nominal": 36.2,
+          "mismatch": false
+        },
+        {
+          "label": "300",
+          "dimension_type": 0,
+          "effective": 303.74170000000004,
+          "nominal": 300.0,
+          "mismatch": false
+        },
+        {
+          "label": "1850",
+          "dimension_type": 0,
+          "effective": 1853.1416999999997,
+          "nominal": 1850.0,
+          "mismatch": false
+        },
+        {
+          "label": "193.3",
+          "dimension_type": 0,
+          "effective": 198.81994498430635,
+          "nominal": 193.3,
+          "mismatch": true
+        },
+        {
+          "label": "2000",
+          "dimension_type": 0,
+          "effective": 2000.25,
+          "nominal": 2000.0,
+          "mismatch": false
+        },
+        {
+          "label": "2350.6",
+          "dimension_type": 0,
+          "effective": 2349.500000000001,
+          "nominal": 2350.6,
+          "mismatch": false
+        },
+        {
+          "label": "400",
+          "dimension_type": 0,
+          "effective": 403.7541000000001,
+          "nominal": 400.0,
+          "mismatch": false
+        },
+        {
+          "label": "1110",
+          "dimension_type": 0,
+          "effective": 1113.8958999999995,
+          "nominal": 1110.0,
+          "mismatch": false
+        },
+        {
+          "label": "1319.7",
+          "dimension_type": 0,
+          "effective": 1318.6833000000006,
+          "nominal": 1319.7,
+          "mismatch": false
+        },
+        {
+          "label": "1110",
+          "dimension_type": 0,
+          "effective": 1105.4292000000005,
+          "nominal": 1110.0,
+          "mismatch": false
+        },
+        {
+          "label": "1350.4",
+          "dimension_type": 0,
+          "effective": 1350.4333000000006,
+          "nominal": 1350.4,
+          "mismatch": false
+        },
+        {
+          "label": "1000.1",
+          "dimension_type": 0,
+          "effective": 1001.1834000000003,
+          "nominal": 1000.1,
+          "mismatch": false
+        },
+        {
+          "label": "1640",
+          "dimension_type": 0,
+          "effective": 1704.4457999999995,
+          "nominal": 1640.0,
+          "mismatch": true
+        },
+        {
+          "label": "290",
+          "dimension_type": 0,
+          "effective": 289.9832999999999,
+          "nominal": 290.0,
+          "mismatch": false
+        },
+        {
+          "label": "1000.1",
+          "dimension_type": 0,
+          "effective": 1003.8290999999999,
+          "nominal": 1000.1,
+          "mismatch": false
+        },
+        {
+          "label": "499.5",
+          "dimension_type": 0,
+          "effective": 501.6500000000001,
+          "nominal": 499.5,
+          "mismatch": false
+        },
+        {
+          "label": "1080.6",
+          "dimension_type": 0,
+          "effective": 1081.6166999999987,
+          "nominal": 1080.6,
+          "mismatch": false
+        },
+        {
+          "label": "500.6",
+          "dimension_type": 0,
+          "effective": 504.2957999999999,
+          "nominal": 500.6,
+          "mismatch": false
+        },
+        {
+          "label": "499.5",
+          "dimension_type": 0,
+          "effective": 504.2957999999999,
+          "nominal": 499.5,
+          "mismatch": false
+        },
+        {
+          "label": "1098.6",
+          "dimension_type": 0,
+          "effective": 1096.4333000000006,
+          "nominal": 1098.6,
+          "mismatch": false
+        },
+        {
+          "label": "499.5",
+          "dimension_type": 0,
+          "effective": 503.2374999999997,
+          "nominal": 499.5,
+          "mismatch": false
+        },
+        {
+          "label": "500.6",
+          "dimension_type": 0,
+          "effective": 504.2958000000003,
+          "nominal": 500.6,
+          "mismatch": false
+        },
+        {
+          "label": "499.5",
+          "dimension_type": 0,
+          "effective": 501.65000000000055,
+          "nominal": 499.5,
+          "mismatch": false
+        },
+        {
+          "label": "429.7",
+          "dimension_type": 0,
+          "effective": 429.6833000000006,
+          "nominal": 429.7,
+          "mismatch": false
+        },
+        {
+          "label": "517.6",
+          "dimension_type": 0,
+          "effective": 524.933299999997,
+          "nominal": 517.6,
+          "mismatch": false
+        },
+        {
+          "label": "2980.3",
+          "dimension_type": 0,
+          "effective": 2980.2665999999995,
+          "nominal": 2980.3,
+          "mismatch": false
+        }
+      ],
+      "seconds": 12.916366476000007,
+      "scale": 17.6389,
+      "text_examples": []
+    },
+    "candidate": {
+      "dxfversion": "AC1032",
+      "sha256": "0df1292ab64951f53497c5939195435d3f492400f54be36c2823744d5cc7fe06",
+      "size_bytes": 4526466,
+      "entities": 8534,
+      "types": {
+        "DIMENSION": 41,
+        "INSERT": 5787,
+        "LINE": 1529,
+        "CIRCLE": 57,
+        "ARC": 107,
+        "LWPOLYLINE": 973,
+        "HATCH": 20,
+        "TEXT": 20
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "editable_text_runs": 20,
+      "han_occurrences": 61,
+      "han_distinct": 45,
+      "literal_slashes": 0,
+      "fallback_groups": 0,
+      "skipped_groups": 0,
+      "candidate_outline_strokes": 13961,
+      "native_dims": 41,
+      "parseable": 41,
+      "mismatch": 6,
+      "dimensions": [
+        {
+          "label": "2350.6",
+          "dimension_type": 0,
+          "effective": 2349.5,
+          "nominal": 2350.6,
+          "mismatch": false
+        },
+        {
+          "label": "99.5",
+          "dimension_type": 0,
+          "effective": 95.77919999999995,
+          "nominal": 99.5,
+          "mismatch": true
+        },
+        {
+          "label": "100.5",
+          "dimension_type": 0,
+          "effective": 95.77909999999974,
+          "nominal": 100.5,
+          "mismatch": true
+        },
+        {
+          "label": "100.5",
+          "dimension_type": 0,
+          "effective": 95.77920000000086,
+          "nominal": 100.5,
+          "mismatch": true
+        },
+        {
+          "label": "3599.4",
+          "dimension_type": 0,
+          "effective": 3595.6875,
+          "nominal": 3599.4,
+          "mismatch": false
+        },
+        {
+          "label": "400",
+          "dimension_type": 0,
+          "effective": 400.0499999999993,
+          "nominal": 400.0,
+          "mismatch": false
+        },
+        {
+          "label": "400",
+          "dimension_type": 0,
+          "effective": 400.0499999999993,
+          "nominal": 400.0,
+          "mismatch": false
+        },
+        {
+          "label": "400",
+          "dimension_type": 0,
+          "effective": 400.0500000000002,
+          "nominal": 400.0,
+          "mismatch": false
+        },
+        {
+          "label": "400",
+          "dimension_type": 0,
+          "effective": 400.0499999999993,
+          "nominal": 400.0,
+          "mismatch": false
+        },
+        {
+          "label": "321.7",
+          "dimension_type": 0,
+          "effective": 319.6165999999994,
+          "nominal": 321.7,
+          "mismatch": false
+        },
+        {
+          "label": "400",
+          "dimension_type": 0,
+          "effective": 395.28750000000036,
+          "nominal": 400.0,
+          "mismatch": false
+        },
+        {
+          "label": "150.3",
+          "dimension_type": 0,
+          "effective": 148.16669999999976,
+          "nominal": 150.3,
+          "mismatch": false
+        },
+        {
+          "label": "179.9",
+          "dimension_type": 0,
+          "effective": 179.91670000000067,
+          "nominal": 179.9,
+          "mismatch": false
+        },
+        {
+          "label": "150.3",
+          "dimension_type": 0,
+          "effective": 152.92919999999958,
+          "nominal": 150.3,
+          "mismatch": false
+        },
+        {
+          "label": "150.3",
+          "dimension_type": 0,
+          "effective": 145.52080000000024,
+          "nominal": 150.3,
+          "mismatch": true
+        },
+        {
+          "label": "36.2",
+          "dimension_type": 0,
+          "effective": 36.23147187803562,
+          "nominal": 36.2,
+          "mismatch": false
+        },
+        {
+          "label": "300",
+          "dimension_type": 0,
+          "effective": 303.74170000000004,
+          "nominal": 300.0,
+          "mismatch": false
+        },
+        {
+          "label": "1850",
+          "dimension_type": 0,
+          "effective": 1853.1416999999997,
+          "nominal": 1850.0,
+          "mismatch": false
+        },
+        {
+          "label": "193.3",
+          "dimension_type": 0,
+          "effective": 198.81994498430635,
+          "nominal": 193.3,
+          "mismatch": true
+        },
+        {
+          "label": "2000",
+          "dimension_type": 0,
+          "effective": 2000.25,
+          "nominal": 2000.0,
+          "mismatch": false
+        },
+        {
+          "label": "2350.6",
+          "dimension_type": 0,
+          "effective": 2349.500000000001,
+          "nominal": 2350.6,
+          "mismatch": false
+        },
+        {
+          "label": "400",
+          "dimension_type": 0,
+          "effective": 403.7541000000001,
+          "nominal": 400.0,
+          "mismatch": false
+        },
+        {
+          "label": "1110",
+          "dimension_type": 0,
+          "effective": 1113.8958999999995,
+          "nominal": 1110.0,
+          "mismatch": false
+        },
+        {
+          "label": "1319.7",
+          "dimension_type": 0,
+          "effective": 1318.6833000000006,
+          "nominal": 1319.7,
+          "mismatch": false
+        },
+        {
+          "label": "1110",
+          "dimension_type": 0,
+          "effective": 1105.4292000000005,
+          "nominal": 1110.0,
+          "mismatch": false
+        },
+        {
+          "label": "1350.4",
+          "dimension_type": 0,
+          "effective": 1350.4333000000006,
+          "nominal": 1350.4,
+          "mismatch": false
+        },
+        {
+          "label": "1000.1",
+          "dimension_type": 0,
+          "effective": 1001.1834000000003,
+          "nominal": 1000.1,
+          "mismatch": false
+        },
+        {
+          "label": "1640",
+          "dimension_type": 0,
+          "effective": 1704.4457999999995,
+          "nominal": 1640.0,
+          "mismatch": true
+        },
+        {
+          "label": "290",
+          "dimension_type": 0,
+          "effective": 289.9832999999999,
+          "nominal": 290.0,
+          "mismatch": false
+        },
+        {
+          "label": "1000.1",
+          "dimension_type": 0,
+          "effective": 1003.8290999999999,
+          "nominal": 1000.1,
+          "mismatch": false
+        },
+        {
+          "label": "499.5",
+          "dimension_type": 0,
+          "effective": 501.6500000000001,
+          "nominal": 499.5,
+          "mismatch": false
+        },
+        {
+          "label": "1080.6",
+          "dimension_type": 0,
+          "effective": 1081.6166999999987,
+          "nominal": 1080.6,
+          "mismatch": false
+        },
+        {
+          "label": "500.6",
+          "dimension_type": 0,
+          "effective": 504.2957999999999,
+          "nominal": 500.6,
+          "mismatch": false
+        },
+        {
+          "label": "499.5",
+          "dimension_type": 0,
+          "effective": 504.2957999999999,
+          "nominal": 499.5,
+          "mismatch": false
+        },
+        {
+          "label": "1098.6",
+          "dimension_type": 0,
+          "effective": 1096.4333000000006,
+          "nominal": 1098.6,
+          "mismatch": false
+        },
+        {
+          "label": "499.5",
+          "dimension_type": 0,
+          "effective": 503.2374999999997,
+          "nominal": 499.5,
+          "mismatch": false
+        },
+        {
+          "label": "500.6",
+          "dimension_type": 0,
+          "effective": 504.2958000000003,
+          "nominal": 500.6,
+          "mismatch": false
+        },
+        {
+          "label": "499.5",
+          "dimension_type": 0,
+          "effective": 501.65000000000055,
+          "nominal": 499.5,
+          "mismatch": false
+        },
+        {
+          "label": "429.7",
+          "dimension_type": 0,
+          "effective": 429.6833000000006,
+          "nominal": 429.7,
+          "mismatch": false
+        },
+        {
+          "label": "517.6",
+          "dimension_type": 0,
+          "effective": 524.933299999997,
+          "nominal": 517.6,
+          "mismatch": false
+        },
+        {
+          "label": "2980.3",
+          "dimension_type": 0,
+          "effective": 2980.2665999999995,
+          "nominal": 2980.3,
+          "mismatch": false
+        }
+      ],
+      "seconds": 12.628682369999979,
+      "scale": 17.6389,
+      "text_examples": []
+    }
+  },
+  {
+    "id": "robotRB000153",
+    "source_url": "https://github.com/Roboparty/rpo_hardware/blob/e60f6745b27b2331dff28c01284c1fe6cee74d42/V2.0/roboto_origin_mechanic/02_Manufacturing/CNC_Machining/A2_cnc_atom01/RB000153_02_%E6%89%8B%E8%87%822.pdf",
+    "page": 1,
+    "source_sha256": "c7e557b847e15e1d8eb76fb71e7fee0d38ae6f7a792b3d439d89dff2fee67bbe",
+    "original_sha256": "c7e557b847e15e1d8eb76fb71e7fee0d38ae6f7a792b3d439d89dff2fee67bbe",
+    "source_paths": 59,
+    "source_images": 0,
+    "license": "CERN-OHL-W-2.0 (RoboParty-owned manufacturing drawing)",
+    "baseline": {
+      "dxfversion": "AC1032",
+      "sha256": "dedcda2d464b6cc84294e45b6b12585ad4fd4fb257a08ce535f32eb113eff4eb",
+      "size_bytes": 164319,
+      "entities": 334,
+      "types": {
+        "DIMENSION": 1,
+        "INSERT": 50,
+        "LINE": 137,
+        "CIRCLE": 17,
+        "ARC": 27,
+        "LWPOLYLINE": 22,
+        "TEXT": 80
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "editable_text_runs": 80,
+      "han_occurrences": 98,
+      "han_distinct": 63,
+      "literal_slashes": 0,
+      "fallback_groups": 0,
+      "skipped_groups": 0,
+      "candidate_outline_strokes": 324,
+      "native_dims": 1,
+      "parseable": 0,
+      "mismatch": 0,
+      "dimensions": [
+        {
+          "label": "37 -0.20",
+          "dimension_type": 0,
+          "effective": 37.006399999999985,
+          "nominal": null,
+          "mismatch": false
+        }
+      ],
+      "seconds": 0.23998347700000977,
+      "scale": 0.3528,
+      "text_examples": []
+    },
+    "candidate": {
+      "dxfversion": "AC1032",
+      "sha256": "dedcda2d464b6cc84294e45b6b12585ad4fd4fb257a08ce535f32eb113eff4eb",
+      "size_bytes": 164319,
+      "entities": 334,
+      "types": {
+        "DIMENSION": 1,
+        "INSERT": 50,
+        "LINE": 137,
+        "CIRCLE": 17,
+        "ARC": 27,
+        "LWPOLYLINE": 22,
+        "TEXT": 80
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "editable_text_runs": 80,
+      "han_occurrences": 98,
+      "han_distinct": 63,
+      "literal_slashes": 0,
+      "fallback_groups": 0,
+      "skipped_groups": 0,
+      "candidate_outline_strokes": 324,
+      "native_dims": 1,
+      "parseable": 0,
+      "mismatch": 0,
+      "dimensions": [
+        {
+          "label": "37 -0.20",
+          "dimension_type": 0,
+          "effective": 37.006399999999985,
+          "nominal": null,
+          "mismatch": false
+        }
+      ],
+      "seconds": 0.21297562299997708,
+      "scale": 0.3528,
+      "text_examples": []
+    }
+  },
+  {
+    "id": "robotRB000158",
+    "source_url": "https://github.com/Roboparty/rpo_hardware/blob/e60f6745b27b2331dff28c01284c1fe6cee74d42/V2.0/roboto_origin_mechanic/02_Manufacturing/CNC_Machining/A2_cnc_atom01/RB000158_02_%E5%A4%A7%E8%85%BF%E5%86%85%E4%BE%A7.PDF",
+    "page": 1,
+    "source_sha256": "7cfe6fc10d1ff97764a2a03dd3d07c4b4a69de2f04b265cf69f6622172d923d6",
+    "original_sha256": "7cfe6fc10d1ff97764a2a03dd3d07c4b4a69de2f04b265cf69f6622172d923d6",
+    "source_paths": 446,
+    "source_images": 0,
+    "license": "CERN-OHL-W-2.0 (RoboParty-owned manufacturing drawing)",
+    "baseline": {
+      "dxfversion": "AC1032",
+      "sha256": "c16090d6826297781086e3b75eb46250da8e09c9f864f0985e465ef35205fd42",
+      "size_bytes": 414527,
+      "entities": 1047,
+      "types": {
+        "DIMENSION": 4,
+        "INSERT": 77,
+        "LINE": 641,
+        "CIRCLE": 80,
+        "ARC": 109,
+        "LWPOLYLINE": 44,
+        "TEXT": 92
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "editable_text_runs": 92,
+      "han_occurrences": 104,
+      "han_distinct": 68,
+      "literal_slashes": 0,
+      "fallback_groups": 0,
+      "skipped_groups": 0,
+      "candidate_outline_strokes": 916,
+      "native_dims": 4,
+      "parseable": 3,
+      "mismatch": 0,
+      "dimensions": [
+        {
+          "label": "31.50",
+          "dimension_type": 0,
+          "effective": 31.480700000000013,
+          "nominal": 31.5,
+          "mismatch": false
+        },
+        {
+          "label": "42.50",
+          "dimension_type": 0,
+          "effective": 42.491900000000015,
+          "nominal": 42.5,
+          "mismatch": false
+        },
+        {
+          "label": "120 -0.05",
+          "dimension_type": 0,
+          "effective": 120.0454359399192,
+          "nominal": null,
+          "mismatch": false
+        },
+        {
+          "label": "30.275",
+          "dimension_type": 0,
+          "effective": 30.2808,
+          "nominal": 30.275,
+          "mismatch": false
+        }
+      ],
+      "seconds": 0.47925854599998274,
+      "scale": 0.7058,
+      "text_examples": []
+    },
+    "candidate": {
+      "dxfversion": "AC1032",
+      "sha256": "c16090d6826297781086e3b75eb46250da8e09c9f864f0985e465ef35205fd42",
+      "size_bytes": 414527,
+      "entities": 1047,
+      "types": {
+        "DIMENSION": 4,
+        "INSERT": 77,
+        "LINE": 641,
+        "CIRCLE": 80,
+        "ARC": 109,
+        "LWPOLYLINE": 44,
+        "TEXT": 92
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "editable_text_runs": 92,
+      "han_occurrences": 104,
+      "han_distinct": 68,
+      "literal_slashes": 0,
+      "fallback_groups": 0,
+      "skipped_groups": 0,
+      "candidate_outline_strokes": 916,
+      "native_dims": 4,
+      "parseable": 3,
+      "mismatch": 0,
+      "dimensions": [
+        {
+          "label": "31.50",
+          "dimension_type": 0,
+          "effective": 31.480700000000013,
+          "nominal": 31.5,
+          "mismatch": false
+        },
+        {
+          "label": "42.50",
+          "dimension_type": 0,
+          "effective": 42.491900000000015,
+          "nominal": 42.5,
+          "mismatch": false
+        },
+        {
+          "label": "120 -0.05",
+          "dimension_type": 0,
+          "effective": 120.0454359399192,
+          "nominal": null,
+          "mismatch": false
+        },
+        {
+          "label": "30.275",
+          "dimension_type": 0,
+          "effective": 30.2808,
+          "nominal": 30.275,
+          "mismatch": false
+        }
+      ],
+      "seconds": 0.4773001410000006,
+      "scale": 0.7058,
+      "text_examples": []
+    }
+  },
+  {
+    "id": "robotRB000160",
+    "source_url": "https://github.com/Roboparty/rpo_hardware/blob/e60f6745b27b2331dff28c01284c1fe6cee74d42/V2.0/roboto_origin_mechanic/02_Manufacturing/CNC_Machining/A2_cnc_atom01/RB000160_02_%E8%82%A9%E8%86%80.pdf",
+    "page": 1,
+    "source_sha256": "7aa1d99828e87f034bf8ea760ae087209acc82ee0cefd4bb3d3ae138a8be6cf1",
+    "original_sha256": "7aa1d99828e87f034bf8ea760ae087209acc82ee0cefd4bb3d3ae138a8be6cf1",
+    "source_paths": 222,
+    "source_images": 0,
+    "license": "CERN-OHL-W-2.0 (RoboParty-owned manufacturing drawing)",
+    "baseline": {
+      "dxfversion": "AC1032",
+      "sha256": "dc4149d0f0dc6a4f887dea19408b4fbcdb2deec063e4a85d1841ea7909a18743",
+      "size_bytes": 201920,
+      "entities": 495,
+      "types": {
+        "DIMENSION": 7,
+        "INSERT": 30,
+        "LINE": 256,
+        "CIRCLE": 27,
+        "ARC": 66,
+        "LWPOLYLINE": 36,
+        "TEXT": 73
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "editable_text_runs": 73,
+      "han_occurrences": 90,
+      "han_distinct": 63,
+      "literal_slashes": 0,
+      "fallback_groups": 0,
+      "skipped_groups": 0,
+      "candidate_outline_strokes": 422,
+      "native_dims": 7,
+      "parseable": 6,
+      "mismatch": 0,
+      "dimensions": [
+        {
+          "label": "21.79",
+          "dimension_type": 0,
+          "effective": 21.803099999999986,
+          "nominal": 21.79,
+          "mismatch": false
+        },
+        {
+          "label": "12.12",
+          "dimension_type": 0,
+          "effective": 12.13639999999998,
+          "nominal": 12.12,
+          "mismatch": false
+        },
+        {
+          "label": "18.21",
+          "dimension_type": 0,
+          "effective": 18.204600000000013,
+          "nominal": 18.21,
+          "mismatch": false
+        },
+        {
+          "label": "45.19",
+          "dimension_type": 0,
+          "effective": 45.19390000000001,
+          "nominal": 45.19,
+          "mismatch": false
+        },
+        {
+          "label": "52.57",
+          "dimension_type": 0,
+          "effective": 52.567500000000024,
+          "nominal": 52.57,
+          "mismatch": false
+        },
+        {
+          "label": "119 -0.10",
+          "dimension_type": 0,
+          "effective": 119.00000000000001,
+          "nominal": null,
+          "mismatch": false
+        },
+        {
+          "label": "25.30",
+          "dimension_type": 0,
+          "effective": 25.295900000000017,
+          "nominal": 25.3,
+          "mismatch": false
+        }
+      ],
+      "seconds": 0.28215037699999357,
+      "scale": 0.3528,
+      "text_examples": []
+    },
+    "candidate": {
+      "dxfversion": "AC1032",
+      "sha256": "dc4149d0f0dc6a4f887dea19408b4fbcdb2deec063e4a85d1841ea7909a18743",
+      "size_bytes": 201920,
+      "entities": 495,
+      "types": {
+        "DIMENSION": 7,
+        "INSERT": 30,
+        "LINE": 256,
+        "CIRCLE": 27,
+        "ARC": 66,
+        "LWPOLYLINE": 36,
+        "TEXT": 73
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "editable_text_runs": 73,
+      "han_occurrences": 90,
+      "han_distinct": 63,
+      "literal_slashes": 0,
+      "fallback_groups": 0,
+      "skipped_groups": 0,
+      "candidate_outline_strokes": 422,
+      "native_dims": 7,
+      "parseable": 6,
+      "mismatch": 0,
+      "dimensions": [
+        {
+          "label": "21.79",
+          "dimension_type": 0,
+          "effective": 21.803099999999986,
+          "nominal": 21.79,
+          "mismatch": false
+        },
+        {
+          "label": "12.12",
+          "dimension_type": 0,
+          "effective": 12.13639999999998,
+          "nominal": 12.12,
+          "mismatch": false
+        },
+        {
+          "label": "18.21",
+          "dimension_type": 0,
+          "effective": 18.204600000000013,
+          "nominal": 18.21,
+          "mismatch": false
+        },
+        {
+          "label": "45.19",
+          "dimension_type": 0,
+          "effective": 45.19390000000001,
+          "nominal": 45.19,
+          "mismatch": false
+        },
+        {
+          "label": "52.57",
+          "dimension_type": 0,
+          "effective": 52.567500000000024,
+          "nominal": 52.57,
+          "mismatch": false
+        },
+        {
+          "label": "119 -0.10",
+          "dimension_type": 0,
+          "effective": 119.00000000000001,
+          "nominal": null,
+          "mismatch": false
+        },
+        {
+          "label": "25.30",
+          "dimension_type": 0,
+          "effective": 25.295900000000017,
+          "nominal": 25.3,
+          "mismatch": false
+        }
+      ],
+      "seconds": 0.2752045990000056,
+      "scale": 0.3528,
+      "text_examples": []
+    }
+  },
+  {
+    "id": "robotRB000166",
+    "source_url": "https://github.com/Roboparty/rpo_hardware/blob/e60f6745b27b2331dff28c01284c1fe6cee74d42/V2.0/roboto_origin_mechanic/02_Manufacturing/CNC_Machining/A2_cnc_atom01/RB000166_02_%E8%BE%93%E5%87%BA%E6%B3%95%E5%85%B0%E8%BF%9E%E6%9D%86.PDF",
+    "page": 1,
+    "source_sha256": "76d3173f45915463573dbc93e2d016c245e71e392a291c46cbd5281b1071336f",
+    "original_sha256": "76d3173f45915463573dbc93e2d016c245e71e392a291c46cbd5281b1071336f",
+    "source_paths": 102,
+    "source_images": 0,
+    "license": "CERN-OHL-W-2.0 (RoboParty-owned manufacturing drawing)",
+    "baseline": {
+      "dxfversion": "AC1032",
+      "sha256": "3b5ab3ab6606a6f7cb79d4382a3dccb33f3120e6670648c5ba31b8ef05ef010d",
+      "size_bytes": 122851,
+      "entities": 369,
+      "types": {
+        "DIMENSION": 2,
+        "INSERT": 25,
+        "LINE": 205,
+        "CIRCLE": 22,
+        "ARC": 28,
+        "LWPOLYLINE": 16,
+        "TEXT": 71
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "editable_text_runs": 71,
+      "han_occurrences": 96,
+      "han_distinct": 65,
+      "literal_slashes": 0,
+      "fallback_groups": 0,
+      "skipped_groups": 0,
+      "candidate_outline_strokes": 191,
+      "native_dims": 2,
+      "parseable": 1,
+      "mismatch": 0,
+      "dimensions": [
+        {
+          "label": "18",
+          "dimension_type": 0,
+          "effective": 17.9917,
+          "nominal": 18.0,
+          "mismatch": false
+        },
+        {
+          "label": "11 -0.20",
+          "dimension_type": 0,
+          "effective": 11.006700000000002,
+          "nominal": null,
+          "mismatch": false
+        }
+      ],
+      "seconds": 0.21284941999999774,
+      "scale": 0.1764,
+      "text_examples": []
+    },
+    "candidate": {
+      "dxfversion": "AC1032",
+      "sha256": "3b5ab3ab6606a6f7cb79d4382a3dccb33f3120e6670648c5ba31b8ef05ef010d",
+      "size_bytes": 122851,
+      "entities": 369,
+      "types": {
+        "DIMENSION": 2,
+        "INSERT": 25,
+        "LINE": 205,
+        "CIRCLE": 22,
+        "ARC": 28,
+        "LWPOLYLINE": 16,
+        "TEXT": 71
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "editable_text_runs": 71,
+      "han_occurrences": 96,
+      "han_distinct": 65,
+      "literal_slashes": 0,
+      "fallback_groups": 0,
+      "skipped_groups": 0,
+      "candidate_outline_strokes": 191,
+      "native_dims": 2,
+      "parseable": 1,
+      "mismatch": 0,
+      "dimensions": [
+        {
+          "label": "18",
+          "dimension_type": 0,
+          "effective": 17.9917,
+          "nominal": 18.0,
+          "mismatch": false
+        },
+        {
+          "label": "11 -0.20",
+          "dimension_type": 0,
+          "effective": 11.006700000000002,
+          "nominal": null,
+          "mismatch": false
+        }
+      ],
+      "seconds": 0.2284705100000224,
+      "scale": 0.1764,
+      "text_examples": []
+    }
+  },
+  {
+    "id": "robotRB000169",
+    "source_url": "https://github.com/Roboparty/rpo_hardware/blob/e60f6745b27b2331dff28c01284c1fe6cee74d42/V2.0/roboto_origin_mechanic/02_Manufacturing/CNC_Machining/A2_cnc_atom01/RB000169_02_%E5%B0%8F%E8%85%BF.pdf",
+    "page": 1,
+    "source_sha256": "eb2e4dd102824f73ec61bbc84b495289d1b7e027b828a71667667a92a605b951",
+    "original_sha256": "eb2e4dd102824f73ec61bbc84b495289d1b7e027b828a71667667a92a605b951",
+    "source_paths": 454,
+    "source_images": 0,
+    "license": "CERN-OHL-W-2.0 (RoboParty-owned manufacturing drawing)",
+    "baseline": {
+      "dxfversion": "AC1032",
+      "sha256": "4dbe1cae981c3200ed25a8d9e8481ee6312c4bc6c5d7c70a8f818d08b25b6129",
+      "size_bytes": 510447,
+      "entities": 1273,
+      "types": {
+        "DIMENSION": 8,
+        "INSERT": 95,
+        "LINE": 704,
+        "CIRCLE": 67,
+        "ARC": 170,
+        "LWPOLYLINE": 114,
+        "TEXT": 115
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "editable_text_runs": 115,
+      "han_occurrences": 114,
+      "han_distinct": 67,
+      "literal_slashes": 0,
+      "fallback_groups": 0,
+      "skipped_groups": 0,
+      "candidate_outline_strokes": 1204,
+      "native_dims": 8,
+      "parseable": 6,
+      "mismatch": 0,
+      "dimensions": [
+        {
+          "label": "13",
+          "dimension_type": 0,
+          "effective": 12.986400000000003,
+          "nominal": 13.0,
+          "mismatch": false
+        },
+        {
+          "label": "33.08",
+          "dimension_type": 0,
+          "effective": 33.03059999999999,
+          "nominal": 33.08,
+          "mismatch": false
+        },
+        {
+          "label": "13",
+          "dimension_type": 0,
+          "effective": 12.986400000000003,
+          "nominal": 13.0,
+          "mismatch": false
+        },
+        {
+          "label": "11",
+          "dimension_type": 0,
+          "effective": 11.010199999999998,
+          "nominal": 11.0,
+          "mismatch": false
+        },
+        {
+          "label": "11",
+          "dimension_type": 0,
+          "effective": 11.010199999999998,
+          "nominal": 11.0,
+          "mismatch": false
+        },
+        {
+          "label": "36.93",
+          "dimension_type": 0,
+          "effective": 36.91239999999999,
+          "nominal": 36.93,
+          "mismatch": false
+        },
+        {
+          "label": "57 -0.05",
+          "dimension_type": 0,
+          "effective": 57.02720000000005,
+          "nominal": null,
+          "mismatch": false
+        },
+        {
+          "label": "57 -0.05",
+          "dimension_type": 0,
+          "effective": 57.02719999999999,
+          "nominal": null,
+          "mismatch": false
+        }
+      ],
+      "seconds": 0.6405957960000137,
+      "scale": 0.7058,
+      "text_examples": []
+    },
+    "candidate": {
+      "dxfversion": "AC1032",
+      "sha256": "4dbe1cae981c3200ed25a8d9e8481ee6312c4bc6c5d7c70a8f818d08b25b6129",
+      "size_bytes": 510447,
+      "entities": 1273,
+      "types": {
+        "DIMENSION": 8,
+        "INSERT": 95,
+        "LINE": 704,
+        "CIRCLE": 67,
+        "ARC": 170,
+        "LWPOLYLINE": 114,
+        "TEXT": 115
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "editable_text_runs": 115,
+      "han_occurrences": 114,
+      "han_distinct": 67,
+      "literal_slashes": 0,
+      "fallback_groups": 0,
+      "skipped_groups": 0,
+      "candidate_outline_strokes": 1204,
+      "native_dims": 8,
+      "parseable": 6,
+      "mismatch": 0,
+      "dimensions": [
+        {
+          "label": "13",
+          "dimension_type": 0,
+          "effective": 12.986400000000003,
+          "nominal": 13.0,
+          "mismatch": false
+        },
+        {
+          "label": "33.08",
+          "dimension_type": 0,
+          "effective": 33.03059999999999,
+          "nominal": 33.08,
+          "mismatch": false
+        },
+        {
+          "label": "13",
+          "dimension_type": 0,
+          "effective": 12.986400000000003,
+          "nominal": 13.0,
+          "mismatch": false
+        },
+        {
+          "label": "11",
+          "dimension_type": 0,
+          "effective": 11.010199999999998,
+          "nominal": 11.0,
+          "mismatch": false
+        },
+        {
+          "label": "11",
+          "dimension_type": 0,
+          "effective": 11.010199999999998,
+          "nominal": 11.0,
+          "mismatch": false
+        },
+        {
+          "label": "36.93",
+          "dimension_type": 0,
+          "effective": 36.91239999999999,
+          "nominal": 36.93,
+          "mismatch": false
+        },
+        {
+          "label": "57 -0.05",
+          "dimension_type": 0,
+          "effective": 57.02720000000005,
+          "nominal": null,
+          "mismatch": false
+        },
+        {
+          "label": "57 -0.05",
+          "dimension_type": 0,
+          "effective": 57.02719999999999,
+          "nominal": null,
+          "mismatch": false
+        }
+      ],
+      "seconds": 0.659971330000019,
+      "scale": 0.7058,
+      "text_examples": []
+    }
+  },
+  {
+    "id": "robotRB000171",
+    "source_url": "https://github.com/Roboparty/rpo_hardware/blob/e60f6745b27b2331dff28c01284c1fe6cee74d42/V2.0/roboto_origin_mechanic/02_Manufacturing/CNC_Machining/A2_cnc_atom01/RB000171_01_%E8%83%B8%E8%85%94%E5%89%8D%E5%90%8E%E5%A4%B9%E6%9D%BF.pdf",
+    "page": 1,
+    "source_sha256": "3837f64610932e879df95c09c1c109b56f2aa8fb1393deb55015be53077dc768",
+    "original_sha256": "3837f64610932e879df95c09c1c109b56f2aa8fb1393deb55015be53077dc768",
+    "source_paths": 267,
+    "source_images": 0,
+    "license": "CERN-OHL-W-2.0 (RoboParty-owned manufacturing drawing)",
+    "baseline": {
+      "dxfversion": "AC1032",
+      "sha256": "fd7002644b57dd97c0889dd753bc53ec2f4f23a62e21f6bd06d38c09aa8d8665",
+      "size_bytes": 279753,
+      "entities": 337,
+      "types": {
+        "DIMENSION": 1,
+        "INSERT": 68,
+        "LINE": 150,
+        "ARC": 16,
+        "LWPOLYLINE": 26,
+        "TEXT": 76
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "editable_text_runs": 76,
+      "han_occurrences": 94,
+      "han_distinct": 67,
+      "literal_slashes": 0,
+      "fallback_groups": 0,
+      "skipped_groups": 0,
+      "candidate_outline_strokes": 816,
+      "native_dims": 1,
+      "parseable": 0,
+      "mismatch": 0,
+      "dimensions": [
+        {
+          "label": "240 -0.10",
+          "dimension_type": 0,
+          "effective": 239.95940000000002,
+          "nominal": null,
+          "mismatch": false
+        }
+      ],
+      "seconds": 0.28769764600002645,
+      "scale": 0.7056,
+      "text_examples": []
+    },
+    "candidate": {
+      "dxfversion": "AC1032",
+      "sha256": "fd7002644b57dd97c0889dd753bc53ec2f4f23a62e21f6bd06d38c09aa8d8665",
+      "size_bytes": 279753,
+      "entities": 337,
+      "types": {
+        "DIMENSION": 1,
+        "INSERT": 68,
+        "LINE": 150,
+        "ARC": 16,
+        "LWPOLYLINE": 26,
+        "TEXT": 76
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "editable_text_runs": 76,
+      "han_occurrences": 94,
+      "han_distinct": 67,
+      "literal_slashes": 0,
+      "fallback_groups": 0,
+      "skipped_groups": 0,
+      "candidate_outline_strokes": 816,
+      "native_dims": 1,
+      "parseable": 0,
+      "mismatch": 0,
+      "dimensions": [
+        {
+          "label": "240 -0.10",
+          "dimension_type": 0,
+          "effective": 239.95940000000002,
+          "nominal": null,
+          "mismatch": false
+        }
+      ],
+      "seconds": 0.2900263759999575,
+      "scale": 0.7056,
+      "text_examples": []
+    }
+  },
+  {
+    "id": "robotRB000177",
+    "source_url": "https://github.com/Roboparty/rpo_hardware/blob/e60f6745b27b2331dff28c01284c1fe6cee74d42/V2.0/roboto_origin_mechanic/02_Manufacturing/CNC_Machining/A2_cnc_atom01/RB000177_02_%E9%AB%8B%E5%A4%B9%E6%9D%BF.pdf",
+    "page": 1,
+    "source_sha256": "f8b265b1828a9626b5fe8d1f9aa4d09be1360dc56367c6a0a153533bc4e41960",
+    "original_sha256": "f8b265b1828a9626b5fe8d1f9aa4d09be1360dc56367c6a0a153533bc4e41960",
+    "source_paths": 360,
+    "source_images": 0,
+    "license": "CERN-OHL-W-2.0 (RoboParty-owned manufacturing drawing)",
+    "baseline": {
+      "dxfversion": "AC1032",
+      "sha256": "c5f95d65a65dc8cf0f2b04b44a8006270bdcc3002d913a396e7f1ea043a08dbc",
+      "size_bytes": 238955,
+      "entities": 506,
+      "types": {
+        "DIMENSION": 6,
+        "INSERT": 64,
+        "LINE": 272,
+        "CIRCLE": 32,
+        "ARC": 38,
+        "LWPOLYLINE": 15,
+        "TEXT": 79
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "editable_text_runs": 79,
+      "han_occurrences": 95,
+      "han_distinct": 68,
+      "literal_slashes": 0,
+      "fallback_groups": 0,
+      "skipped_groups": 0,
+      "candidate_outline_strokes": 439,
+      "native_dims": 6,
+      "parseable": 6,
+      "mismatch": 0,
+      "dimensions": [
+        {
+          "label": "6",
+          "dimension_type": 0,
+          "effective": 6.0,
+          "nominal": 6.0,
+          "mismatch": false
+        },
+        {
+          "label": "12",
+          "dimension_type": 0,
+          "effective": 12.0,
+          "nominal": 12.0,
+          "mismatch": false
+        },
+        {
+          "label": "18",
+          "dimension_type": 0,
+          "effective": 18.0,
+          "nominal": 18.0,
+          "mismatch": false
+        },
+        {
+          "label": "6",
+          "dimension_type": 0,
+          "effective": 6.0,
+          "nominal": 6.0,
+          "mismatch": false
+        },
+        {
+          "label": "12",
+          "dimension_type": 0,
+          "effective": 12.0,
+          "nominal": 12.0,
+          "mismatch": false
+        },
+        {
+          "label": "18",
+          "dimension_type": 0,
+          "effective": 18.0,
+          "nominal": 18.0,
+          "mismatch": false
+        }
+      ],
+      "seconds": 0.36620957100001306,
+      "scale": 0.3529,
+      "text_examples": []
+    },
+    "candidate": {
+      "dxfversion": "AC1032",
+      "sha256": "c5f95d65a65dc8cf0f2b04b44a8006270bdcc3002d913a396e7f1ea043a08dbc",
+      "size_bytes": 238955,
+      "entities": 506,
+      "types": {
+        "DIMENSION": 6,
+        "INSERT": 64,
+        "LINE": 272,
+        "CIRCLE": 32,
+        "ARC": 38,
+        "LWPOLYLINE": 15,
+        "TEXT": 79
+      },
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "editable_text_runs": 79,
+      "han_occurrences": 95,
+      "han_distinct": 68,
+      "literal_slashes": 0,
+      "fallback_groups": 0,
+      "skipped_groups": 0,
+      "candidate_outline_strokes": 439,
+      "native_dims": 6,
+      "parseable": 6,
+      "mismatch": 0,
+      "dimensions": [
+        {
+          "label": "6",
+          "dimension_type": 0,
+          "effective": 6.0,
+          "nominal": 6.0,
+          "mismatch": false
+        },
+        {
+          "label": "12",
+          "dimension_type": 0,
+          "effective": 12.0,
+          "nominal": 12.0,
+          "mismatch": false
+        },
+        {
+          "label": "18",
+          "dimension_type": 0,
+          "effective": 18.0,
+          "nominal": 18.0,
+          "mismatch": false
+        },
+        {
+          "label": "6",
+          "dimension_type": 0,
+          "effective": 6.0,
+          "nominal": 6.0,
+          "mismatch": false
+        },
+        {
+          "label": "12",
+          "dimension_type": 0,
+          "effective": 12.0,
+          "nominal": 12.0,
+          "mismatch": false
+        },
+        {
+          "label": "18",
+          "dimension_type": 0,
+          "effective": 18.0,
+          "nominal": 18.0,
+          "mismatch": false
+        }
+      ],
+      "seconds": 0.3684324000000174,
+      "scale": 0.3529,
+      "text_examples": []
+    }
+  }
+]

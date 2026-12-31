@@ -1334,6 +1334,23 @@ def _metric_value_matches(value, span_pt, scale, relative=0.025):
             and abs(value - span_pt * scale) <= max(0.05, value * relative))
 
 
+def _reject_calibrated_outline_mismatches(dims, scale):
+    """Split outline-only positive linear labels by actual definition points.
+
+    This applies after a paper-geometry scale with a derived DIMLFAC has been
+    chosen; it does not infer a second scale from an inconsistent label.
+    """
+    kept, rejected = [], []
+    for d in dims:
+        value = parse_dimension_numeric_value(d.get("text") or "")
+        if (d.get("kind") in ("LINEAR", "ALIGNED") and value is not None and value > 0
+                and not _metric_value_matches(value, _linear_definition_span_pt(d), scale)):
+            rejected.append(d)
+        else:
+            kept.append(d)
+    return kept, rejected
+
+
 def _source_local_scales(dims, texts, page_size_pt, check_scale):
     """Assign only independently evidenced, explicit local metric scales.
 
@@ -2936,6 +2953,22 @@ def assemble_all_annotations(
         _release_rejected_annotation_sources(kept_paper, rejected_paper, used_stroke_indices,
                                              used_solid_indices, used_pdf_text_indices)
         assembled_dims_pt = kept_paper
+
+    # An all-outline page can also obtain an inferred DIMLFAC while its
+    # geometry remains at paper scale. That medium-confidence global vote
+    # does not validate every reconstructed numeric label (e.g. a clipped
+    # digit or an arrow paired with the wrong tick). Release inconsistent
+    # candidates without rewriting their numbers or changing page geometry.
+    if (fidelity_mode == "exact" and not pdf_texts_pt and not scale_multi
+            and scale_source == "paper" and scale_confidence == "medium"
+            and dim_scale is not None and getattr(cfg, "user_scale", None) is None
+            and len(assembled_dims_pt) >= 5):
+        kept, rejected = _reject_calibrated_outline_mismatches(assembled_dims_pt, check_scale)
+        if rejected:
+            _release_rejected_annotation_sources(kept, rejected, used_stroke_indices,
+                                                 used_solid_indices, used_pdf_text_indices)
+            assembled_dims_pt = kept
+            scale_warnings.append(f"{len(rejected)} 个纯轮廓标注与推断 DIMLFAC、实际定义点不一致，保留原始图线。")
 
     # On a metric fabrication drawing with independently calibrated scaling,
     # a mismatched linear measurement is not proof of valid native geometry.

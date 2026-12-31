@@ -19,7 +19,7 @@ import re
 import pdfplumber
 import numpy as np
 
-from .cid_font_fallback import _font_source_key, detect_untrusted_cid_fonts
+from .cid_font_fallback import _font_source_key, detect_untrusted_cid_fonts, recover_embedded_cid_unicode_map
 from .encoding import (
     GDT_SYMBOL_MAP,
     auto_fix_pdf_mojibake,
@@ -40,7 +40,8 @@ _RE_PATH_ONLY_LINE = re.compile(
 )
 # 内容流 token：字符串/十六进制串/字典/数组定界/名称/数字/算子（字符串内部不误判算子）
 _RE_STREAM_TOKEN = re.compile(
-    rb'\((?:\\.|[^\\()])*\)'          # literal string（不含未转义嵌套括号的常见情形）
+    rb'\((?:\\[\s\S]|[^\\()])*\)'  # 常见 literal string
+    rb'|\('                             # 嵌套括号由平衡扫描处理
     rb'|<[0-9A-Fa-f\s]*>'            # hex string
     rb'|<<|>>|\[|\]'
     rb'|/[^\s<>\[\]{}/%()]+'         # name
@@ -53,6 +54,57 @@ _PATH_OPS = frozenset(
 )
 
 
+# PDF literal strings ignore the backslash before an unknown escape, not
+# the following byte. pdfminer drops both bytes (e.g. \/ in cable specs).
+_RE_LITERAL_ESCAPE = re.compile(rb"\\([\s\S])")
+_LITERAL_KNOWN_ESCAPES = frozenset(b"btnfr()\\01234567\r\n")
+
+
+def _normalize_literal_escapes(token):
+    return _RE_LITERAL_ESCAPE.sub(
+        lambda m: m.group() if m.group(1)[0] in _LITERAL_KNOWN_ESCAPES
+        else b"\\%03o" % m.group(1)[0], token,
+    )
+
+
+def _balanced_literal_end(raw, start):
+    """Find the end of a literal with unescaped nested parentheses."""
+    depth = 1
+    pos = start + 1
+    while pos < len(raw):
+        ch = raw[pos]
+        if ch == 92:
+            pos += 2
+            continue
+        if ch == 40:
+            depth += 1
+        elif ch == 41:
+            depth -= 1
+            if not depth:
+                return pos + 1
+        pos += 1
+    return None
+
+
+def _stream_tokens(raw):
+    pos = 0
+    while (match := _RE_STREAM_TOKEN.search(raw, pos)) is not None:
+        token = match.group()
+        pos = match.end()
+        if token == b"(":
+            end = _balanced_literal_end(raw, match.start())
+            if end is None:
+                # Malformed input: leave the rest as a literal, do not
+                # accidentally interpret text as PDF operators.
+                yield raw[match.start():]
+                return
+            token = raw[match.start():end]
+            pos = end
+        if token.startswith(b"("):
+            token = _normalize_literal_escapes(token)
+        yield token
+
+
 def _prune_content_stream_for_text(raw: bytes) -> bytes:
     """为纯文字提取瘦身内容流（token 级解析，尊重字符串边界）。
 
@@ -63,15 +115,15 @@ def _prune_content_stream_for_text(raw: bytes) -> bytes:
     """
     if b"BT" not in raw and b"Do" not in raw:
         return b""
-    if b" BI " in raw or b"\nBI\n" in raw or b"\rBI\r" in raw:
+    if re.search(rb"(?<!\S)BI(?=\s)", raw):
         return raw  # 内联图像数据不可 token 化，原样交给 pdfminer
     # 先用行级正则批量删整行路径算子，减少 token 循环量（行锚定，安全）
-    raw = _RE_PATH_ONLY_LINE.sub(b"", raw)
+    if not re.search(rb"\((?:\\[^\r\n]|[^\\()\r\n])*(?:\(|\\?[\r\n])", raw):
+        raw = _RE_PATH_ONLY_LINE.sub(b"", raw)
     kept = []       # 已确认保留的 token
     pending = []    # 当前算子的操作数 token
     in_text = False
-    for m in _RE_STREAM_TOKEN.finditer(raw):
-        tok = m.group()
+    for tok in _stream_tokens(raw):
         if tok[:1] == b"%":
             continue
         is_op = tok[:1].isalpha() or tok[:1] in b"'\"*"
@@ -145,7 +197,9 @@ def _extract_page_chars_fast(pdf_path, page_index=0):
     from pdfminer.pdfinterp import PDFPageInterpreter, PDFResourceManager
     from pdfminer.pdfpage import PDFPage
     from pdfminer.pdfparser import PDFParser
-    from pdfminer.pdftypes import stream_value
+    from pdfminer.pdftypes import dict_value, resolve1, stream_value
+    from pdfminer.psparser import literal_name
+    from pdfminer.cmapdb import FileUnicodeMap
 
     class _FastTextInterpreter(PDFPageInterpreter):
         def do_m(self, x, y): pass
@@ -253,7 +307,41 @@ def _extract_page_chars_fast(pdf_path, page_index=0):
                         item._pdf_explicit_pos = explicit_pos
                 return adv
 
-        rsrcmgr = PDFResourceManager()
+        class _SourceFontResourceManager(PDFResourceManager):
+            def get_font(self, objid, spec):
+                font = super().get_font(objid, spec)
+                # Called for the descendant spec by PDFResourceManager's
+                # Type0 dispatch. Preserve explicit ToUnicode and all
+                # successfully decoded fonts. Recover only from embedded
+                # TrueType metadata, with no external font substitutions.
+                try:
+                    if (literal_name(spec.get("Subtype")) == "CIDFontType2"
+                            and literal_name(spec.get("Encoding")) in ("Identity-H", "Identity-V")
+                            and "ToUnicode" not in spec
+                            and getattr(font, "unicode_map", None) is None):
+                        desc = dict_value(spec.get("FontDescriptor", {}))
+                        fstream = stream_value(desc["FontFile2"])
+                        cidmap = resolve1(spec.get("CIDToGIDMap"))
+                        if cidmap is None:
+                            pass
+                        elif hasattr(cidmap, "get_data"):
+                            cidmap = cidmap.get_data()
+                        elif literal_name(cidmap) == "Identity":
+                            cidmap = None
+                        else:
+                            return font
+                        mapping = recover_embedded_cid_unicode_map(fstream.get_data(), cidmap)
+                        if mapping:
+                            umap = FileUnicodeMap()
+                            umap.cid2unichr.update(mapping)
+                            font.unicode_map = umap
+                except Exception:
+                    # Bad/unsupported embedded font retains the existing
+                    # explicit uncertainty/outline fallback, not guessed text.
+                    pass
+                return font
+
+        rsrcmgr = _SourceFontResourceManager()
         device = _CidTrackingAggregator(rsrcmgr, laparams=None)
         interpreter = _FastTextInterpreter(rsrcmgr, device)
         interpreter.process_page(target)

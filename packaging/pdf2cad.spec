@@ -41,6 +41,17 @@ except Exception:
 hiddenimports = [
     "rapidocr_onnxruntime",
     "onnxruntime",
+    # fontTools TTFont loads SFNT table implementations by name at runtime.
+    # Keep the source cmap and existing outline-fallback paths importable
+    # in the frozen Windows application; no external CJK fonts are bundled.
+    "fontTools.ttLib.tables._c_m_a_p",
+    "fontTools.ttLib.tables._g_l_y_f",
+    "fontTools.ttLib.tables._h_e_a_d",
+    "fontTools.ttLib.tables._m_a_x_p",
+    "fontTools.ttLib.tables._l_o_c_a",
+    "fontTools.ttLib.tables._p_o_s_t",
+    "fontTools.ttLib.tables._h_m_t_x",
+    "fontTools.ttLib.tables._h_h_e_a",
     # rapidocr 内部依赖（PyInstaller 对 rapidocr 的钩子不完善，手动带上）
     "pyclipper",
     "shapely",

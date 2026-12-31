@@ -651,6 +651,48 @@ def deduplicate_and_merge_circles_arcs(circles_list, arcs_list, pos_tol=0.25, r_
     return unique_circles, merged_arcs
 
 
+def _close_polys_with_matching_lines(polys, lines, close_tol):
+    """Close an open poly via a same-layer line; preserve legacy first-match order.
+
+    The sum-of-endpoint-distances test implies at least one line endpoint
+    lies within close_tol of the first poly endpoint. Index both endpoints
+    by layer and cell; the exact original distance predicate is unchanged.
+    """
+    import math
+    if not lines or not polys:
+        return polys, lines
+    used = set()
+    inv = 1.0 / close_tol
+    grid = {}
+    for i, (layer, _, p0, p1) in enumerate(lines):
+        for p in (p0, p1):
+            key = (layer, math.floor(p[0] * inv), math.floor(p[1] * inv))
+            grid.setdefault(key, []).append(i)
+    for p_idx, (layer, aci, pts, closed) in enumerate(polys):
+        if closed or len(pts) < 3:
+            continue
+        p0, p1 = pts[0], pts[-1]
+        ix, iy = math.floor(p0[0] * inv), math.floor(p0[1] * inv)
+        candidates = set()
+        for gx in range(ix - 1, ix + 2):
+            for gy in range(iy - 1, iy + 2):
+                candidates.update(grid.get((layer, gx, gy), ()))
+        # Sorting retains the old full-scan precedence for ambiguous matches.
+        for i in sorted(candidates):
+            if i in used:
+                continue
+            _, _, lp0, lp1 = lines[i]
+            d_a = math.hypot(p0[0] - lp0[0], p0[1] - lp0[1]) + math.hypot(p1[0] - lp1[0], p1[1] - lp1[1])
+            d_b = math.hypot(p0[0] - lp1[0], p0[1] - lp1[1]) + math.hypot(p1[0] - lp0[0], p1[1] - lp0[1])
+            if min(d_a, d_b) <= close_tol:
+                used.add(i)
+                polys[p_idx] = (layer, aci, pts, True)
+                break
+    if used:
+        lines = [l for i, l in enumerate(lines) if i not in used]
+    return polys, lines
+
+
 def reconstruct_dashed_and_center_entities(lines_out, circles_out, arcs_out, polylines_out, alen_mm):
     """
     针对 CENTER / DASHED 图层（以及退化闭合折线）被 PDF 导出打散的碎线段、碎点与虚线圆弧进行智能原生重构：
@@ -1110,23 +1152,8 @@ def reconstruct_dashed_and_center_entities(lines_out, circles_out, arcs_out, pol
             merged_cd_lines = [l for idx, l in enumerate(merged_cd_lines) if idx not in chord_absorbed_ids]
 
     # 若开放折线的首尾恰好被同图层的一条独立 LINE 闭合（如内图框 TK_CU 的 3 边折线 + 1 条底边直线），自动缝合为闭合 POLYLINE
-    used_solid_line_for_poly = set()
-    for p_idx, (p_lay, p_aci, pts, is_cl) in enumerate(clean_polys):
-        if is_cl or len(pts) < 3:
-            continue
-        p0, p1 = pts[0], pts[-1]
-        close_tol = max(0.02 * alen_mm, 0.25)
-        for l_idx, (l_lay, _, lp0, lp1) in enumerate(merged_solid_lines):
-            if l_idx in used_solid_line_for_poly or l_lay != p_lay:
-                continue
-            d_a = math.hypot(p0[0] - lp0[0], p0[1] - lp0[1]) + math.hypot(p1[0] - lp1[0], p1[1] - lp1[1])
-            d_b = math.hypot(p0[0] - lp1[0], p0[1] - lp1[1]) + math.hypot(p1[0] - lp0[0], p1[1] - lp0[1])
-            if min(d_a, d_b) <= close_tol:
-                used_solid_line_for_poly.add(l_idx)
-                clean_polys[p_idx] = (p_lay, p_aci, pts, True)
-                break
-    if used_solid_line_for_poly:
-        merged_solid_lines = [l for idx, l in enumerate(merged_solid_lines) if idx not in used_solid_line_for_poly]
+    clean_polys, merged_solid_lines = _close_polys_with_matching_lines(
+        clean_polys, merged_solid_lines, max(0.02 * alen_mm, 0.25))
 
     # 通用共线共享边界闭合算法：
     # 1. 对 HATCH 图层上的极小 3 点砂砾碎折线自动闭合为微三角形；

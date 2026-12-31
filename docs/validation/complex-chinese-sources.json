@@ -1,0 +1,482 @@
+[
+  {
+    "id": "butterfly_004",
+    "category": "Danfoss butterfly valve assembly",
+    "url": "https://assets.danfoss.com/documents/latest/414681/AI165686469433zh-000801.pdf#page=4",
+    "parent_sha256": "6a33e283d12ff11dd0cd98a17942498722f229b3854c3d34bf84fd73908c2be9",
+    "sha256": "a439f85a1fafb3b8c970cd2953affdd9a5a7e5630abfb4632227878d1ce4bbbd",
+    "page": 4,
+    "paths": 550,
+    "cjk": 196,
+    "images": 0,
+    "source_page_size": [
+      595.2760009765625,
+      841.8900146484375
+    ],
+    "license": "public access; redistribution permission unconfirmed"
+  },
+  {
+    "id": "butterfly_005",
+    "category": "Danfoss butterfly valve assembly",
+    "url": "https://assets.danfoss.com/documents/latest/414681/AI165686469433zh-000801.pdf#page=5",
+    "parent_sha256": "6a33e283d12ff11dd0cd98a17942498722f229b3854c3d34bf84fd73908c2be9",
+    "sha256": "390686e94856b4b972adf050b142a01b4ca7ab6557c064e138523450333b3b08",
+    "page": 5,
+    "paths": 1884,
+    "cjk": 30,
+    "images": 0,
+    "source_page_size": [
+      595.2760009765625,
+      841.8900146484375
+    ],
+    "license": "public access; redistribution permission unconfirmed"
+  },
+  {
+    "id": "enclosure_008",
+    "category": "steel enclosure elevations and details",
+    "url": "https://upload-center.oss-cn-shenzhen.aliyuncs.com/choicelink-offlineSys%2FZmBQg-VtCe.pdf?filename=%E4%B8%9C%E6%BA%90%E5%8E%BF%E5%8D%AB%E7%94%9F%E8%81%8C%E4%B8%9A%E6%8A%80%E6%9C%AF%E5%AD%A6%E6%A0%A1%28%E5%8C%97%E6%A0%A1%E5%8C%BA%29%E4%B8%B4%E6%97%B6%E5%9B%B4%E6%8C%A1%E6%96%BD%E5%B7%A5%E5%9B%BE.pdf#page=8",
+    "parent_sha256": "649be469bd3fabfac57666f0cfe152babbbce1088263a50145e5173adf52f9d4",
+    "sha256": "c4ae3f30f2699102c27a49ffbe019692025349b872f93bb70ab7a4d83397d941",
+    "page": 8,
+    "paths": 11897,
+    "cjk": 0,
+    "images": 17,
+    "source_page_size": [
+      1684.0,
+      1191.0
+    ],
+    "license": "public access; redistribution permission unconfirmed"
+  },
+  {
+    "id": "hydraulic_008",
+    "category": "Danfoss steering assembly",
+    "url": "https://assets.danfoss.com/documents/latest/54175/BC152986483577zh-CN0201.pdf#page=8",
+    "parent_sha256": "27506a0aaafb9e68cd490e2d80f421b3083ab3f538c7a4f043a09fd1a10ab276",
+    "sha256": "09063aeebe5ae2997cfad70f9c919356e81c000b89514f43d93ae15eec70a377",
+    "page": 8,
+    "paths": 1154,
+    "cjk": 250,
+    "images": 0,
+    "source_page_size": [
+      595.2760009765625,
+      793.7000122070312
+    ],
+    "license": "public access; redistribution permission unconfirmed"
+  },
+  {
+    "id": "hydraulic_010",
+    "category": "Danfoss steering assembly",
+    "url": "https://assets.danfoss.com/documents/latest/54175/BC152986483577zh-CN0201.pdf#page=10",
+    "parent_sha256": "27506a0aaafb9e68cd490e2d80f421b3083ab3f538c7a4f043a09fd1a10ab276",
+    "sha256": "0cbe4e9cb8e0860edfcb6f588dd514510c27a44acdc3d2d1c2224bbc9b2ac2c4",
+    "page": 10,
+    "paths": 751,
+    "cjk": 288,
+    "images": 2,
+    "source_page_size": [
+      595.2760009765625,
+      793.7000122070312
+    ],
+    "license": "public access; redistribution permission unconfirmed"
+  },
+  {
+    "id": "pump_033",
+    "category": "Grundfos pump cross section and components",
+    "url": "https://api.grundfos.com/literature/Grundfosliterature-6859315.pdf#page=33",
+    "parent_sha256": "6128ed0ca226f3353148521bfd09048328c262d1afc1f09d179a8d271998ca6c",
+    "sha256": "f81dbd8c74324c0250c8e1be3f257dcf809984f69b6bd1b6ac6e63cdce634eab",
+    "page": 33,
+    "paths": 4455,
+    "cjk": 152,
+    "images": 0,
+    "source_page_size": [
+      419.5275573730469,
+      595.275634765625
+    ],
+    "license": "public access; redistribution permission unconfirmed"
+  },
+  {
+    "id": "pump_035",
+    "category": "Grundfos pump cross section and components",
+    "url": "https://api.grundfos.com/literature/Grundfosliterature-6859315.pdf#page=35",
+    "parent_sha256": "6128ed0ca226f3353148521bfd09048328c262d1afc1f09d179a8d271998ca6c",
+    "sha256": "9156abe691162232bc57c418d040974800e729f8d805909b7959a63e60db975e",
+    "page": 35,
+    "paths": 5145,
+    "cjk": 160,
+    "images": 0,
+    "source_page_size": [
+      419.5275573730469,
+      595.275634765625
+    ],
+    "license": "public access; redistribution permission unconfirmed"
+  },
+  {
+    "id": "pumpstation_100",
+    "category": "pump station construction drawings",
+    "url": "https://www.szzyjy.com.cn/uploadfile/0a554c3b-46ec-4cd0-b404-abba18de1fbb/%E5%A4%A7%E5%90%8C%E8%B7%AF%E4%B8%8B%E7%A9%BF%E9%9B%A8%E6%B0%B4%E7%AE%A1%E6%8F%90%E5%8D%87%E6%94%B9%E9%80%A0%E9%A1%B9%E7%9B%AE%E6%8B%9B%E6%A0%87%E5%9B%BE%E7%BA%B8.pdf#page=100",
+    "parent_sha256": "67e61fe21084e1d1ae37be8dc2dbc21287cfb28aa517f0d4a4b78c9c7e02a42f",
+    "sha256": "56e6794c6b672f1229e494501c4cd4d4791b9aa8e358dd290e63b0c836dd43a7",
+    "page": 100,
+    "paths": 12942,
+    "cjk": 0,
+    "images": 1,
+    "source_page_size": [
+      1196.0,
+      848.0
+    ],
+    "license": "public access; redistribution permission unconfirmed"
+  },
+  {
+    "id": "pumpstation_101",
+    "category": "pump station construction drawings",
+    "url": "https://www.szzyjy.com.cn/uploadfile/0a554c3b-46ec-4cd0-b404-abba18de1fbb/%E5%A4%A7%E5%90%8C%E8%B7%AF%E4%B8%8B%E7%A9%BF%E9%9B%A8%E6%B0%B4%E7%AE%A1%E6%8F%90%E5%8D%87%E6%94%B9%E9%80%A0%E9%A1%B9%E7%9B%AE%E6%8B%9B%E6%A0%87%E5%9B%BE%E7%BA%B8.pdf#page=101",
+    "parent_sha256": "67e61fe21084e1d1ae37be8dc2dbc21287cfb28aa517f0d4a4b78c9c7e02a42f",
+    "sha256": "78b57ba9c016dfcbb67c329956480eee65f6eb7d4af2d135e8afde3e8abf1f3f",
+    "page": 101,
+    "paths": 10381,
+    "cjk": 0,
+    "images": 1,
+    "source_page_size": [
+      1196.0,
+      848.0
+    ],
+    "license": "public access; redistribution permission unconfirmed"
+  },
+  {
+    "id": "pumpstation_102",
+    "category": "pump station construction drawings",
+    "url": "https://www.szzyjy.com.cn/uploadfile/0a554c3b-46ec-4cd0-b404-abba18de1fbb/%E5%A4%A7%E5%90%8C%E8%B7%AF%E4%B8%8B%E7%A9%BF%E9%9B%A8%E6%B0%B4%E7%AE%A1%E6%8F%90%E5%8D%87%E6%94%B9%E9%80%A0%E9%A1%B9%E7%9B%AE%E6%8B%9B%E6%A0%87%E5%9B%BE%E7%BA%B8.pdf#page=102",
+    "parent_sha256": "67e61fe21084e1d1ae37be8dc2dbc21287cfb28aa517f0d4a4b78c9c7e02a42f",
+    "sha256": "d3fb10f5e56b69e0b521b832fd7277054814de821a4e8a87d286a75d44519092",
+    "page": 102,
+    "paths": 6284,
+    "cjk": 73,
+    "images": 1,
+    "source_page_size": [
+      1196.0,
+      848.0
+    ],
+    "license": "public access; redistribution permission unconfirmed"
+  },
+  {
+    "id": "pumpstation_103",
+    "category": "pump station construction drawings",
+    "url": "https://www.szzyjy.com.cn/uploadfile/0a554c3b-46ec-4cd0-b404-abba18de1fbb/%E5%A4%A7%E5%90%8C%E8%B7%AF%E4%B8%8B%E7%A9%BF%E9%9B%A8%E6%B0%B4%E7%AE%A1%E6%8F%90%E5%8D%87%E6%94%B9%E9%80%A0%E9%A1%B9%E7%9B%AE%E6%8B%9B%E6%A0%87%E5%9B%BE%E7%BA%B8.pdf#page=103",
+    "parent_sha256": "67e61fe21084e1d1ae37be8dc2dbc21287cfb28aa517f0d4a4b78c9c7e02a42f",
+    "sha256": "a5bf587d1df516d2f4bc2119f5bded5c82be332f79eb37ff77a1df8bbf6e4dd7",
+    "page": 103,
+    "paths": 7216,
+    "cjk": 1,
+    "images": 1,
+    "source_page_size": [
+      1791.0,
+      848.0
+    ],
+    "license": "public access; redistribution permission unconfirmed"
+  },
+  {
+    "id": "pumpstation_104",
+    "category": "pump station construction drawings",
+    "url": "https://www.szzyjy.com.cn/uploadfile/0a554c3b-46ec-4cd0-b404-abba18de1fbb/%E5%A4%A7%E5%90%8C%E8%B7%AF%E4%B8%8B%E7%A9%BF%E9%9B%A8%E6%B0%B4%E7%AE%A1%E6%8F%90%E5%8D%87%E6%94%B9%E9%80%A0%E9%A1%B9%E7%9B%AE%E6%8B%9B%E6%A0%87%E5%9B%BE%E7%BA%B8.pdf#page=104",
+    "parent_sha256": "67e61fe21084e1d1ae37be8dc2dbc21287cfb28aa517f0d4a4b78c9c7e02a42f",
+    "sha256": "2b6700feb6dee1b781327397614d001950cd03f02162b972c3749a5130f84796",
+    "page": 104,
+    "paths": 8892,
+    "cjk": 0,
+    "images": 1,
+    "source_page_size": [
+      1196.0,
+      848.0
+    ],
+    "license": "public access; redistribution permission unconfirmed"
+  },
+  {
+    "id": "pumpstation_105",
+    "category": "pump station construction drawings",
+    "url": "https://www.szzyjy.com.cn/uploadfile/0a554c3b-46ec-4cd0-b404-abba18de1fbb/%E5%A4%A7%E5%90%8C%E8%B7%AF%E4%B8%8B%E7%A9%BF%E9%9B%A8%E6%B0%B4%E7%AE%A1%E6%8F%90%E5%8D%87%E6%94%B9%E9%80%A0%E9%A1%B9%E7%9B%AE%E6%8B%9B%E6%A0%87%E5%9B%BE%E7%BA%B8.pdf#page=105",
+    "parent_sha256": "67e61fe21084e1d1ae37be8dc2dbc21287cfb28aa517f0d4a4b78c9c7e02a42f",
+    "sha256": "cf08a9ac09bd4aba95851541ee0598a9a261d8ee9ce942360ece523c92fee750",
+    "page": 105,
+    "paths": 10546,
+    "cjk": 0,
+    "images": 1,
+    "source_page_size": [
+      1196.0,
+      848.0
+    ],
+    "license": "public access; redistribution permission unconfirmed"
+  },
+  {
+    "id": "pumpstation_106",
+    "category": "pump station construction drawings",
+    "url": "https://www.szzyjy.com.cn/uploadfile/0a554c3b-46ec-4cd0-b404-abba18de1fbb/%E5%A4%A7%E5%90%8C%E8%B7%AF%E4%B8%8B%E7%A9%BF%E9%9B%A8%E6%B0%B4%E7%AE%A1%E6%8F%90%E5%8D%87%E6%94%B9%E9%80%A0%E9%A1%B9%E7%9B%AE%E6%8B%9B%E6%A0%87%E5%9B%BE%E7%BA%B8.pdf#page=106",
+    "parent_sha256": "67e61fe21084e1d1ae37be8dc2dbc21287cfb28aa517f0d4a4b78c9c7e02a42f",
+    "sha256": "eda4b02a5512396744f4cb4704aad289f6e0c6e65b1a6e74e29671e959b71274",
+    "page": 106,
+    "paths": 11292,
+    "cjk": 0,
+    "images": 1,
+    "source_page_size": [
+      1196.0,
+      848.0
+    ],
+    "license": "public access; redistribution permission unconfirmed"
+  },
+  {
+    "id": "steel_001",
+    "category": "steel structural plan and connections",
+    "url": "https://sunshineplatform.oss-cn-hangzhou.aliyuncs.com/engineer/33209announcement666741d418364815a6d6aaccee5b5a4c.pdf#page=1",
+    "parent_sha256": "f6ff1de6e7bf367a55129f260ad95a4c0c43488931c8561ced31ebda12dc83b5",
+    "sha256": "840e4915ccb80f05f1cc314c9ccbbf627f16ba4ee69a1e5a391b3b74df246ed6",
+    "page": 1,
+    "paths": 11059,
+    "cjk": 0,
+    "images": 0,
+    "source_page_size": [
+      1684.0,
+      1191.0
+    ],
+    "license": "public access; redistribution permission unconfirmed"
+  },
+  {
+    "id": "steel_002",
+    "category": "steel structural plan and connections",
+    "url": "https://sunshineplatform.oss-cn-hangzhou.aliyuncs.com/engineer/33209announcement666741d418364815a6d6aaccee5b5a4c.pdf#page=2",
+    "parent_sha256": "f6ff1de6e7bf367a55129f260ad95a4c0c43488931c8561ced31ebda12dc83b5",
+    "sha256": "15cd2e7b83b75ec9a0807924f4e2bf421b74c0875a3a238042d7c14b15f411f7",
+    "page": 2,
+    "paths": 91885,
+    "cjk": 0,
+    "images": 0,
+    "source_page_size": [
+      3277.0,
+      1684.0
+    ],
+    "license": "public access; redistribution permission unconfirmed"
+  },
+  {
+    "id": "steel_003",
+    "category": "steel structural plan and connections",
+    "url": "https://sunshineplatform.oss-cn-hangzhou.aliyuncs.com/engineer/33209announcement666741d418364815a6d6aaccee5b5a4c.pdf#page=3",
+    "parent_sha256": "f6ff1de6e7bf367a55129f260ad95a4c0c43488931c8561ced31ebda12dc83b5",
+    "sha256": "503e2d8bcb2c773c47c77cab0ca48fcba8529b636c023e4c974897fd325ab8f1",
+    "page": 3,
+    "paths": 28650,
+    "cjk": 0,
+    "images": 0,
+    "source_page_size": [
+      5066.0,
+      1684.0
+    ],
+    "license": "public access; redistribution permission unconfirmed"
+  },
+  {
+    "id": "steel_004",
+    "category": "steel structural plan and connections",
+    "url": "https://sunshineplatform.oss-cn-hangzhou.aliyuncs.com/engineer/33209announcement666741d418364815a6d6aaccee5b5a4c.pdf#page=4",
+    "parent_sha256": "f6ff1de6e7bf367a55129f260ad95a4c0c43488931c8561ced31ebda12dc83b5",
+    "sha256": "23c6fd43fbc82f569ce41b3696620527330e7f0ca44fdaaf3309fa277b987ff6",
+    "page": 4,
+    "paths": 16154,
+    "cjk": 0,
+    "images": 0,
+    "source_page_size": [
+      5066.0,
+      1684.0
+    ],
+    "license": "public access; redistribution permission unconfirmed"
+  },
+  {
+    "id": "steel_005",
+    "category": "steel structural plan and connections",
+    "url": "https://sunshineplatform.oss-cn-hangzhou.aliyuncs.com/engineer/33209announcement666741d418364815a6d6aaccee5b5a4c.pdf#page=5",
+    "parent_sha256": "f6ff1de6e7bf367a55129f260ad95a4c0c43488931c8561ced31ebda12dc83b5",
+    "sha256": "976dd6168d5a5db9c809b096a357db578064c022225e82e367196611a57c9966",
+    "page": 5,
+    "paths": 22931,
+    "cjk": 0,
+    "images": 0,
+    "source_page_size": [
+      5066.0,
+      1684.0
+    ],
+    "license": "public access; redistribution permission unconfirmed"
+  },
+  {
+    "id": "steel_006",
+    "category": "steel structural plan and connections",
+    "url": "https://sunshineplatform.oss-cn-hangzhou.aliyuncs.com/engineer/33209announcement666741d418364815a6d6aaccee5b5a4c.pdf#page=6",
+    "parent_sha256": "f6ff1de6e7bf367a55129f260ad95a4c0c43488931c8561ced31ebda12dc83b5",
+    "sha256": "503668a9197fce32826f41c8633cc9a9281a36a5c555c8de1d44c4471091bbab",
+    "page": 6,
+    "paths": 14312,
+    "cjk": 0,
+    "images": 0,
+    "source_page_size": [
+      3277.0,
+      1684.0
+    ],
+    "license": "public access; redistribution permission unconfirmed"
+  },
+  {
+    "id": "steel_007",
+    "category": "steel structural plan and connections",
+    "url": "https://sunshineplatform.oss-cn-hangzhou.aliyuncs.com/engineer/33209announcement666741d418364815a6d6aaccee5b5a4c.pdf#page=7",
+    "parent_sha256": "f6ff1de6e7bf367a55129f260ad95a4c0c43488931c8561ced31ebda12dc83b5",
+    "sha256": "8f075662f555e5e719eb1a8dec70ff7c6e0754dddb67c92e85f331b7d02fefbf",
+    "page": 7,
+    "paths": 18802,
+    "cjk": 0,
+    "images": 0,
+    "source_page_size": [
+      5066.0,
+      1684.0
+    ],
+    "license": "public access; redistribution permission unconfirmed"
+  },
+  {
+    "id": "steel_008",
+    "category": "steel structural plan and connections",
+    "url": "https://sunshineplatform.oss-cn-hangzhou.aliyuncs.com/engineer/33209announcement666741d418364815a6d6aaccee5b5a4c.pdf#page=8",
+    "parent_sha256": "f6ff1de6e7bf367a55129f260ad95a4c0c43488931c8561ced31ebda12dc83b5",
+    "sha256": "89418b3be26d38782987bc7aa0b2ba930f3f3fc464404659aea67430377fc7cf",
+    "page": 8,
+    "paths": 11320,
+    "cjk": 0,
+    "images": 0,
+    "source_page_size": [
+      3793.0,
+      2384.0
+    ],
+    "license": "public access; redistribution permission unconfirmed"
+  },
+  {
+    "id": "steel_009",
+    "category": "steel structural plan and connections",
+    "url": "https://sunshineplatform.oss-cn-hangzhou.aliyuncs.com/engineer/33209announcement666741d418364815a6d6aaccee5b5a4c.pdf#page=9",
+    "parent_sha256": "f6ff1de6e7bf367a55129f260ad95a4c0c43488931c8561ced31ebda12dc83b5",
+    "sha256": "f157fd90cd4803517f94841510ec9fe587499d2a85d488100852c1007a9da196",
+    "page": 9,
+    "paths": 15624,
+    "cjk": 0,
+    "images": 0,
+    "source_page_size": [
+      3793.0,
+      2384.0
+    ],
+    "license": "public access; redistribution permission unconfirmed"
+  },
+  {
+    "id": "steel_010",
+    "category": "steel structural plan and connections",
+    "url": "https://sunshineplatform.oss-cn-hangzhou.aliyuncs.com/engineer/33209announcement666741d418364815a6d6aaccee5b5a4c.pdf#page=10",
+    "parent_sha256": "f6ff1de6e7bf367a55129f260ad95a4c0c43488931c8561ced31ebda12dc83b5",
+    "sha256": "d0ce25a6aa2496440bfe49f9d8596a27345347a8728155c8434006695a490c20",
+    "page": 10,
+    "paths": 13904,
+    "cjk": 0,
+    "images": 0,
+    "source_page_size": [
+      3793.0,
+      2384.0
+    ],
+    "license": "public access; redistribution permission unconfirmed"
+  },
+  {
+    "id": "steel_011",
+    "category": "steel structural plan and connections",
+    "url": "https://sunshineplatform.oss-cn-hangzhou.aliyuncs.com/engineer/33209announcement666741d418364815a6d6aaccee5b5a4c.pdf#page=11",
+    "parent_sha256": "f6ff1de6e7bf367a55129f260ad95a4c0c43488931c8561ced31ebda12dc83b5",
+    "sha256": "238b2df6f63d313069c93e4e682f4e89cbec05f41d6e893ca66c935924b31981",
+    "page": 11,
+    "paths": 13860,
+    "cjk": 0,
+    "images": 0,
+    "source_page_size": [
+      3793.0,
+      2384.0
+    ],
+    "license": "public access; redistribution permission unconfirmed"
+  },
+  {
+    "id": "steel_012",
+    "category": "steel structural plan and connections",
+    "url": "https://sunshineplatform.oss-cn-hangzhou.aliyuncs.com/engineer/33209announcement666741d418364815a6d6aaccee5b5a4c.pdf#page=12",
+    "parent_sha256": "f6ff1de6e7bf367a55129f260ad95a4c0c43488931c8561ced31ebda12dc83b5",
+    "sha256": "cf4811acc21de1bf19f6af01198c439b0b4337d9e88a6d0322482312e80fc190",
+    "page": 12,
+    "paths": 13518,
+    "cjk": 0,
+    "images": 0,
+    "source_page_size": [
+      5066.0,
+      1684.0
+    ],
+    "license": "public access; redistribution permission unconfirmed"
+  },
+  {
+    "id": "steel_013",
+    "category": "steel structural plan and connections",
+    "url": "https://sunshineplatform.oss-cn-hangzhou.aliyuncs.com/engineer/33209announcement666741d418364815a6d6aaccee5b5a4c.pdf#page=13",
+    "parent_sha256": "f6ff1de6e7bf367a55129f260ad95a4c0c43488931c8561ced31ebda12dc83b5",
+    "sha256": "89ac112e9a419c12819a8cb67864062ba378f5308bc3e6b8160ec2c1b3abc5d6",
+    "page": 13,
+    "paths": 14362,
+    "cjk": 0,
+    "images": 0,
+    "source_page_size": [
+      5066.0,
+      1684.0
+    ],
+    "license": "public access; redistribution permission unconfirmed"
+  },
+  {
+    "id": "steel_014",
+    "category": "steel structural plan and connections",
+    "url": "https://sunshineplatform.oss-cn-hangzhou.aliyuncs.com/engineer/33209announcement666741d418364815a6d6aaccee5b5a4c.pdf#page=14",
+    "parent_sha256": "f6ff1de6e7bf367a55129f260ad95a4c0c43488931c8561ced31ebda12dc83b5",
+    "sha256": "be3c4950f66a83c75e6d792df10d83ac8ef26df4f731c6e7528bc77082edfbf1",
+    "page": 14,
+    "paths": 21213,
+    "cjk": 0,
+    "images": 0,
+    "source_page_size": [
+      3793.0,
+      2384.0
+    ],
+    "license": "public access; redistribution permission unconfirmed"
+  },
+  {
+    "id": "valve_002",
+    "category": "Danfoss valve exploded assembly",
+    "url": "https://assets.danfoss.com/documents/latest/34345/AN179786439722zh-000501.pdf#page=2",
+    "parent_sha256": "2a01f9436d80cb728600537d27c80f135592b70817f38e405d3380e709cca3fa",
+    "sha256": "133841be03824464b7501d3581fa96404939d7d6c4d99d1197a72c6b314c1390",
+    "page": 2,
+    "paths": 503,
+    "cjk": 96,
+    "images": 0,
+    "source_page_size": [
+      595.2760009765625,
+      841.8900146484375
+    ],
+    "license": "public access; redistribution permission unconfirmed"
+  },
+  {
+    "id": "water_102",
+    "category": "water treatment facility layout",
+    "url": "https://static.cninfo.com.cn/finalpage/2019-05-09/1206243124.PDF#page=102",
+    "parent_sha256": "8c80bc33e471842e88a126b374266b30683c493fa9b07ff87201b8d662fd3892",
+    "sha256": "325dffbca193bc749b1a83f7d4da65bf34f3ed2054c654ac7164bec90199362e",
+    "page": 102,
+    "paths": 20864,
+    "cjk": 0,
+    "images": 0,
+    "source_page_size": [
+      842.0,
+      1191.0
+    ],
+    "license": "public access; redistribution permission unconfirmed"
+  }
+]

@@ -7,6 +7,7 @@ from unittest.mock import patch
 from pdf2cad.core.encoding import restore_english_spacing, parse_dimension_numeric_value
 from pdf2cad.core.annotations import (
     _choose_angular_text, _release_rejected_annotation_sources, assemble_all_annotations,
+    _conflicting_repeated_outline_spans,
 )
 from pdf2cad.core.config import EngineConfig
 from pdf2cad.ocr.recognizer import UniversalTextRecognizer
@@ -54,6 +55,35 @@ class TestSourceSemanticGuard(unittest.TestCase):
                 self.assertFalse(used_texts)
             else:
                 self.assertEqual(dims[0]['text'],value)
+
+    def test_repeated_equal_span_conflicting_outline_numbers_cannot_vote_scale(self):
+        def dim(v, span, original=False):
+            return {'kind':'LINEAR','text':str(v),'defpoint1':(0.,0.),
+                    'defpoint2':(span,0.),'dim_angle_deg':0.,
+                    '_pending_texts':[1] if original else []}
+        d=[dim(x,1.4+(i%2)*.03) for i,x in enumerate([1,2,2,7,3,9])]
+        self.assertEqual(_conflicting_repeated_outline_spans(d),{id(x) for x in d})
+        self.assertFalse(_conflicting_repeated_outline_spans([dim(2,1.4) for _ in range(8)]))
+        self.assertFalse(_conflicting_repeated_outline_spans([dim(i,i*10.) for i in range(1,9)]))
+        self.assertFalse(_conflicting_repeated_outline_spans([dim(i,1.4,True) for i in range(1,9)]))
+
+    def test_unlabelled_outline_on_named_dimension_layer_is_not_native_measurement(self):
+        p1=[(10.,50.),(19.,51.5),(19.,48.5)]
+        p2=[(90.,50.),(81.,51.5),(81.,48.5)]
+        solids=[('DIM',2,p1,0),('DIM',2,p2,1)]
+        strokes=[_stroke([(10.,50.),(90.,50.)],'DIM',2),
+                 _stroke([(10.,50.),(10.,30.)],'DIM',2),
+                 _stroke([(90.,50.),(90.,30.)],'DIM',2)]
+        rec=UniversalTextRecognizer(EngineConfig(shx_text_fidelity='exact',cid_ocr_fallback=False))
+        info={}
+        used_strokes,used_solids,used_texts,dims,*_=assemble_all_annotations(
+            solids,strokes,[],rec,page_size_pt=(300,300),scale_info_out=info)
+        self.assertFalse(dims)
+        self.assertFalse(used_strokes)
+        self.assertFalse(used_solids)
+        self.assertFalse(used_texts)
+        self.assertEqual(info['scale_source'],'paper')
+        self.assertTrue(any('纯轮廓候选标注' in w for w in info['scale_warnings']))
 
     def test_rejected_solid_arrow_pair_releases_pre_reserved_outlines(self):
         points1=[(10.,50.),(19.,51.5),(19.,48.5)]

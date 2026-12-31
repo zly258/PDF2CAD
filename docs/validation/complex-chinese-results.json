@@ -1,0 +1,2605 @@
+{
+  "baseline_commit": "c4420ae078bbd058c68eaab17fd91031c1b562a1",
+  "mode": "exact vectors, CID OCR off, AC1032; readback audited independently",
+  "tag_comparison": "ORDERED BLOCKS/ENTITIES DXF tag stream excluding handles/ownership codes 5,330,360,105 (SHA256). No geometry tolerance relaxation.",
+  "before": {
+    "entities": 158932,
+    "audit_errors": 0,
+    "audit_fixes": 0,
+    "native_dimensions": 203,
+    "numeric_dimensions": 34,
+    "numeric_mismatches": 16,
+    "source_distinct_han": 589,
+    "matched_distinct_han": 555,
+    "editable_text_runs": 1113,
+    "outline_strokes": 163579
+  },
+  "after": {
+    "entities": 159157,
+    "audit_errors": 0,
+    "audit_fixes": 0,
+    "native_dimensions": 88,
+    "numeric_dimensions": 7,
+    "numeric_mismatches": 0,
+    "source_distinct_han": 589,
+    "matched_distinct_han": 555,
+    "editable_text_runs": 1113,
+    "outline_strokes": 163625
+  },
+  "same_tag_sections": 25,
+  "rows": [
+    {
+      "id": "butterfly_004",
+      "source_paths": 550,
+      "source_page_sha256": "a439f85a1fafb3b8c970cd2953affdd9a5a7e5630abfb4632227878d1ce4bbbd",
+      "before": {
+        "entities": 1321,
+        "types": {
+          "INSERT": 31,
+          "LINE": 490,
+          "CIRCLE": 24,
+          "ARC": 225,
+          "LWPOLYLINE": 282,
+          "HATCH": 151,
+          "TEXT": 118
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "conversion_seconds": 2.1129,
+        "native_dimensions": 0,
+        "numeric_dimensions": 0,
+        "numeric_mismatches": 0,
+        "editable_text_runs": 118,
+        "outline_strokes": 400,
+        "outline_blocks": 28,
+        "source_distinct_han": 106,
+        "matched_distinct_han": 106,
+        "scale_source": "paper",
+        "scale_mm_per_pt": 0.3528,
+        "image_coverage": 0.0,
+        "warnings": [
+          "400 条疑似轮廓文字笔画以矢量保留（28 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+        ]
+      },
+      "after": {
+        "entities": 1321,
+        "types": {
+          "INSERT": 31,
+          "LINE": 490,
+          "CIRCLE": 24,
+          "ARC": 225,
+          "LWPOLYLINE": 282,
+          "HATCH": 151,
+          "TEXT": 118
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "conversion_seconds": 1.9357,
+        "native_dimensions": 0,
+        "numeric_dimensions": 0,
+        "numeric_mismatches": 0,
+        "editable_text_runs": 118,
+        "outline_strokes": 400,
+        "outline_blocks": 28,
+        "source_distinct_han": 106,
+        "matched_distinct_han": 106,
+        "scale_source": "paper",
+        "scale_mm_per_pt": 0.3528,
+        "image_coverage": 0.0,
+        "warnings": [
+          "400 条疑似轮廓文字笔画以矢量保留（28 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+        ]
+      },
+      "non_handle_block_entity_tags_equal": true,
+      "block_entity_hashes_before": {
+        "BLOCKS": {
+          "tags": 17178,
+          "sha256": "31c4c2f0b08b75a714cc94b9fae6226f09d8c34609f0e95e25a264d31d89ed83"
+        },
+        "ENTITIES": {
+          "tags": 50044,
+          "sha256": "04531fd49ba6e25b88a029f8b58dc2487116688b58ccc07e0294b765d30a20e6"
+        }
+      },
+      "block_entity_hashes_after": {
+        "BLOCKS": {
+          "tags": 17178,
+          "sha256": "31c4c2f0b08b75a714cc94b9fae6226f09d8c34609f0e95e25a264d31d89ed83"
+        },
+        "ENTITIES": {
+          "tags": 50044,
+          "sha256": "04531fd49ba6e25b88a029f8b58dc2487116688b58ccc07e0294b765d30a20e6"
+        }
+      }
+    },
+    {
+      "id": "butterfly_005",
+      "source_paths": 1884,
+      "source_page_sha256": "390686e94856b4b972adf050b142a01b4ca7ab6557c064e138523450333b3b08",
+      "before": {
+        "entities": 2813,
+        "types": {
+          "INSERT": 10,
+          "LINE": 2032,
+          "CIRCLE": 36,
+          "ARC": 64,
+          "LWPOLYLINE": 171,
+          "HATCH": 34,
+          "TEXT": 466
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "conversion_seconds": 1.79,
+        "native_dimensions": 0,
+        "numeric_dimensions": 0,
+        "numeric_mismatches": 0,
+        "editable_text_runs": 466,
+        "outline_strokes": 88,
+        "outline_blocks": 6,
+        "source_distinct_han": 20,
+        "matched_distinct_han": 20,
+        "scale_source": "paper",
+        "scale_mm_per_pt": 0.3528,
+        "image_coverage": 0.0,
+        "warnings": [
+          "88 条疑似轮廓文字笔画以矢量保留（6 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+        ]
+      },
+      "after": {
+        "entities": 2813,
+        "types": {
+          "INSERT": 10,
+          "LINE": 2032,
+          "CIRCLE": 36,
+          "ARC": 64,
+          "LWPOLYLINE": 171,
+          "HATCH": 34,
+          "TEXT": 466
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "conversion_seconds": 1.7178,
+        "native_dimensions": 0,
+        "numeric_dimensions": 0,
+        "numeric_mismatches": 0,
+        "editable_text_runs": 466,
+        "outline_strokes": 88,
+        "outline_blocks": 6,
+        "source_distinct_han": 20,
+        "matched_distinct_han": 20,
+        "scale_source": "paper",
+        "scale_mm_per_pt": 0.3528,
+        "image_coverage": 0.0,
+        "warnings": [
+          "88 条疑似轮廓文字笔画以矢量保留（6 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+        ]
+      },
+      "non_handle_block_entity_tags_equal": true,
+      "block_entity_hashes_before": {
+        "BLOCKS": {
+          "tags": 4127,
+          "sha256": "5d66fcf3a5cee674b0d3bc013580a4efe673c60a7997ae0a2df853840bdca86f"
+        },
+        "ENTITIES": {
+          "tags": 41507,
+          "sha256": "cf75223861a9c42df729b438af911dbe2a8abb6696fd5a6671b65c0bb6a8cdc3"
+        }
+      },
+      "block_entity_hashes_after": {
+        "BLOCKS": {
+          "tags": 4127,
+          "sha256": "5d66fcf3a5cee674b0d3bc013580a4efe673c60a7997ae0a2df853840bdca86f"
+        },
+        "ENTITIES": {
+          "tags": 41507,
+          "sha256": "cf75223861a9c42df729b438af911dbe2a8abb6696fd5a6671b65c0bb6a8cdc3"
+        }
+      }
+    },
+    {
+      "id": "enclosure_008",
+      "source_paths": 11897,
+      "source_page_sha256": "c4ae3f30f2699102c27a49ffbe019692025349b872f93bb70ab7a4d83397d941",
+      "before": {
+        "entities": 4497,
+        "types": {
+          "INSERT": 219,
+          "LINE": 1290,
+          "CIRCLE": 23,
+          "ARC": 9,
+          "LWPOLYLINE": 306,
+          "HATCH": 2650
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "conversion_seconds": 7.9938,
+        "native_dimensions": 0,
+        "numeric_dimensions": 0,
+        "numeric_mismatches": 0,
+        "editable_text_runs": 0,
+        "outline_strokes": 1055,
+        "outline_blocks": 184,
+        "source_distinct_han": 0,
+        "matched_distinct_han": 0,
+        "scale_source": "paper",
+        "scale_mm_per_pt": 0.3528,
+        "image_coverage": 0.0009,
+        "warnings": [
+          "1055 条疑似轮廓文字笔画以矢量保留（184 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+        ]
+      },
+      "after": {
+        "entities": 4497,
+        "types": {
+          "INSERT": 219,
+          "LINE": 1290,
+          "CIRCLE": 23,
+          "ARC": 9,
+          "LWPOLYLINE": 306,
+          "HATCH": 2650
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "conversion_seconds": 8.3674,
+        "native_dimensions": 0,
+        "numeric_dimensions": 0,
+        "numeric_mismatches": 0,
+        "editable_text_runs": 0,
+        "outline_strokes": 1055,
+        "outline_blocks": 184,
+        "source_distinct_han": 0,
+        "matched_distinct_han": 0,
+        "scale_source": "paper",
+        "scale_mm_per_pt": 0.3528,
+        "image_coverage": 0.0009,
+        "warnings": [
+          "1055 条疑似轮廓文字笔画以矢量保留（184 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+        ]
+      },
+      "non_handle_block_entity_tags_equal": true,
+      "block_entity_hashes_before": {
+        "BLOCKS": {
+          "tags": 117539,
+          "sha256": "ba28305a229ff383f3bd1561f134c51058c9b4a616ba0b5a6f3d82f610ecb4b6"
+        },
+        "ENTITIES": {
+          "tags": 207151,
+          "sha256": "e02cd806083e5e173e22a3f7f2983f67cad20696f588c55572f9fd264e896ab6"
+        }
+      },
+      "block_entity_hashes_after": {
+        "BLOCKS": {
+          "tags": 117539,
+          "sha256": "ba28305a229ff383f3bd1561f134c51058c9b4a616ba0b5a6f3d82f610ecb4b6"
+        },
+        "ENTITIES": {
+          "tags": 207151,
+          "sha256": "e02cd806083e5e173e22a3f7f2983f67cad20696f588c55572f9fd264e896ab6"
+        }
+      }
+    },
+    {
+      "id": "hydraulic_008",
+      "source_paths": 1154,
+      "source_page_sha256": "09063aeebe5ae2997cfad70f9c919356e81c000b89514f43d93ae15eec70a377",
+      "before": {
+        "entities": 584,
+        "types": {
+          "INSERT": 48,
+          "LINE": 263,
+          "CIRCLE": 79,
+          "ARC": 29,
+          "LWPOLYLINE": 97,
+          "HATCH": 1,
+          "TEXT": 67
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "conversion_seconds": 0.5018,
+        "native_dimensions": 0,
+        "numeric_dimensions": 0,
+        "numeric_mismatches": 0,
+        "editable_text_runs": 67,
+        "outline_strokes": 202,
+        "outline_blocks": 25,
+        "source_distinct_han": 129,
+        "matched_distinct_han": 129,
+        "scale_source": "paper",
+        "scale_mm_per_pt": 0.3528,
+        "image_coverage": 0.0,
+        "warnings": [
+          "202 条疑似轮廓文字笔画以矢量保留（25 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+        ]
+      },
+      "after": {
+        "entities": 584,
+        "types": {
+          "INSERT": 48,
+          "LINE": 263,
+          "CIRCLE": 79,
+          "ARC": 29,
+          "LWPOLYLINE": 97,
+          "HATCH": 1,
+          "TEXT": 67
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "conversion_seconds": 0.5443,
+        "native_dimensions": 0,
+        "numeric_dimensions": 0,
+        "numeric_mismatches": 0,
+        "editable_text_runs": 67,
+        "outline_strokes": 202,
+        "outline_blocks": 25,
+        "source_distinct_han": 129,
+        "matched_distinct_han": 129,
+        "scale_source": "paper",
+        "scale_mm_per_pt": 0.3528,
+        "image_coverage": 0.0,
+        "warnings": [
+          "202 条疑似轮廓文字笔画以矢量保留（25 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+        ]
+      },
+      "non_handle_block_entity_tags_equal": true,
+      "block_entity_hashes_before": {
+        "BLOCKS": {
+          "tags": 3855,
+          "sha256": "ee867f047f5094ac462096470232da33a87642be467c45950ec52c727bf9cc2b"
+        },
+        "ENTITIES": {
+          "tags": 9315,
+          "sha256": "bf19a3a82c261836c4d2a88edb8bc470fe20bb643ff51dff7665910ea232ef1c"
+        }
+      },
+      "block_entity_hashes_after": {
+        "BLOCKS": {
+          "tags": 3855,
+          "sha256": "ee867f047f5094ac462096470232da33a87642be467c45950ec52c727bf9cc2b"
+        },
+        "ENTITIES": {
+          "tags": 9315,
+          "sha256": "bf19a3a82c261836c4d2a88edb8bc470fe20bb643ff51dff7665910ea232ef1c"
+        }
+      }
+    },
+    {
+      "id": "hydraulic_010",
+      "source_paths": 751,
+      "source_page_sha256": "0cbe4e9cb8e0860edfcb6f588dd514510c27a44acdc3d2d1c2224bbc9b2ac2c4",
+      "before": {
+        "entities": 356,
+        "types": {
+          "INSERT": 16,
+          "LINE": 154,
+          "CIRCLE": 58,
+          "ARC": 12,
+          "LWPOLYLINE": 83,
+          "HATCH": 1,
+          "TEXT": 32
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "conversion_seconds": 0.5758,
+        "native_dimensions": 0,
+        "numeric_dimensions": 0,
+        "numeric_mismatches": 0,
+        "editable_text_runs": 32,
+        "outline_strokes": 122,
+        "outline_blocks": 15,
+        "source_distinct_han": 122,
+        "matched_distinct_han": 122,
+        "scale_source": "paper",
+        "scale_mm_per_pt": 0.3528,
+        "image_coverage": 0.0615,
+        "warnings": [
+          "122 条疑似轮廓文字笔画以矢量保留（15 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+        ]
+      },
+      "after": {
+        "entities": 356,
+        "types": {
+          "INSERT": 16,
+          "LINE": 154,
+          "CIRCLE": 58,
+          "ARC": 12,
+          "LWPOLYLINE": 83,
+          "HATCH": 1,
+          "TEXT": 32
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "conversion_seconds": 0.569,
+        "native_dimensions": 0,
+        "numeric_dimensions": 0,
+        "numeric_mismatches": 0,
+        "editable_text_runs": 32,
+        "outline_strokes": 122,
+        "outline_blocks": 15,
+        "source_distinct_han": 122,
+        "matched_distinct_han": 122,
+        "scale_source": "paper",
+        "scale_mm_per_pt": 0.3528,
+        "image_coverage": 0.0615,
+        "warnings": [
+          "122 条疑似轮廓文字笔画以矢量保留（15 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+        ]
+      },
+      "non_handle_block_entity_tags_equal": true,
+      "block_entity_hashes_before": {
+        "BLOCKS": {
+          "tags": 2275,
+          "sha256": "706426ac43c0633d79ab3f443268c0eface3b23876b653be339891682c526af5"
+        },
+        "ENTITIES": {
+          "tags": 6009,
+          "sha256": "723f7c0ad8bb491e20903c9261f715ffa4cee7d2e40d0b8aaa31ceedc88c5008"
+        }
+      },
+      "block_entity_hashes_after": {
+        "BLOCKS": {
+          "tags": 2275,
+          "sha256": "706426ac43c0633d79ab3f443268c0eface3b23876b653be339891682c526af5"
+        },
+        "ENTITIES": {
+          "tags": 6009,
+          "sha256": "723f7c0ad8bb491e20903c9261f715ffa4cee7d2e40d0b8aaa31ceedc88c5008"
+        }
+      }
+    },
+    {
+      "id": "pump_033",
+      "source_paths": 4455,
+      "source_page_sha256": "f81dbd8c74324c0250c8e1be3f257dcf809984f69b6bd1b6ac6e63cdce634eab",
+      "before": {
+        "entities": 2640,
+        "types": {
+          "INSERT": 15,
+          "LINE": 1957,
+          "CIRCLE": 12,
+          "ARC": 308,
+          "LWPOLYLINE": 256,
+          "TEXT": 92
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "conversion_seconds": 2.0133,
+        "native_dimensions": 0,
+        "numeric_dimensions": 0,
+        "numeric_mismatches": 0,
+        "editable_text_runs": 92,
+        "outline_strokes": 256,
+        "outline_blocks": 14,
+        "source_distinct_han": 68,
+        "matched_distinct_han": 68,
+        "scale_source": "paper",
+        "scale_mm_per_pt": 0.3528,
+        "image_coverage": 0.0,
+        "warnings": [
+          "256 条疑似轮廓文字笔画以矢量保留（14 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+        ]
+      },
+      "after": {
+        "entities": 2640,
+        "types": {
+          "INSERT": 15,
+          "LINE": 1957,
+          "CIRCLE": 12,
+          "ARC": 308,
+          "LWPOLYLINE": 256,
+          "TEXT": 92
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "conversion_seconds": 2.0107,
+        "native_dimensions": 0,
+        "numeric_dimensions": 0,
+        "numeric_mismatches": 0,
+        "editable_text_runs": 92,
+        "outline_strokes": 256,
+        "outline_blocks": 14,
+        "source_distinct_han": 68,
+        "matched_distinct_han": 68,
+        "scale_source": "paper",
+        "scale_mm_per_pt": 0.3528,
+        "image_coverage": 0.0,
+        "warnings": [
+          "256 条疑似轮廓文字笔画以矢量保留（14 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+        ]
+      },
+      "non_handle_block_entity_tags_equal": true,
+      "block_entity_hashes_before": {
+        "BLOCKS": {
+          "tags": 3468,
+          "sha256": "b0662fb3977b1cc47e63ffa93beaaa472e7f74346c3be0164976e8db3b9cd660"
+        },
+        "ENTITIES": {
+          "tags": 33540,
+          "sha256": "3b3ec21d3ee52522cbc6317c9668d1080cf67eba49e1eb4ffc9880b58b01a4f8"
+        }
+      },
+      "block_entity_hashes_after": {
+        "BLOCKS": {
+          "tags": 3468,
+          "sha256": "b0662fb3977b1cc47e63ffa93beaaa472e7f74346c3be0164976e8db3b9cd660"
+        },
+        "ENTITIES": {
+          "tags": 33540,
+          "sha256": "3b3ec21d3ee52522cbc6317c9668d1080cf67eba49e1eb4ffc9880b58b01a4f8"
+        }
+      }
+    },
+    {
+      "id": "pump_035",
+      "source_paths": 5145,
+      "source_page_sha256": "9156abe691162232bc57c418d040974800e729f8d805909b7959a63e60db975e",
+      "before": {
+        "entities": 3543,
+        "types": {
+          "INSERT": 18,
+          "LINE": 2777,
+          "CIRCLE": 8,
+          "ARC": 252,
+          "LWPOLYLINE": 390,
+          "TEXT": 98
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "conversion_seconds": 2.6077,
+        "native_dimensions": 0,
+        "numeric_dimensions": 0,
+        "numeric_mismatches": 0,
+        "editable_text_runs": 98,
+        "outline_strokes": 113,
+        "outline_blocks": 15,
+        "source_distinct_han": 68,
+        "matched_distinct_han": 68,
+        "scale_source": "paper",
+        "scale_mm_per_pt": 0.3528,
+        "image_coverage": 0.0,
+        "warnings": [
+          "113 条疑似轮廓文字笔画以矢量保留（15 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+        ]
+      },
+      "after": {
+        "entities": 3543,
+        "types": {
+          "INSERT": 18,
+          "LINE": 2777,
+          "CIRCLE": 8,
+          "ARC": 252,
+          "LWPOLYLINE": 390,
+          "TEXT": 98
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "conversion_seconds": 2.5846,
+        "native_dimensions": 0,
+        "numeric_dimensions": 0,
+        "numeric_mismatches": 0,
+        "editable_text_runs": 98,
+        "outline_strokes": 113,
+        "outline_blocks": 15,
+        "source_distinct_han": 68,
+        "matched_distinct_han": 68,
+        "scale_source": "paper",
+        "scale_mm_per_pt": 0.3528,
+        "image_coverage": 0.0,
+        "warnings": [
+          "113 条疑似轮廓文字笔画以矢量保留（15 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+        ]
+      },
+      "non_handle_block_entity_tags_equal": true,
+      "block_entity_hashes_before": {
+        "BLOCKS": {
+          "tags": 1714,
+          "sha256": "8e2698045c29b01e7d2348fe6e23a8a8f9b873224f40fdba0b33913ac78f1c71"
+        },
+        "ENTITIES": {
+          "tags": 44849,
+          "sha256": "308ceaa2d47be41e24dd682929fd3d6a2443653f255123a95a18a8148343a271"
+        }
+      },
+      "block_entity_hashes_after": {
+        "BLOCKS": {
+          "tags": 1714,
+          "sha256": "8e2698045c29b01e7d2348fe6e23a8a8f9b873224f40fdba0b33913ac78f1c71"
+        },
+        "ENTITIES": {
+          "tags": 44849,
+          "sha256": "308ceaa2d47be41e24dd682929fd3d6a2443653f255123a95a18a8148343a271"
+        }
+      }
+    },
+    {
+      "id": "pumpstation_100",
+      "source_paths": 12942,
+      "source_page_sha256": "56e6794c6b672f1229e494501c4cd4d4791b9aa8e358dd290e63b0c836dd43a7",
+      "before": {
+        "entities": 2242,
+        "types": {
+          "INSERT": 158,
+          "LINE": 1502,
+          "ARC": 93,
+          "LWPOLYLINE": 326,
+          "HATCH": 163
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "conversion_seconds": 9.3907,
+        "native_dimensions": 0,
+        "numeric_dimensions": 0,
+        "numeric_mismatches": 0,
+        "editable_text_runs": 0,
+        "outline_strokes": 8158,
+        "outline_blocks": 157,
+        "source_distinct_han": 0,
+        "matched_distinct_han": 0,
+        "scale_source": "paper",
+        "scale_mm_per_pt": 0.3528,
+        "image_coverage": 0.0026,
+        "warnings": [
+          "8158 条疑似轮廓文字笔画以矢量保留（157 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+        ]
+      },
+      "after": {
+        "entities": 2242,
+        "types": {
+          "INSERT": 158,
+          "LINE": 1502,
+          "ARC": 93,
+          "LWPOLYLINE": 326,
+          "HATCH": 163
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "conversion_seconds": 10.3327,
+        "native_dimensions": 0,
+        "numeric_dimensions": 0,
+        "numeric_mismatches": 0,
+        "editable_text_runs": 0,
+        "outline_strokes": 8158,
+        "outline_blocks": 157,
+        "source_distinct_han": 0,
+        "matched_distinct_han": 0,
+        "scale_source": "paper",
+        "scale_mm_per_pt": 0.3528,
+        "image_coverage": 0.0026,
+        "warnings": [
+          "8158 条疑似轮廓文字笔画以矢量保留（157 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+        ]
+      },
+      "non_handle_block_entity_tags_equal": true,
+      "block_entity_hashes_before": {
+        "BLOCKS": {
+          "tags": 255942,
+          "sha256": "573a0d478511b9068d0b5060403f9ea7abc2f928d8667e7f1f5f1a9b84e1b8c0"
+        },
+        "ENTITIES": {
+          "tags": 100007,
+          "sha256": "11b2392c4de085b5548705fc9684fc8ef03d3d22e0a5568b94ad80708b44c087"
+        }
+      },
+      "block_entity_hashes_after": {
+        "BLOCKS": {
+          "tags": 255942,
+          "sha256": "573a0d478511b9068d0b5060403f9ea7abc2f928d8667e7f1f5f1a9b84e1b8c0"
+        },
+        "ENTITIES": {
+          "tags": 100007,
+          "sha256": "11b2392c4de085b5548705fc9684fc8ef03d3d22e0a5568b94ad80708b44c087"
+        }
+      }
+    },
+    {
+      "id": "pumpstation_101",
+      "source_paths": 10381,
+      "source_page_sha256": "78b57ba9c016dfcbb67c329956480eee65f6eb7d4af2d135e8afde3e8abf1f3f",
+      "before": {
+        "entities": 2215,
+        "types": {
+          "INSERT": 174,
+          "LINE": 1530,
+          "ARC": 50,
+          "LWPOLYLINE": 244,
+          "HATCH": 217
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "conversion_seconds": 8.7833,
+        "native_dimensions": 0,
+        "numeric_dimensions": 0,
+        "numeric_mismatches": 0,
+        "editable_text_runs": 0,
+        "outline_strokes": 5597,
+        "outline_blocks": 173,
+        "source_distinct_han": 0,
+        "matched_distinct_han": 0,
+        "scale_source": "paper",
+        "scale_mm_per_pt": 0.3528,
+        "image_coverage": 0.0026,
+        "warnings": [
+          "5597 条疑似轮廓文字笔画以矢量保留（173 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+        ]
+      },
+      "after": {
+        "entities": 2215,
+        "types": {
+          "INSERT": 174,
+          "LINE": 1530,
+          "ARC": 50,
+          "LWPOLYLINE": 244,
+          "HATCH": 217
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "conversion_seconds": 10.2189,
+        "native_dimensions": 0,
+        "numeric_dimensions": 0,
+        "numeric_mismatches": 0,
+        "editable_text_runs": 0,
+        "outline_strokes": 5597,
+        "outline_blocks": 173,
+        "source_distinct_han": 0,
+        "matched_distinct_han": 0,
+        "scale_source": "paper",
+        "scale_mm_per_pt": 0.3528,
+        "image_coverage": 0.0026,
+        "warnings": [
+          "5597 条疑似轮廓文字笔画以矢量保留（173 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+        ]
+      },
+      "non_handle_block_entity_tags_equal": true,
+      "block_entity_hashes_before": {
+        "BLOCKS": {
+          "tags": 201731,
+          "sha256": "d5e7c2cbd9a4355a73b66e741b30b24a84d19f0a6f0d63acff02084aa4d78daf"
+        },
+        "ENTITIES": {
+          "tags": 123238,
+          "sha256": "8d59210919257f9525bcfa4fa29482c7e6efe7c4e1232211364a0d70e248c0e8"
+        }
+      },
+      "block_entity_hashes_after": {
+        "BLOCKS": {
+          "tags": 201731,
+          "sha256": "d5e7c2cbd9a4355a73b66e741b30b24a84d19f0a6f0d63acff02084aa4d78daf"
+        },
+        "ENTITIES": {
+          "tags": 123238,
+          "sha256": "8d59210919257f9525bcfa4fa29482c7e6efe7c4e1232211364a0d70e248c0e8"
+        }
+      }
+    },
+    {
+      "id": "pumpstation_102",
+      "source_paths": 6284,
+      "source_page_sha256": "d3fb10f5e56b69e0b521b832fd7277054814de821a4e8a87d286a75d44519092",
+      "before": {
+        "entities": 3112,
+        "types": {
+          "INSERT": 114,
+          "LINE": 1726,
+          "CIRCLE": 43,
+          "ARC": 143,
+          "LWPOLYLINE": 796,
+          "HATCH": 195,
+          "TEXT": 95
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "conversion_seconds": 10.737,
+        "native_dimensions": 0,
+        "numeric_dimensions": 0,
+        "numeric_mismatches": 0,
+        "editable_text_runs": 95,
+        "outline_strokes": 2116,
+        "outline_blocks": 94,
+        "source_distinct_han": 33,
+        "matched_distinct_han": 0,
+        "scale_source": "paper",
+        "scale_mm_per_pt": 0.3528,
+        "image_coverage": 0.0026,
+        "warnings": [
+          "2116 条疑似轮廓文字笔画以矢量保留（94 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+        ]
+      },
+      "after": {
+        "entities": 3112,
+        "types": {
+          "INSERT": 114,
+          "LINE": 1726,
+          "CIRCLE": 43,
+          "ARC": 143,
+          "LWPOLYLINE": 796,
+          "HATCH": 195,
+          "TEXT": 95
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "conversion_seconds": 12.492,
+        "native_dimensions": 0,
+        "numeric_dimensions": 0,
+        "numeric_mismatches": 0,
+        "editable_text_runs": 95,
+        "outline_strokes": 2116,
+        "outline_blocks": 94,
+        "source_distinct_han": 33,
+        "matched_distinct_han": 0,
+        "scale_source": "paper",
+        "scale_mm_per_pt": 0.3528,
+        "image_coverage": 0.0026,
+        "warnings": [
+          "2116 条疑似轮廓文字笔画以矢量保留（94 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+        ]
+      },
+      "non_handle_block_entity_tags_equal": true,
+      "block_entity_hashes_before": {
+        "BLOCKS": {
+          "tags": 357085,
+          "sha256": "ff459578ecbd57138874732b5df3d61d00685392bedae420a247c7a791f8634f"
+        },
+        "ENTITIES": {
+          "tags": 133532,
+          "sha256": "652b4facb7a129f5d06bfb69fbef3a9b2a141dbf02d0caed40a792e4e0e8941a"
+        }
+      },
+      "block_entity_hashes_after": {
+        "BLOCKS": {
+          "tags": 357085,
+          "sha256": "ff459578ecbd57138874732b5df3d61d00685392bedae420a247c7a791f8634f"
+        },
+        "ENTITIES": {
+          "tags": 133532,
+          "sha256": "652b4facb7a129f5d06bfb69fbef3a9b2a141dbf02d0caed40a792e4e0e8941a"
+        }
+      }
+    },
+    {
+      "id": "pumpstation_103",
+      "source_paths": 7216,
+      "source_page_sha256": "a5bf587d1df516d2f4bc2119f5bded5c82be332f79eb37ff77a1df8bbf6e4dd7",
+      "before": {
+        "entities": 3883,
+        "types": {
+          "INSERT": 53,
+          "LINE": 1898,
+          "CIRCLE": 26,
+          "ARC": 273,
+          "LWPOLYLINE": 341,
+          "HATCH": 1290,
+          "TEXT": 2
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "conversion_seconds": 21.2729,
+        "native_dimensions": 0,
+        "numeric_dimensions": 0,
+        "numeric_mismatches": 0,
+        "editable_text_runs": 2,
+        "outline_strokes": 745,
+        "outline_blocks": 22,
+        "source_distinct_han": 1,
+        "matched_distinct_han": 0,
+        "scale_source": "paper",
+        "scale_mm_per_pt": 0.3528,
+        "image_coverage": 0.0017,
+        "warnings": [
+          "745 条疑似轮廓文字笔画以矢量保留（22 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+        ]
+      },
+      "after": {
+        "entities": 3883,
+        "types": {
+          "INSERT": 53,
+          "LINE": 1898,
+          "CIRCLE": 26,
+          "ARC": 273,
+          "LWPOLYLINE": 341,
+          "HATCH": 1290,
+          "TEXT": 2
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "conversion_seconds": 20.3639,
+        "native_dimensions": 0,
+        "numeric_dimensions": 0,
+        "numeric_mismatches": 0,
+        "editable_text_runs": 2,
+        "outline_strokes": 745,
+        "outline_blocks": 22,
+        "source_distinct_han": 1,
+        "matched_distinct_han": 0,
+        "scale_source": "paper",
+        "scale_mm_per_pt": 0.3528,
+        "image_coverage": 0.0017,
+        "warnings": [
+          "745 条疑似轮廓文字笔画以矢量保留（22 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+        ]
+      },
+      "non_handle_block_entity_tags_equal": true,
+      "block_entity_hashes_before": {
+        "BLOCKS": {
+          "tags": 102714,
+          "sha256": "d541dcbea499aeaae6072ac708abd1dbc1ecbf87efb956ff1c6a2be4b890cc1e"
+        },
+        "ENTITIES": {
+          "tags": 578441,
+          "sha256": "da9e1d08854af87a8dad63d41e989e3425635b496725d38887b4b9e464915a34"
+        }
+      },
+      "block_entity_hashes_after": {
+        "BLOCKS": {
+          "tags": 102714,
+          "sha256": "d541dcbea499aeaae6072ac708abd1dbc1ecbf87efb956ff1c6a2be4b890cc1e"
+        },
+        "ENTITIES": {
+          "tags": 578441,
+          "sha256": "da9e1d08854af87a8dad63d41e989e3425635b496725d38887b4b9e464915a34"
+        }
+      }
+    },
+    {
+      "id": "pumpstation_104",
+      "source_paths": 8892,
+      "source_page_sha256": "2b6700feb6dee1b781327397614d001950cd03f02162b972c3749a5130f84796",
+      "before": {
+        "entities": 2945,
+        "types": {
+          "INSERT": 410,
+          "LINE": 1936,
+          "CIRCLE": 39,
+          "ARC": 101,
+          "LWPOLYLINE": 283,
+          "HATCH": 176
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "conversion_seconds": 10.425,
+        "native_dimensions": 0,
+        "numeric_dimensions": 0,
+        "numeric_mismatches": 0,
+        "editable_text_runs": 0,
+        "outline_strokes": 3656,
+        "outline_blocks": 391,
+        "source_distinct_han": 0,
+        "matched_distinct_han": 0,
+        "scale_source": "paper",
+        "scale_mm_per_pt": 0.3528,
+        "image_coverage": 0.0026,
+        "warnings": [
+          "3656 条疑似轮廓文字笔画以矢量保留（391 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+        ]
+      },
+      "after": {
+        "entities": 2945,
+        "types": {
+          "INSERT": 410,
+          "LINE": 1936,
+          "CIRCLE": 39,
+          "ARC": 101,
+          "LWPOLYLINE": 283,
+          "HATCH": 176
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "conversion_seconds": 10.0693,
+        "native_dimensions": 0,
+        "numeric_dimensions": 0,
+        "numeric_mismatches": 0,
+        "editable_text_runs": 0,
+        "outline_strokes": 3656,
+        "outline_blocks": 391,
+        "source_distinct_han": 0,
+        "matched_distinct_han": 0,
+        "scale_source": "paper",
+        "scale_mm_per_pt": 0.3528,
+        "image_coverage": 0.0026,
+        "warnings": [
+          "3656 条疑似轮廓文字笔画以矢量保留（391 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+        ]
+      },
+      "non_handle_block_entity_tags_equal": true,
+      "block_entity_hashes_before": {
+        "BLOCKS": {
+          "tags": 166084,
+          "sha256": "426f60c23fb41dbcfa06cced97c445c320bba15ea798c86fb602a82f81a7b1b7"
+        },
+        "ENTITIES": {
+          "tags": 114828,
+          "sha256": "aca625022660701164634735d86fc2aff7603169fd94e87ec9c6c87c5fbf8352"
+        }
+      },
+      "block_entity_hashes_after": {
+        "BLOCKS": {
+          "tags": 166084,
+          "sha256": "426f60c23fb41dbcfa06cced97c445c320bba15ea798c86fb602a82f81a7b1b7"
+        },
+        "ENTITIES": {
+          "tags": 114828,
+          "sha256": "aca625022660701164634735d86fc2aff7603169fd94e87ec9c6c87c5fbf8352"
+        }
+      }
+    },
+    {
+      "id": "pumpstation_105",
+      "source_paths": 10546,
+      "source_page_sha256": "cf08a9ac09bd4aba95851541ee0598a9a261d8ee9ce942360ece523c92fee750",
+      "before": {
+        "entities": 3806,
+        "types": {
+          "DIMENSION": 7,
+          "INSERT": 297,
+          "LINE": 2280,
+          "CIRCLE": 50,
+          "ARC": 375,
+          "LWPOLYLINE": 608,
+          "HATCH": 189
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "conversion_seconds": 9.6316,
+        "native_dimensions": 7,
+        "numeric_dimensions": 7,
+        "numeric_mismatches": 0,
+        "editable_text_runs": 0,
+        "outline_strokes": 4344,
+        "outline_blocks": 246,
+        "source_distinct_han": 0,
+        "matched_distinct_han": 0,
+        "scale_source": "arch_plot_scale_vote",
+        "scale_mm_per_pt": 35.2778,
+        "image_coverage": 0.0026,
+        "warnings": [
+          "4344 条疑似轮廓文字笔画以矢量保留（246 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+        ]
+      },
+      "after": {
+        "entities": 3806,
+        "types": {
+          "DIMENSION": 7,
+          "INSERT": 297,
+          "LINE": 2280,
+          "CIRCLE": 50,
+          "ARC": 375,
+          "LWPOLYLINE": 608,
+          "HATCH": 189
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "conversion_seconds": 8.3289,
+        "native_dimensions": 7,
+        "numeric_dimensions": 7,
+        "numeric_mismatches": 0,
+        "editable_text_runs": 0,
+        "outline_strokes": 4344,
+        "outline_blocks": 246,
+        "source_distinct_han": 0,
+        "matched_distinct_han": 0,
+        "scale_source": "arch_plot_scale_vote",
+        "scale_mm_per_pt": 35.2778,
+        "image_coverage": 0.0026,
+        "warnings": [
+          "4344 条疑似轮廓文字笔画以矢量保留（246 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+        ]
+      },
+      "non_handle_block_entity_tags_equal": true,
+      "block_entity_hashes_before": {
+        "BLOCKS": {
+          "tags": 179924,
+          "sha256": "7cafffbbe041881fac4cdd3940bc729d3404c8339a7e1086947ce64bbe44013a"
+        },
+        "ENTITIES": {
+          "tags": 132955,
+          "sha256": "85e03684dbb93350e924f5720ef343f6d340befe5c5c1f458929e78c50199700"
+        }
+      },
+      "block_entity_hashes_after": {
+        "BLOCKS": {
+          "tags": 179924,
+          "sha256": "7cafffbbe041881fac4cdd3940bc729d3404c8339a7e1086947ce64bbe44013a"
+        },
+        "ENTITIES": {
+          "tags": 132955,
+          "sha256": "85e03684dbb93350e924f5720ef343f6d340befe5c5c1f458929e78c50199700"
+        }
+      }
+    },
+    {
+      "id": "pumpstation_106",
+      "source_paths": 11292,
+      "source_page_sha256": "eda4b02a5512396744f4cb4704aad289f6e0c6e65b1a6e74e29671e959b71274",
+      "before": {
+        "entities": 5184,
+        "types": {
+          "DIMENSION": 25,
+          "INSERT": 492,
+          "LINE": 1986,
+          "CIRCLE": 266,
+          "ARC": 260,
+          "LWPOLYLINE": 1659,
+          "HATCH": 496
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "conversion_seconds": 14.5403,
+        "native_dimensions": 25,
+        "numeric_dimensions": 25,
+        "numeric_mismatches": 14,
+        "editable_text_runs": 0,
+        "outline_strokes": 1609,
+        "outline_blocks": 305,
+        "source_distinct_han": 0,
+        "matched_distinct_han": 0,
+        "scale_source": "dimension_ratios",
+        "scale_mm_per_pt": 1.4226,
+        "image_coverage": 0.0026,
+        "warnings": [
+          "1609 条疑似轮廓文字笔画以矢量保留（305 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+        ]
+      },
+      "after": {
+        "entities": 5444,
+        "types": {
+          "INSERT": 316,
+          "LINE": 2517,
+          "CIRCLE": 267,
+          "ARC": 144,
+          "LWPOLYLINE": 1704,
+          "HATCH": 496
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "conversion_seconds": 13.8814,
+        "native_dimensions": 0,
+        "numeric_dimensions": 0,
+        "numeric_mismatches": 0,
+        "editable_text_runs": 0,
+        "outline_strokes": 1624,
+        "outline_blocks": 310,
+        "source_distinct_han": 0,
+        "matched_distinct_han": 0,
+        "scale_source": "paper",
+        "scale_mm_per_pt": 0.3528,
+        "image_coverage": 0.0026,
+        "warnings": [
+          "25 个重复等跨距轮廓符号具有相互矛盾的数字，保留原始矢量，不用于推断全页比例。",
+          "1624 条疑似轮廓文字笔画以矢量保留（310 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+        ]
+      },
+      "non_handle_block_entity_tags_equal": false,
+      "block_entity_hashes_before": {
+        "BLOCKS": {
+          "tags": 203578,
+          "sha256": "81bb6065be06b3aeb89683ab7d88c78c4eb3108689f7a1bbd5cd8522e9bdcaf2"
+        },
+        "ENTITIES": {
+          "tags": 284380,
+          "sha256": "dceb3e9f58f707d7dbac38360394d9eb7795fb3e6061fb83d5baf424f6417cce"
+        }
+      },
+      "block_entity_hashes_after": {
+        "BLOCKS": {
+          "tags": 176575,
+          "sha256": "29ef99f2a44699aa972fee89b620e4b12a2f0f3fbd039da4c3c12e6135eae60b"
+        },
+        "ENTITIES": {
+          "tags": 290261,
+          "sha256": "62198e878661ea960b16ea9bda8c83c38c8012da38455e226751e8693cc54445"
+        }
+      }
+    },
+    {
+      "id": "steel_001",
+      "source_paths": 11059,
+      "source_page_sha256": "840e4915ccb80f05f1cc314c9ccbbf627f16ba4ee69a1e5a391b3b74df246ed6",
+      "before": {
+        "entities": 4594,
+        "types": {
+          "INSERT": 22,
+          "LINE": 2441,
+          "CIRCLE": 4,
+          "ARC": 91,
+          "LWPOLYLINE": 791,
+          "HATCH": 1245
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "conversion_seconds": 18.0386,
+        "native_dimensions": 0,
+        "numeric_dimensions": 0,
+        "numeric_mismatches": 0,
+        "editable_text_runs": 0,
+        "outline_strokes": 46,
+        "outline_blocks": 19,
+        "source_distinct_han": 0,
+        "matched_distinct_han": 0,
+        "scale_source": "paper",
+        "scale_mm_per_pt": 0.3528,
+        "image_coverage": 0.0,
+        "warnings": [
+          "46 条疑似轮廓文字笔画以矢量保留（19 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+        ]
+      },
+      "after": {
+        "entities": 4594,
+        "types": {
+          "INSERT": 22,
+          "LINE": 2441,
+          "CIRCLE": 4,
+          "ARC": 91,
+          "LWPOLYLINE": 791,
+          "HATCH": 1245
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "conversion_seconds": 17.9711,
+        "native_dimensions": 0,
+        "numeric_dimensions": 0,
+        "numeric_mismatches": 0,
+        "editable_text_runs": 0,
+        "outline_strokes": 46,
+        "outline_blocks": 19,
+        "source_distinct_han": 0,
+        "matched_distinct_han": 0,
+        "scale_source": "paper",
+        "scale_mm_per_pt": 0.3528,
+        "image_coverage": 0.0,
+        "warnings": [
+          "46 条疑似轮廓文字笔画以矢量保留（19 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+        ]
+      },
+      "non_handle_block_entity_tags_equal": true,
+      "block_entity_hashes_before": {
+        "BLOCKS": {
+          "tags": 162405,
+          "sha256": "91b57fc1d402f1dfefe7ecfd0298186d3b867160052105f267030cd52d8cca85"
+        },
+        "ENTITIES": {
+          "tags": 663707,
+          "sha256": "7de0d523e164e3be9fec99d57f3086e11fd4481282ac99a75658358a5ba8638d"
+        }
+      },
+      "block_entity_hashes_after": {
+        "BLOCKS": {
+          "tags": 162405,
+          "sha256": "91b57fc1d402f1dfefe7ecfd0298186d3b867160052105f267030cd52d8cca85"
+        },
+        "ENTITIES": {
+          "tags": 663707,
+          "sha256": "7de0d523e164e3be9fec99d57f3086e11fd4481282ac99a75658358a5ba8638d"
+        }
+      }
+    },
+    {
+      "id": "steel_002",
+      "source_paths": 91885,
+      "source_page_sha256": "15cd2e7b83b75ec9a0807924f4e2bf421b74c0875a3a238042d7c14b15f411f7",
+      "before": {
+        "entities": 29222,
+        "types": {
+          "INSERT": 6800,
+          "LINE": 9262,
+          "CIRCLE": 8,
+          "ARC": 2530,
+          "LWPOLYLINE": 9927,
+          "HATCH": 695
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "conversion_seconds": 260.504,
+        "native_dimensions": 0,
+        "numeric_dimensions": 0,
+        "numeric_mismatches": 0,
+        "editable_text_runs": 0,
+        "outline_strokes": 64762,
+        "outline_blocks": 6796,
+        "source_distinct_han": 0,
+        "matched_distinct_han": 0,
+        "scale_source": "paper",
+        "scale_mm_per_pt": 0.3528,
+        "image_coverage": 0.0,
+        "warnings": [
+          "64762 条疑似轮廓文字笔画以矢量保留（6796 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+        ]
+      },
+      "after": {
+        "entities": 29222,
+        "types": {
+          "INSERT": 6800,
+          "LINE": 9262,
+          "CIRCLE": 8,
+          "ARC": 2530,
+          "LWPOLYLINE": 9927,
+          "HATCH": 695
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "conversion_seconds": 37.95822655500001,
+        "native_dimensions": 0,
+        "numeric_dimensions": 0,
+        "numeric_mismatches": 0,
+        "editable_text_runs": 0,
+        "outline_strokes": 64762,
+        "outline_blocks": 6796,
+        "source_distinct_han": 0,
+        "matched_distinct_han": 0,
+        "scale_source": "paper",
+        "scale_mm_per_pt": 0.3528,
+        "image_coverage": 0.0,
+        "warnings": [
+          "64762 条疑似轮廓文字笔画以矢量保留（6796 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+        ]
+      },
+      "non_handle_block_entity_tags_equal": true,
+      "block_entity_hashes_before": {
+        "BLOCKS": {
+          "tags": 1384948,
+          "sha256": "2d1135c3d2cc56bad29f25c9db09aeb48e830b4c77008f88991dca376a61371c"
+        },
+        "ENTITIES": {
+          "tags": 674443,
+          "sha256": "fcfcec6c0d9750c361eb7ebedab2e52e253e2e2d18a10be0a34900b0afe2c1f0"
+        }
+      },
+      "block_entity_hashes_after": {
+        "BLOCKS": {
+          "tags": 1384948,
+          "sha256": "2d1135c3d2cc56bad29f25c9db09aeb48e830b4c77008f88991dca376a61371c"
+        },
+        "ENTITIES": {
+          "tags": 674443,
+          "sha256": "fcfcec6c0d9750c361eb7ebedab2e52e253e2e2d18a10be0a34900b0afe2c1f0"
+        }
+      }
+    },
+    {
+      "id": "steel_003",
+      "source_paths": 28650,
+      "source_page_sha256": "503e2d8bcb2c773c47c77cab0ca48fcba8529b636c023e4c974897fd325ab8f1",
+      "before": {
+        "entities": 10024,
+        "types": {
+          "INSERT": 1279,
+          "LINE": 5619,
+          "CIRCLE": 206,
+          "ARC": 138,
+          "LWPOLYLINE": 2052,
+          "HATCH": 730
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "conversion_seconds": 19.6595,
+        "native_dimensions": 0,
+        "numeric_dimensions": 0,
+        "numeric_mismatches": 0,
+        "editable_text_runs": 0,
+        "outline_strokes": 10821,
+        "outline_blocks": 1102,
+        "source_distinct_han": 0,
+        "matched_distinct_han": 0,
+        "scale_source": "paper",
+        "scale_mm_per_pt": 0.3528,
+        "image_coverage": 0.0,
+        "warnings": [
+          "10821 条疑似轮廓文字笔画以矢量保留（1102 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+        ]
+      },
+      "after": {
+        "entities": 10024,
+        "types": {
+          "INSERT": 1279,
+          "LINE": 5619,
+          "CIRCLE": 206,
+          "ARC": 138,
+          "LWPOLYLINE": 2052,
+          "HATCH": 730
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "conversion_seconds": 18.6648,
+        "native_dimensions": 0,
+        "numeric_dimensions": 0,
+        "numeric_mismatches": 0,
+        "editable_text_runs": 0,
+        "outline_strokes": 10821,
+        "outline_blocks": 1102,
+        "source_distinct_han": 0,
+        "matched_distinct_han": 0,
+        "scale_source": "paper",
+        "scale_mm_per_pt": 0.3528,
+        "image_coverage": 0.0,
+        "warnings": [
+          "10821 条疑似轮廓文字笔画以矢量保留（1102 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+        ]
+      },
+      "non_handle_block_entity_tags_equal": true,
+      "block_entity_hashes_before": {
+        "BLOCKS": {
+          "tags": 392876,
+          "sha256": "29ce9d7392b02e203402f7b50409d4105c220085f3d5d35357be5f505e744358"
+        },
+        "ENTITIES": {
+          "tags": 403869,
+          "sha256": "5937a5c8284163d3c46f72a89f709e476f7ffc9e1d7aaf2b77ff2ef9365173e3"
+        }
+      },
+      "block_entity_hashes_after": {
+        "BLOCKS": {
+          "tags": 392876,
+          "sha256": "29ce9d7392b02e203402f7b50409d4105c220085f3d5d35357be5f505e744358"
+        },
+        "ENTITIES": {
+          "tags": 403869,
+          "sha256": "5937a5c8284163d3c46f72a89f709e476f7ffc9e1d7aaf2b77ff2ef9365173e3"
+        }
+      }
+    },
+    {
+      "id": "steel_004",
+      "source_paths": 16154,
+      "source_page_sha256": "23c6fd43fbc82f569ce41b3696620527330e7f0ca44fdaaf3309fa277b987ff6",
+      "before": {
+        "entities": 6787,
+        "types": {
+          "INSERT": 1014,
+          "LINE": 3751,
+          "CIRCLE": 129,
+          "ARC": 73,
+          "LWPOLYLINE": 1124,
+          "HATCH": 696
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "conversion_seconds": 13.1405,
+        "native_dimensions": 0,
+        "numeric_dimensions": 0,
+        "numeric_mismatches": 0,
+        "editable_text_runs": 0,
+        "outline_strokes": 4210,
+        "outline_blocks": 965,
+        "source_distinct_han": 0,
+        "matched_distinct_han": 0,
+        "scale_source": "paper",
+        "scale_mm_per_pt": 0.3528,
+        "image_coverage": 0.0,
+        "warnings": [
+          "4210 条疑似轮廓文字笔画以矢量保留（965 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+        ]
+      },
+      "after": {
+        "entities": 6787,
+        "types": {
+          "INSERT": 1014,
+          "LINE": 3751,
+          "CIRCLE": 129,
+          "ARC": 73,
+          "LWPOLYLINE": 1124,
+          "HATCH": 696
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "conversion_seconds": 13.617,
+        "native_dimensions": 0,
+        "numeric_dimensions": 0,
+        "numeric_mismatches": 0,
+        "editable_text_runs": 0,
+        "outline_strokes": 4210,
+        "outline_blocks": 965,
+        "source_distinct_han": 0,
+        "matched_distinct_han": 0,
+        "scale_source": "paper",
+        "scale_mm_per_pt": 0.3528,
+        "image_coverage": 0.0,
+        "warnings": [
+          "4210 条疑似轮廓文字笔画以矢量保留（965 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+        ]
+      },
+      "non_handle_block_entity_tags_equal": true,
+      "block_entity_hashes_before": {
+        "BLOCKS": {
+          "tags": 216356,
+          "sha256": "9968129eb052f6d36c0f4ab9084a1d6ae1ecdf7d8c2e855c796f4c57a0d026a7"
+        },
+        "ENTITIES": {
+          "tags": 350595,
+          "sha256": "2258ea4d61810713a24474bd80509c695f17382f3884253995858917d614254d"
+        }
+      },
+      "block_entity_hashes_after": {
+        "BLOCKS": {
+          "tags": 216356,
+          "sha256": "9968129eb052f6d36c0f4ab9084a1d6ae1ecdf7d8c2e855c796f4c57a0d026a7"
+        },
+        "ENTITIES": {
+          "tags": 350595,
+          "sha256": "2258ea4d61810713a24474bd80509c695f17382f3884253995858917d614254d"
+        }
+      }
+    },
+    {
+      "id": "steel_005",
+      "source_paths": 22931,
+      "source_page_sha256": "976dd6168d5a5db9c809b096a357db578064c022225e82e367196611a57c9966",
+      "before": {
+        "entities": 7725,
+        "types": {
+          "DIMENSION": 56,
+          "INSERT": 1194,
+          "LINE": 3432,
+          "CIRCLE": 530,
+          "ARC": 134,
+          "LWPOLYLINE": 1580,
+          "HATCH": 799
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "conversion_seconds": 16.0748,
+        "native_dimensions": 56,
+        "numeric_dimensions": 0,
+        "numeric_mismatches": 0,
+        "editable_text_runs": 0,
+        "outline_strokes": 7299,
+        "outline_blocks": 950,
+        "source_distinct_han": 0,
+        "matched_distinct_han": 0,
+        "scale_source": "paper",
+        "scale_mm_per_pt": 0.3528,
+        "image_coverage": 0.0,
+        "warnings": [
+          "7299 条疑似轮廓文字笔画以矢量保留（950 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+        ]
+      },
+      "after": {
+        "entities": 7683,
+        "types": {
+          "DIMENSION": 10,
+          "INSERT": 1194,
+          "LINE": 3436,
+          "CIRCLE": 530,
+          "ARC": 134,
+          "LWPOLYLINE": 1580,
+          "HATCH": 799
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "conversion_seconds": 15.6339,
+        "native_dimensions": 10,
+        "numeric_dimensions": 0,
+        "numeric_mismatches": 0,
+        "editable_text_runs": 0,
+        "outline_strokes": 7299,
+        "outline_blocks": 950,
+        "source_distinct_han": 0,
+        "matched_distinct_han": 0,
+        "scale_source": "paper",
+        "scale_mm_per_pt": 0.3528,
+        "image_coverage": 0.0,
+        "warnings": [
+          "46 个纯轮廓候选标注无可信数字与比例，保留原始图线，不生成自动数值尺寸。",
+          "7299 条疑似轮廓文字笔画以矢量保留（950 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+        ]
+      },
+      "non_handle_block_entity_tags_equal": false,
+      "block_entity_hashes_before": {
+        "BLOCKS": {
+          "tags": 370850,
+          "sha256": "bf4bde6d524a20cdd66044370f61cc1ad9f5b939b515088cd8c4f04a3e45e6ec"
+        },
+        "ENTITIES": {
+          "tags": 362775,
+          "sha256": "6bd57805bf355e52f4596a6ce8add620f7fe2800bd492e7dc6e8f09c121ed9bd"
+        }
+      },
+      "block_entity_hashes_after": {
+        "BLOCKS": {
+          "tags": 376500,
+          "sha256": "0e83d94baf843454fcd3816cb30772bbd4dab9fb49b9fd3b38e6f814010893b3"
+        },
+        "ENTITIES": {
+          "tags": 361669,
+          "sha256": "fc6cd2881f13029922ec2cdf8816aa45ec2452bc0ab920bd5a06369b09e93040"
+        }
+      }
+    },
+    {
+      "id": "steel_006",
+      "source_paths": 14312,
+      "source_page_sha256": "503668a9197fce32826f41c8633cc9a9281a36a5c555c8de1d44c4471091bbab",
+      "before": {
+        "entities": 4490,
+        "types": {
+          "DIMENSION": 37,
+          "INSERT": 456,
+          "LINE": 2208,
+          "CIRCLE": 318,
+          "ARC": 62,
+          "LWPOLYLINE": 692,
+          "HATCH": 717
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "conversion_seconds": 10.6946,
+        "native_dimensions": 37,
+        "numeric_dimensions": 0,
+        "numeric_mismatches": 0,
+        "editable_text_runs": 0,
+        "outline_strokes": 3156,
+        "outline_blocks": 366,
+        "source_distinct_han": 0,
+        "matched_distinct_han": 0,
+        "scale_source": "paper",
+        "scale_mm_per_pt": 0.3528,
+        "image_coverage": 0.0,
+        "warnings": [
+          "3156 条疑似轮廓文字笔画以矢量保留（366 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+        ]
+      },
+      "after": {
+        "entities": 4464,
+        "types": {
+          "DIMENSION": 7,
+          "INSERT": 456,
+          "LINE": 2209,
+          "CIRCLE": 318,
+          "ARC": 62,
+          "LWPOLYLINE": 695,
+          "HATCH": 717
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "conversion_seconds": 11.4349,
+        "native_dimensions": 7,
+        "numeric_dimensions": 0,
+        "numeric_mismatches": 0,
+        "editable_text_runs": 0,
+        "outline_strokes": 3156,
+        "outline_blocks": 366,
+        "source_distinct_han": 0,
+        "matched_distinct_han": 0,
+        "scale_source": "paper",
+        "scale_mm_per_pt": 0.3528,
+        "image_coverage": 0.0,
+        "warnings": [
+          "30 个纯轮廓候选标注无可信数字与比例，保留原始图线，不生成自动数值尺寸。",
+          "3156 条疑似轮廓文字笔画以矢量保留（366 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+        ]
+      },
+      "non_handle_block_entity_tags_equal": false,
+      "block_entity_hashes_before": {
+        "BLOCKS": {
+          "tags": 242997,
+          "sha256": "52fee4df0f171b5c42c975e00105aa4bf2b699cebee23a9255f37e5679718218"
+        },
+        "ENTITIES": {
+          "tags": 310056,
+          "sha256": "2243b5d6aee5772f1c1ce0591489371bafe49780dcaaf9e7ffff8db5275b51bd"
+        }
+      },
+      "block_entity_hashes_after": {
+        "BLOCKS": {
+          "tags": 246781,
+          "sha256": "b1737c38fb4e9cc65e774e8cb774dd3dcbd20c2b861363dacdeca5894c531f21"
+        },
+        "ENTITIES": {
+          "tags": 309446,
+          "sha256": "4bc4a0927680c37ab0197c8d0e72f907f08033bc5ceb9b8f702efe6f027d4b29"
+        }
+      }
+    },
+    {
+      "id": "steel_007",
+      "source_paths": 18802,
+      "source_page_sha256": "8f075662f555e5e719eb1a8dec70ff7c6e0754dddb67c92e85f331b7d02fefbf",
+      "before": {
+        "entities": 7921,
+        "types": {
+          "DIMENSION": 13,
+          "INSERT": 1475,
+          "LINE": 3892,
+          "CIRCLE": 164,
+          "ARC": 127,
+          "LWPOLYLINE": 1558,
+          "HATCH": 692
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "conversion_seconds": 22.7588,
+        "native_dimensions": 13,
+        "numeric_dimensions": 0,
+        "numeric_mismatches": 0,
+        "editable_text_runs": 0,
+        "outline_strokes": 4150,
+        "outline_blocks": 1455,
+        "source_distinct_han": 0,
+        "matched_distinct_han": 0,
+        "scale_source": "paper",
+        "scale_mm_per_pt": 0.3528,
+        "image_coverage": 0.0,
+        "warnings": [
+          "4150 条疑似轮廓文字笔画以矢量保留（1455 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+        ]
+      },
+      "after": {
+        "entities": 7950,
+        "types": {
+          "DIMENSION": 1,
+          "INSERT": 1478,
+          "LINE": 3904,
+          "CIRCLE": 164,
+          "ARC": 127,
+          "LWPOLYLINE": 1584,
+          "HATCH": 692
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "conversion_seconds": 13.2056,
+        "native_dimensions": 1,
+        "numeric_dimensions": 0,
+        "numeric_mismatches": 0,
+        "editable_text_runs": 0,
+        "outline_strokes": 4168,
+        "outline_blocks": 1458,
+        "source_distinct_han": 0,
+        "matched_distinct_han": 0,
+        "scale_source": "paper",
+        "scale_mm_per_pt": 0.3528,
+        "image_coverage": 0.0,
+        "warnings": [
+          "12 个纯轮廓候选标注无可信数字与比例，保留原始图线，不生成自动数值尺寸。",
+          "4168 条疑似轮廓文字笔画以矢量保留（1458 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+        ]
+      },
+      "non_handle_block_entity_tags_equal": false,
+      "block_entity_hashes_before": {
+        "BLOCKS": {
+          "tags": 280502,
+          "sha256": "a0336cf38e61f979904fbbb06a52ace959a72775cdb1918e96d99d2fc2c9e932"
+        },
+        "ENTITIES": {
+          "tags": 366289,
+          "sha256": "1559ef2a617433446819f479ee8ded17b93c2a9471be2b56374ba8e07b731d4a"
+        }
+      },
+      "block_entity_hashes_after": {
+        "BLOCKS": {
+          "tags": 280426,
+          "sha256": "0582cc911f0b98209b5f7577d19050dbed94d9d1035d2a110e6a2d1191c1ad48"
+        },
+        "ENTITIES": {
+          "tags": 366829,
+          "sha256": "04aa9eda5543507f4f509637b70b9eed7a544629644108cab8e9e871aa4a7e9f"
+        }
+      }
+    },
+    {
+      "id": "steel_008",
+      "source_paths": 11320,
+      "source_page_sha256": "89418b3be26d38782987bc7aa0b2ba930f3f3fc464404659aea67430377fc7cf",
+      "before": {
+        "entities": 4589,
+        "types": {
+          "INSERT": 757,
+          "LINE": 2158,
+          "CIRCLE": 48,
+          "ARC": 100,
+          "LWPOLYLINE": 834,
+          "HATCH": 692
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "conversion_seconds": 13.7855,
+        "native_dimensions": 0,
+        "numeric_dimensions": 0,
+        "numeric_mismatches": 0,
+        "editable_text_runs": 0,
+        "outline_strokes": 1885,
+        "outline_blocks": 694,
+        "source_distinct_han": 0,
+        "matched_distinct_han": 0,
+        "scale_source": "paper",
+        "scale_mm_per_pt": 0.3528,
+        "image_coverage": 0.0,
+        "warnings": [
+          "1885 条疑似轮廓文字笔画以矢量保留（694 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+        ]
+      },
+      "after": {
+        "entities": 4589,
+        "types": {
+          "INSERT": 757,
+          "LINE": 2158,
+          "CIRCLE": 48,
+          "ARC": 100,
+          "LWPOLYLINE": 834,
+          "HATCH": 692
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "conversion_seconds": 13.1663,
+        "native_dimensions": 0,
+        "numeric_dimensions": 0,
+        "numeric_mismatches": 0,
+        "editable_text_runs": 0,
+        "outline_strokes": 1885,
+        "outline_blocks": 694,
+        "source_distinct_han": 0,
+        "matched_distinct_han": 0,
+        "scale_source": "paper",
+        "scale_mm_per_pt": 0.3528,
+        "image_coverage": 0.0,
+        "warnings": [
+          "1885 条疑似轮廓文字笔画以矢量保留（694 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+        ]
+      },
+      "non_handle_block_entity_tags_equal": true,
+      "block_entity_hashes_before": {
+        "BLOCKS": {
+          "tags": 189647,
+          "sha256": "1896c4d7ead6e1c332f6cba835eec9999d77e114b1f420093ce47df1fe1cffa8"
+        },
+        "ENTITIES": {
+          "tags": 319503,
+          "sha256": "32cf19707096548aefa66693a228cddc5e8f7b79f0528efc07231f7eb261b93d"
+        }
+      },
+      "block_entity_hashes_after": {
+        "BLOCKS": {
+          "tags": 189647,
+          "sha256": "1896c4d7ead6e1c332f6cba835eec9999d77e114b1f420093ce47df1fe1cffa8"
+        },
+        "ENTITIES": {
+          "tags": 319503,
+          "sha256": "32cf19707096548aefa66693a228cddc5e8f7b79f0528efc07231f7eb261b93d"
+        }
+      }
+    },
+    {
+      "id": "steel_009",
+      "source_paths": 15624,
+      "source_page_sha256": "f157fd90cd4803517f94841510ec9fe587499d2a85d488100852c1007a9da196",
+      "before": {
+        "entities": 6198,
+        "types": {
+          "INSERT": 852,
+          "LINE": 3130,
+          "CIRCLE": 74,
+          "ARC": 106,
+          "LWPOLYLINE": 1337,
+          "HATCH": 699
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "conversion_seconds": 15.082,
+        "native_dimensions": 0,
+        "numeric_dimensions": 0,
+        "numeric_mismatches": 0,
+        "editable_text_runs": 0,
+        "outline_strokes": 2282,
+        "outline_blocks": 784,
+        "source_distinct_han": 0,
+        "matched_distinct_han": 0,
+        "scale_source": "paper",
+        "scale_mm_per_pt": 0.3528,
+        "image_coverage": 0.0,
+        "warnings": [
+          "2282 条疑似轮廓文字笔画以矢量保留（784 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+        ]
+      },
+      "after": {
+        "entities": 6198,
+        "types": {
+          "INSERT": 852,
+          "LINE": 3130,
+          "CIRCLE": 74,
+          "ARC": 106,
+          "LWPOLYLINE": 1337,
+          "HATCH": 699
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "conversion_seconds": 14.2723,
+        "native_dimensions": 0,
+        "numeric_dimensions": 0,
+        "numeric_mismatches": 0,
+        "editable_text_runs": 0,
+        "outline_strokes": 2282,
+        "outline_blocks": 784,
+        "source_distinct_han": 0,
+        "matched_distinct_han": 0,
+        "scale_source": "paper",
+        "scale_mm_per_pt": 0.3528,
+        "image_coverage": 0.0,
+        "warnings": [
+          "2282 条疑似轮廓文字笔画以矢量保留（784 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+        ]
+      },
+      "non_handle_block_entity_tags_equal": true,
+      "block_entity_hashes_before": {
+        "BLOCKS": {
+          "tags": 205434,
+          "sha256": "314d5052adeae43885e2f1665f6aebc537404738d66cc23bce3288aaf79af021"
+        },
+        "ENTITIES": {
+          "tags": 342956,
+          "sha256": "ce6bcadfa2545f3a744767484684fa2536acc41a0cd51a400e7601b003bca27a"
+        }
+      },
+      "block_entity_hashes_after": {
+        "BLOCKS": {
+          "tags": 205434,
+          "sha256": "314d5052adeae43885e2f1665f6aebc537404738d66cc23bce3288aaf79af021"
+        },
+        "ENTITIES": {
+          "tags": 342956,
+          "sha256": "ce6bcadfa2545f3a744767484684fa2536acc41a0cd51a400e7601b003bca27a"
+        }
+      }
+    },
+    {
+      "id": "steel_010",
+      "source_paths": 13904,
+      "source_page_sha256": "d0ce25a6aa2496440bfe49f9d8596a27345347a8728155c8434006695a490c20",
+      "before": {
+        "entities": 5111,
+        "types": {
+          "INSERT": 745,
+          "LINE": 2373,
+          "CIRCLE": 64,
+          "ARC": 97,
+          "LWPOLYLINE": 1140,
+          "HATCH": 692
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "conversion_seconds": 13.1847,
+        "native_dimensions": 0,
+        "numeric_dimensions": 0,
+        "numeric_mismatches": 0,
+        "editable_text_runs": 0,
+        "outline_strokes": 1915,
+        "outline_blocks": 691,
+        "source_distinct_han": 0,
+        "matched_distinct_han": 0,
+        "scale_source": "paper",
+        "scale_mm_per_pt": 0.3528,
+        "image_coverage": 0.0,
+        "warnings": [
+          "1915 条疑似轮廓文字笔画以矢量保留（691 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+        ]
+      },
+      "after": {
+        "entities": 5111,
+        "types": {
+          "INSERT": 745,
+          "LINE": 2373,
+          "CIRCLE": 64,
+          "ARC": 97,
+          "LWPOLYLINE": 1140,
+          "HATCH": 692
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "conversion_seconds": 13.1978,
+        "native_dimensions": 0,
+        "numeric_dimensions": 0,
+        "numeric_mismatches": 0,
+        "editable_text_runs": 0,
+        "outline_strokes": 1915,
+        "outline_blocks": 691,
+        "source_distinct_han": 0,
+        "matched_distinct_han": 0,
+        "scale_source": "paper",
+        "scale_mm_per_pt": 0.3528,
+        "image_coverage": 0.0,
+        "warnings": [
+          "1915 条疑似轮廓文字笔画以矢量保留（691 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+        ]
+      },
+      "non_handle_block_entity_tags_equal": true,
+      "block_entity_hashes_before": {
+        "BLOCKS": {
+          "tags": 190503,
+          "sha256": "3a1f307ed08a5060d4f9038975e09c19a9f7cbaa54f7ea8402c4bec4e897a4bf"
+        },
+        "ENTITIES": {
+          "tags": 327385,
+          "sha256": "6a5fb5b1c11655a1f436c3c28fa129627e170379871f8295deb7e79832ee38cc"
+        }
+      },
+      "block_entity_hashes_after": {
+        "BLOCKS": {
+          "tags": 190503,
+          "sha256": "3a1f307ed08a5060d4f9038975e09c19a9f7cbaa54f7ea8402c4bec4e897a4bf"
+        },
+        "ENTITIES": {
+          "tags": 327385,
+          "sha256": "6a5fb5b1c11655a1f436c3c28fa129627e170379871f8295deb7e79832ee38cc"
+        }
+      }
+    },
+    {
+      "id": "steel_011",
+      "source_paths": 13860,
+      "source_page_sha256": "238b2df6f63d313069c93e4e682f4e89cbec05f41d6e893ca66c935924b31981",
+      "before": {
+        "entities": 5099,
+        "types": {
+          "INSERT": 735,
+          "LINE": 2377,
+          "CIRCLE": 64,
+          "ARC": 96,
+          "LWPOLYLINE": 1134,
+          "HATCH": 693
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "conversion_seconds": 15.1526,
+        "native_dimensions": 0,
+        "numeric_dimensions": 0,
+        "numeric_mismatches": 0,
+        "editable_text_runs": 0,
+        "outline_strokes": 1900,
+        "outline_blocks": 681,
+        "source_distinct_han": 0,
+        "matched_distinct_han": 0,
+        "scale_source": "paper",
+        "scale_mm_per_pt": 0.3528,
+        "image_coverage": 0.0,
+        "warnings": [
+          "1900 条疑似轮廓文字笔画以矢量保留（681 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+        ]
+      },
+      "after": {
+        "entities": 5099,
+        "types": {
+          "INSERT": 735,
+          "LINE": 2377,
+          "CIRCLE": 64,
+          "ARC": 96,
+          "LWPOLYLINE": 1134,
+          "HATCH": 693
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "conversion_seconds": 13.162,
+        "native_dimensions": 0,
+        "numeric_dimensions": 0,
+        "numeric_mismatches": 0,
+        "editable_text_runs": 0,
+        "outline_strokes": 1900,
+        "outline_blocks": 681,
+        "source_distinct_han": 0,
+        "matched_distinct_han": 0,
+        "scale_source": "paper",
+        "scale_mm_per_pt": 0.3528,
+        "image_coverage": 0.0,
+        "warnings": [
+          "1900 条疑似轮廓文字笔画以矢量保留（681 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+        ]
+      },
+      "non_handle_block_entity_tags_equal": true,
+      "block_entity_hashes_before": {
+        "BLOCKS": {
+          "tags": 190102,
+          "sha256": "2652cc3de4f45ec8c23bf98aefb9c7e1c5da9bbc036e0b85a0b750f8df757100"
+        },
+        "ENTITIES": {
+          "tags": 327313,
+          "sha256": "ec3a05f8d358a5f0e8aed03c943e67ce5a73f3693792cb05798fd48aa4e467e6"
+        }
+      },
+      "block_entity_hashes_after": {
+        "BLOCKS": {
+          "tags": 190102,
+          "sha256": "2652cc3de4f45ec8c23bf98aefb9c7e1c5da9bbc036e0b85a0b750f8df757100"
+        },
+        "ENTITIES": {
+          "tags": 327313,
+          "sha256": "ec3a05f8d358a5f0e8aed03c943e67ce5a73f3693792cb05798fd48aa4e467e6"
+        }
+      }
+    },
+    {
+      "id": "steel_012",
+      "source_paths": 13518,
+      "source_page_sha256": "cf4811acc21de1bf19f6af01198c439b0b4337d9e88a6d0322482312e80fc190",
+      "before": {
+        "entities": 4020,
+        "types": {
+          "INSERT": 228,
+          "LINE": 2418,
+          "CIRCLE": 43,
+          "ARC": 39,
+          "LWPOLYLINE": 577,
+          "HATCH": 715
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "conversion_seconds": 12.5876,
+        "native_dimensions": 0,
+        "numeric_dimensions": 0,
+        "numeric_mismatches": 0,
+        "editable_text_runs": 0,
+        "outline_strokes": 4614,
+        "outline_blocks": 211,
+        "source_distinct_han": 0,
+        "matched_distinct_han": 0,
+        "scale_source": "paper",
+        "scale_mm_per_pt": 0.3528,
+        "image_coverage": 0.0,
+        "warnings": [
+          "4614 条疑似轮廓文字笔画以矢量保留（211 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+        ]
+      },
+      "after": {
+        "entities": 4020,
+        "types": {
+          "INSERT": 228,
+          "LINE": 2418,
+          "CIRCLE": 43,
+          "ARC": 39,
+          "LWPOLYLINE": 577,
+          "HATCH": 715
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "conversion_seconds": 9.3668,
+        "native_dimensions": 0,
+        "numeric_dimensions": 0,
+        "numeric_mismatches": 0,
+        "editable_text_runs": 0,
+        "outline_strokes": 4614,
+        "outline_blocks": 211,
+        "source_distinct_han": 0,
+        "matched_distinct_han": 0,
+        "scale_source": "paper",
+        "scale_mm_per_pt": 0.3528,
+        "image_coverage": 0.0,
+        "warnings": [
+          "4614 条疑似轮廓文字笔画以矢量保留（211 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+        ]
+      },
+      "non_handle_block_entity_tags_equal": true,
+      "block_entity_hashes_before": {
+        "BLOCKS": {
+          "tags": 199409,
+          "sha256": "56a28c71751074aecb4f43d38424e13035a51e4ceb169923c57d197dad4a2839"
+        },
+        "ENTITIES": {
+          "tags": 320945,
+          "sha256": "4c06605ba3bd6fdf179955e1cb977c47fbdaf12dbd5106e98ea35a183a9839d6"
+        }
+      },
+      "block_entity_hashes_after": {
+        "BLOCKS": {
+          "tags": 199409,
+          "sha256": "56a28c71751074aecb4f43d38424e13035a51e4ceb169923c57d197dad4a2839"
+        },
+        "ENTITIES": {
+          "tags": 320945,
+          "sha256": "4c06605ba3bd6fdf179955e1cb977c47fbdaf12dbd5106e98ea35a183a9839d6"
+        }
+      }
+    },
+    {
+      "id": "steel_013",
+      "source_paths": 14362,
+      "source_page_sha256": "89ac112e9a419c12819a8cb67864062ba378f5308bc3e6b8160ec2c1b3abc5d6",
+      "before": {
+        "entities": 4397,
+        "types": {
+          "INSERT": 555,
+          "LINE": 2539,
+          "CIRCLE": 32,
+          "ARC": 43,
+          "LWPOLYLINE": 534,
+          "HATCH": 694
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "conversion_seconds": 13.9431,
+        "native_dimensions": 0,
+        "numeric_dimensions": 0,
+        "numeric_mismatches": 0,
+        "editable_text_runs": 0,
+        "outline_strokes": 5665,
+        "outline_blocks": 518,
+        "source_distinct_han": 0,
+        "matched_distinct_han": 0,
+        "scale_source": "paper",
+        "scale_mm_per_pt": 0.3528,
+        "image_coverage": 0.0,
+        "warnings": [
+          "5665 条疑似轮廓文字笔画以矢量保留（518 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+        ]
+      },
+      "after": {
+        "entities": 4397,
+        "types": {
+          "INSERT": 555,
+          "LINE": 2539,
+          "CIRCLE": 32,
+          "ARC": 43,
+          "LWPOLYLINE": 534,
+          "HATCH": 694
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "conversion_seconds": 9.7974,
+        "native_dimensions": 0,
+        "numeric_dimensions": 0,
+        "numeric_mismatches": 0,
+        "editable_text_runs": 0,
+        "outline_strokes": 5665,
+        "outline_blocks": 518,
+        "source_distinct_han": 0,
+        "matched_distinct_han": 0,
+        "scale_source": "paper",
+        "scale_mm_per_pt": 0.3528,
+        "image_coverage": 0.0,
+        "warnings": [
+          "5665 条疑似轮廓文字笔画以矢量保留（518 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+        ]
+      },
+      "non_handle_block_entity_tags_equal": true,
+      "block_entity_hashes_before": {
+        "BLOCKS": {
+          "tags": 225251,
+          "sha256": "d14790626b2bcfa5c5a1e11f0f3d612ac64c8cbb37ae89cccaa3ac35096f27dd"
+        },
+        "ENTITIES": {
+          "tags": 309705,
+          "sha256": "debae8bfea87183920ca13635ed4176a4164b21fbc45e0870a779d5095982904"
+        }
+      },
+      "block_entity_hashes_after": {
+        "BLOCKS": {
+          "tags": 225251,
+          "sha256": "d14790626b2bcfa5c5a1e11f0f3d612ac64c8cbb37ae89cccaa3ac35096f27dd"
+        },
+        "ENTITIES": {
+          "tags": 309705,
+          "sha256": "debae8bfea87183920ca13635ed4176a4164b21fbc45e0870a779d5095982904"
+        }
+      }
+    },
+    {
+      "id": "steel_014",
+      "source_paths": 21213,
+      "source_page_sha256": "be3c4950f66a83c75e6d792df10d83ac8ef26df4f731c6e7528bc77082edfbf1",
+      "before": {
+        "entities": 4287,
+        "types": {
+          "DIMENSION": 65,
+          "INSERT": 804,
+          "LINE": 2092,
+          "CIRCLE": 57,
+          "ARC": 49,
+          "LWPOLYLINE": 537,
+          "HATCH": 683
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "conversion_seconds": 13.9638,
+        "native_dimensions": 65,
+        "numeric_dimensions": 2,
+        "numeric_mismatches": 2,
+        "editable_text_runs": 0,
+        "outline_strokes": 12777,
+        "outline_blocks": 781,
+        "source_distinct_han": 0,
+        "matched_distinct_han": 0,
+        "scale_source": "paper",
+        "scale_mm_per_pt": 0.3528,
+        "image_coverage": 0.0,
+        "warnings": [
+          "12777 条疑似轮廓文字笔画以矢量保留（781 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+        ]
+      },
+      "after": {
+        "entities": 4291,
+        "types": {
+          "DIMENSION": 63,
+          "INSERT": 804,
+          "LINE": 2098,
+          "CIRCLE": 57,
+          "ARC": 49,
+          "LWPOLYLINE": 537,
+          "HATCH": 683
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "conversion_seconds": 9.3847,
+        "native_dimensions": 63,
+        "numeric_dimensions": 0,
+        "numeric_mismatches": 0,
+        "editable_text_runs": 0,
+        "outline_strokes": 12790,
+        "outline_blocks": 781,
+        "source_distinct_han": 0,
+        "matched_distinct_han": 0,
+        "scale_source": "paper",
+        "scale_mm_per_pt": 0.3528,
+        "image_coverage": 0.0,
+        "warnings": [
+          "2 个纯轮廓候选标注无可信数字与比例，保留原始图线，不生成自动数值尺寸。",
+          "12790 条疑似轮廓文字笔画以矢量保留（781 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+        ]
+      },
+      "non_handle_block_entity_tags_equal": false,
+      "block_entity_hashes_before": {
+        "BLOCKS": {
+          "tags": 368721,
+          "sha256": "a0e4d99587c9a495c8293f1eaa1ff70c6fe92e68e26577788713584984f8aa9a"
+        },
+        "ENTITIES": {
+          "tags": 308910,
+          "sha256": "aaec99b9f055f7e4530dea0c2aa13f911d24802f9fe0f4ee37c5635848eecd7c"
+        }
+      },
+      "block_entity_hashes_after": {
+        "BLOCKS": {
+          "tags": 368649,
+          "sha256": "b1b6ab73fe5b5115d819f81592ac957604d160bc1b1e2e961312933fa0986dc3"
+        },
+        "ENTITIES": {
+          "tags": 308930,
+          "sha256": "a4f8deb1a6fe2b9d52a055f4138e9105c4f06d03af3624e1cd9a87eaacd06913"
+        }
+      }
+    },
+    {
+      "id": "valve_002",
+      "source_paths": 503,
+      "source_page_sha256": "133841be03824464b7501d3581fa96404939d7d6c4d99d1197a72c6b314c1390",
+      "before": {
+        "entities": 6352,
+        "types": {
+          "INSERT": 36,
+          "LINE": 3411,
+          "CIRCLE": 6,
+          "ARC": 92,
+          "LWPOLYLINE": 2613,
+          "HATCH": 51,
+          "TEXT": 143
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "conversion_seconds": 11.1828,
+        "native_dimensions": 0,
+        "numeric_dimensions": 0,
+        "numeric_mismatches": 0,
+        "editable_text_runs": 143,
+        "outline_strokes": 443,
+        "outline_blocks": 30,
+        "source_distinct_han": 42,
+        "matched_distinct_han": 42,
+        "scale_source": "paper",
+        "scale_mm_per_pt": 0.3528,
+        "image_coverage": 0.0,
+        "warnings": [
+          "443 条疑似轮廓文字笔画以矢量保留（30 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+        ]
+      },
+      "after": {
+        "entities": 6352,
+        "types": {
+          "INSERT": 36,
+          "LINE": 3411,
+          "CIRCLE": 6,
+          "ARC": 92,
+          "LWPOLYLINE": 2613,
+          "HATCH": 51,
+          "TEXT": 143
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "conversion_seconds": 10.3354,
+        "native_dimensions": 0,
+        "numeric_dimensions": 0,
+        "numeric_mismatches": 0,
+        "editable_text_runs": 143,
+        "outline_strokes": 443,
+        "outline_blocks": 30,
+        "source_distinct_han": 42,
+        "matched_distinct_han": 42,
+        "scale_source": "paper",
+        "scale_mm_per_pt": 0.3528,
+        "image_coverage": 0.0,
+        "warnings": [
+          "443 条疑似轮廓文字笔画以矢量保留（30 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+        ]
+      },
+      "non_handle_block_entity_tags_equal": true,
+      "block_entity_hashes_before": {
+        "BLOCKS": {
+          "tags": 12413,
+          "sha256": "803e76899fde99bc303060f52cdbdd9fd47ddf0ae67c5f1e456892b1fda63cd0"
+        },
+        "ENTITIES": {
+          "tags": 127183,
+          "sha256": "e8d7eadd03c78e3a1c55241856c1464513b1dfacfc94ab5e483a6d52023fcf7d"
+        }
+      },
+      "block_entity_hashes_after": {
+        "BLOCKS": {
+          "tags": 12413,
+          "sha256": "803e76899fde99bc303060f52cdbdd9fd47ddf0ae67c5f1e456892b1fda63cd0"
+        },
+        "ENTITIES": {
+          "tags": 127183,
+          "sha256": "e8d7eadd03c78e3a1c55241856c1464513b1dfacfc94ab5e483a6d52023fcf7d"
+        }
+      }
+    },
+    {
+      "id": "water_102",
+      "source_paths": 20864,
+      "source_page_sha256": "325dffbca193bc749b1a83f7d4da65bf34f3ed2054c654ac7164bec90199362e",
+      "before": {
+        "entities": 8975,
+        "types": {
+          "INSERT": 785,
+          "LINE": 4378,
+          "CIRCLE": 580,
+          "ARC": 387,
+          "LWPOLYLINE": 1624,
+          "HATCH": 1221
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "conversion_seconds": 12.4748,
+        "native_dimensions": 0,
+        "numeric_dimensions": 0,
+        "numeric_mismatches": 0,
+        "editable_text_runs": 0,
+        "outline_strokes": 9193,
+        "outline_blocks": 783,
+        "source_distinct_han": 0,
+        "matched_distinct_han": 0,
+        "scale_source": "paper",
+        "scale_mm_per_pt": 0.3528,
+        "image_coverage": 0.0,
+        "warnings": [
+          "9193 条疑似轮廓文字笔画以矢量保留（783 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+        ]
+      },
+      "after": {
+        "entities": 8975,
+        "types": {
+          "INSERT": 785,
+          "LINE": 4378,
+          "CIRCLE": 580,
+          "ARC": 387,
+          "LWPOLYLINE": 1624,
+          "HATCH": 1221
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "conversion_seconds": 10.1977,
+        "native_dimensions": 0,
+        "numeric_dimensions": 0,
+        "numeric_mismatches": 0,
+        "editable_text_runs": 0,
+        "outline_strokes": 9193,
+        "outline_blocks": 783,
+        "source_distinct_han": 0,
+        "matched_distinct_han": 0,
+        "scale_source": "paper",
+        "scale_mm_per_pt": 0.3528,
+        "image_coverage": 0.0,
+        "warnings": [
+          "9193 条疑似轮廓文字笔画以矢量保留（783 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+        ]
+      },
+      "non_handle_block_entity_tags_equal": true,
+      "block_entity_hashes_before": {
+        "BLOCKS": {
+          "tags": 222736,
+          "sha256": "3ff9e37d73adbc0f75b7ae3e1d7d9467ee78957204a5d1529b66d6fa0332aab3"
+        },
+        "ENTITIES": {
+          "tags": 169847,
+          "sha256": "bbcc71d1a15d2dec4cdae896c88760281c6a5d46b5554780ae8635af06d56eb1"
+        }
+      },
+      "block_entity_hashes_after": {
+        "BLOCKS": {
+          "tags": 222736,
+          "sha256": "3ff9e37d73adbc0f75b7ae3e1d7d9467ee78957204a5d1529b66d6fa0332aab3"
+        },
+        "ENTITIES": {
+          "tags": 169847,
+          "sha256": "bbcc71d1a15d2dec4cdae896c88760281c6a5d46b5554780ae8635af06d56eb1"
+        }
+      }
+    }
+  ],
+  "metric_controls": [
+    {
+      "id": "50mmTubeAdapterFlange",
+      "source_sha256": "5d3142a85af620c41e22ac00e20cdfc12a8478430936f59f76038a538d89c522",
+      "dimensions": 2,
+      "equal_to_prior": true
+    },
+    {
+      "id": "BlowerOutlet",
+      "source_sha256": "c8b07157f3b40ef8d2dc18ae915d4f7244479ea6219d4fe3e8bb6ef1fedea1bc",
+      "dimensions": 8,
+      "equal_to_prior": true
+    },
+    {
+      "id": "BuildCylinder_v2",
+      "source_sha256": "1d83114c890b9fa3864d94108149aa117ac2286cb1a8d14ef5a9cc087064e29e",
+      "dimensions": 9,
+      "equal_to_prior": true
+    },
+    {
+      "id": "DispenserShaft_v6",
+      "source_sha256": "e5d57d66cae6ca7bbb2956249e89c11db91d4ea3e258f48658af191e926870c9",
+      "dimensions": 2,
+      "equal_to_prior": true
+    },
+    {
+      "id": "InletBox",
+      "source_sha256": "1ba3334cd127cf42e5047622d75d9a6af6e66f9b7ef03b60370a1a70312ae115",
+      "dimensions": 6,
+      "equal_to_prior": true
+    },
+    {
+      "id": "MainPlatform_Loop2",
+      "source_sha256": "0c48f8b515b70fd843eac7053ccc82e3c8ee4c6413b837efbca4f4fde982bea7",
+      "dimensions": 0,
+      "equal_to_prior": true
+    },
+    {
+      "id": "MultiRecoater",
+      "source_sha256": "79119d541fadeb1db6e829d4e2a80ce2e63eda02fd9b7ff10f05e51cb2b5b87d",
+      "dimensions": 24,
+      "equal_to_prior": true
+    },
+    {
+      "id": "PowderValveFitting_x2",
+      "source_sha256": "243821e4bb9e173dc962f3d00d6a662eec09e8c1d7a21bd2e37f499c27f5f4e8",
+      "dimensions": 5,
+      "equal_to_prior": true
+    },
+    {
+      "id": "Z-axis_BottomPlate",
+      "source_sha256": "066ed91474bb74b652451a34c6b9f5b719d23dba56043b8ba6aa8f5b7479cf15",
+      "dimensions": 1,
+      "equal_to_prior": true
+    },
+    {
+      "id": "optics_OF-AD-MCH-M45",
+      "source_sha256": "b9d79423512d6de730185a5f94a6af97bae5cdbab0fc2b82484ee79a69a75539",
+      "dimensions": 14,
+      "equal_to_prior": true
+    },
+    {
+      "id": "optics_OF-AD-SM2-TL-OLYMPUS",
+      "source_sha256": "4b80fbc4fa50c86ae35191371ad9a1f824fdebe2de664ee595d4f58670a9532a",
+      "dimensions": 9,
+      "equal_to_prior": true
+    },
+    {
+      "id": "optics_OF-LL-65",
+      "source_sha256": "7225288bd15118f2f7024e7b89fc73f3f47d5cf67f4535e758d2a91ab77bdde1",
+      "dimensions": 27,
+      "equal_to_prior": true
+    },
+    {
+      "id": "optics_OF-PP-SM30",
+      "source_sha256": "012d1577fba1ee235f948d5dc568233ce5e85163b6bbf999b7337a30fbeee1fe",
+      "dimensions": 4,
+      "equal_to_prior": true
+    }
+  ],
+  "regression": {
+    "total": 231,
+    "passed": 229,
+    "skipped": 2,
+    "failed": 0
+  },
+  "large_sheet_independent_retest": "Initial combined conversion/readback subprocess exited 139 after writing file. Its saved DXF separately reopened, 0 audit errors/fixes; repeated conversion in separate process and independent readback succeeded, tag hashes equal to original baseline. Timings are actual observed conversion calls, under differing concurrent workloads, not an isolated benchmark."
+}

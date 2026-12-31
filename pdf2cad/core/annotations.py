@@ -1482,6 +1482,27 @@ def _site_plan_value_mm(text):
     return float(metre.group(1)) * 1000.0 if metre else parse_dimension_numeric_value(text)
 
 
+def _conflicting_repeated_outline_spans(dims):
+    """Reject an all-outline scale vote dominated by one conflicting span."""
+    samples = []
+    for d in dims:
+        if d.get('kind') not in ('LINEAR', 'ALIGNED') or d.get('_pending_texts'):
+            continue
+        value = parse_dimension_numeric_value(d.get('text') or '')
+        span = _linear_definition_span_pt(d)
+        if value is not None and value > 0 and span is not None and span > 1e-2:
+            samples.append((d, value, span))
+    if len(samples) < 5:
+        return set()
+    spans = [x[2] for x in samples]
+    values = [x[1] for x in samples]
+    # Require the entire vote to be nearly equal-span, yet widely disparate
+    # in numeric value. Genuine varied-length sheets remain unaffected.
+    if max(spans) <= 1.10 * min(spans) and max(values) > 1.20 * min(values):
+        return {id(d) for d, _, _ in samples}
+    return set()
+
+
 def assemble_all_annotations(
     solids_pt,
     all_strokes_pt,
@@ -2543,6 +2564,28 @@ def assemble_all_annotations(
             'arrow_len_pt': alen,
         })
 
+    # On pages consisting exclusively of outline glyphs, repeated
+    # geometrically identical symbols can vote for a fictitious page scale.
+    # If effectively equal spans carry materially incompatible inferred
+    # numeric values, they cannot all represent dimensions at one scale.
+    # Do not let repeated pin/symbol numbers determine the entire page scale.
+    repeated_outline_rejected = 0
+    if (fidelity_mode == 'exact' and not pdf_texts_pt and
+            getattr(cfg, 'user_scale', None) is None):
+        suspicious = _conflicting_repeated_outline_spans(assembled_dims_pt)
+        if suspicious:
+            rejected = [d for d in assembled_dims_pt if id(d) in suspicious]
+            kept = [d for d in assembled_dims_pt if id(d) not in suspicious]
+            _release_rejected_annotation_sources(kept, rejected, used_stroke_indices,
+                                                 used_solid_indices, used_pdf_text_indices)
+            assembled_dims_pt = kept
+            repeated_outline_rejected = len(rejected)
+            scale_ratios = [
+                val / d['dist_pt'] for d in kept
+                if d.get('kind') in ('LINEAR', 'ALIGNED') and d.get('dist_pt', 0) > 1e-2
+                for val in [parse_dimension_numeric_value(d.get('text') or '')]
+                if val is not None and val > 0
+            ]
     auto_scale, dim_scale = _resolve_safe_auto_scale(scale_ratios, pdf_texts_pt=pdf_texts_pt, page_size_pt=page_size_pt)
     arch_true_enabled = bool(getattr(cfg, "arch_true_scale", True))
     est_true_scale, est_plot_n = _resolve_arch_true_scale(
@@ -2565,6 +2608,8 @@ def assemble_all_annotations(
     if arch_plot_n is not None:
         scale_source = "arch_plot_scale_vote"
     scale_warnings = []
+    if repeated_outline_rejected:
+        scale_warnings.append(f'{repeated_outline_rejected} 个重复等跨距轮廓符号具有相互矛盾的数字，保留原始矢量，不用于推断全页比例。')
     if source_schematic:
         scale_warnings.append("检测到具有明确原理图标题和电气位号/网络的图纸，按纸面保留文字和矢量，不将管脚编号重建为尺寸。")
     if source_site_plan and site_rejected:
@@ -2864,17 +2909,30 @@ def assemble_all_annotations(
     if fidelity_mode == "exact" and scale_confidence == "low" and scale_source == "paper":
         kept_paper = []
         rejected_paper = []
+        outline_without_label = 0
         for d in assembled_dims_pt:
             value = parse_dimension_numeric_value(d.get('text') or '')
             expected = d.get('dist_pt', 0.0) * check_scale
+            # A named DIM layer alone cannot establish a numeric measurement
+            # on an all-outline sheet with no recoverable text or scale.
+            # In particular, repeated filled drafting symbols may resemble
+            # paired arrows and silently become auto-valued dimensions.
+            unsupported_outline = (not pdf_texts_pt and (
+                (value is None and not d.get('text_strokes')) or
+                (len(assembled_dims_pt) >= 5 and value is not None and value > 0
+                 and not _metric_value_matches(value, _linear_definition_span_pt(d), check_scale))))
             if (d.get('kind') in ('LINEAR', 'ALIGNED') and
-                not _has_explicit_dim_keyword(d.get('layer', '')) and
-                not (d.get('is_arch_tick') and value is not None and len(d.get('ext_lines', ())) >= 2) and
-                (value is None or expected <= 0 or
-                 abs(value - expected) > max(0.05, expected * 0.025))):
+                (unsupported_outline or (
+                    not _has_explicit_dim_keyword(d.get('layer', '')) and
+                    not (d.get('is_arch_tick') and value is not None and len(d.get('ext_lines', ())) >= 2) and
+                    (value is None or expected <= 0 or
+                     abs(value - expected) > max(0.05, expected * 0.025))))):
                 rejected_paper.append(d)
+                outline_without_label += int(unsupported_outline)
             else:
                 kept_paper.append(d)
+        if outline_without_label:
+            scale_warnings.append(f'{outline_without_label} 个纯轮廓候选标注无可信数字与比例，保留原始图线，不生成自动数值尺寸。')
         _release_rejected_annotation_sources(kept_paper, rejected_paper, used_stroke_indices,
                                              used_solid_indices, used_pdf_text_indices)
         assembled_dims_pt = kept_paper

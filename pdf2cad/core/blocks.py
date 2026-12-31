@@ -1036,13 +1036,34 @@ def deduplicate_and_instantiate_block_references(sym_blocks_out):
             unmatched.pop(hit)
         return True
 
+    # Index only invariants that the exact existing matcher already
+    # requires. This avoids scanning every previously defined glyph,
+    # especially on large outline-only construction drawings. Candidate
+    # order within each bucket is unchanged; no new tolerance or merge rule.
+    def _structural_key(sb):
+        prefix = sb['block_name'].rsplit('_', 1)[0]
+        if prefix in ("TABLE_BLOCK", "TITLE_TABLE", "HATCH_REGION"):
+            return None  # The legacy matcher always refuses these merges.
+        polys = sb.get('polylines', [])
+        lines = sb.get('lines', [])
+        key = (prefix, sb['layer'], tuple((len(pts), closed) for _, _, pts, closed in polys),
+               len(lines), len(sb.get('circles', [])), len(sb.get('arcs', [])),
+               len(sb.get('solids', [])), len(sb.get('hatches', [])),
+               tuple(sorted(str(t[2]).strip() for t in sb.get('texts', []))),
+               tuple(sorted(str(a.get('tag', '')).upper() for a in sb.get('attributes', []))))
+        if prefix == "SHX_TXT":
+            key += (tuple(p[1] for p in polys), tuple(l[1] for l in lines))
+        return key
+
     canonical_blocks = []
+    canonical_by_key = defaultdict(list)
     prefix_counters = defaultdict(int)
     out_blocks = []
 
     for sb in sym_blocks_out:
         matched_cname = None
-        for c_sb, cname in canonical_blocks:
+        key = _structural_key(sb)
+        for c_sb, cname in canonical_by_key.get(key, ()) if key is not None else ():
             if _blocks_equivalent(sb, c_sb):
                 matched_cname = cname
                 break
@@ -1051,6 +1072,8 @@ def deduplicate_and_instantiate_block_references(sym_blocks_out):
             prefix_counters[prefix] += 1
             cname = f"{prefix}_{prefix_counters[prefix]}"
             canonical_blocks.append((sb, cname))
+            if key is not None:
+                canonical_by_key[key].append((sb, cname))
             sb_copy = dict(sb)
             sb_copy['block_name'] = cname
             sb_copy['is_canonical_def'] = True

@@ -1,5 +1,6 @@
 # Engineering drawing validation: embedded Unicode, literal escapes and reliable dimensions
 
+> Latest re-test: the remaining sheet 118/119 discrepancies are handled conservatively in [complex drawing dimension and performance validation](OUTLINE_DIMENSION_VALIDATION.en.md); this document preserves the earlier measured results.
 [中文](FONT_RECOVERY_VALIDATION.md) · [Measured per-sheet data](validation/font-recovery-results.json) · [Independent source CID audit](validation/source-cmap-evidence.json) · [Source and licence notices](validation/UNICODE_SOURCE_NOTICES.md) · [Previous complex-drawing report](COMPLEX_CHINESE_VALIDATION.en.md)
 
 ## Real-data scope and results

@@ -1,0 +1,2334 @@
+{
+  "baseline_commit": "b9a2f600ec839a11494148fbb2ff9c679c9f0137",
+  "mode": "exact; AC1032; CID OCR fallback disabled for reproducible source-vector evidence",
+  "metric_definition": "positive strictly parseable linear/aligned label; effective DXF definition-point measurement * DIMLFAC; tolerance=max(0.05mm, 2.5% nominal); not manufacturing acceptance",
+  "source_paths_total": 48239,
+  "cases": [
+    {
+      "id": "robotRB000152",
+      "page": 1,
+      "source_url": "https://github.com/Roboparty/rpo_hardware/blob/e60f6745b27b2331dff28c01284c1fe6cee74d42/V2.0/roboto_origin_mechanic/02_Manufacturing/CNC_Machining/A2_cnc_atom01/RB000152_02_%E6%89%8B%E8%87%821.PDF",
+      "license": "CERN-OHL-W-2.0 RoboParty-owned manufacturing drawing",
+      "original_sha256": "e3bbbf37cb3ec9b5f8eaecf107dc80bb78648b0aa45d424a48bab2efbf9cdc39",
+      "extracted_pdf_sha256": "e3bbbf37cb3ec9b5f8eaecf107dc80bb78648b0aa45d424a48bab2efbf9cdc39",
+      "source_paths": 86,
+      "source_images": 0,
+      "baseline": {
+        "sha256": "9b88d54b9106353b3c68c515c1356e4cfeb170b775bfe9c75b5e171620ff1648",
+        "dxfversion": "AC1032",
+        "bytes": 171143,
+        "entities": 334,
+        "entities_by_type": {
+          "DIMENSION": 1,
+          "INSERT": 49,
+          "LINE": 157,
+          "CIRCLE": 11,
+          "ARC": 10,
+          "LWPOLYLINE": 21,
+          "TEXT": 85
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "native_dims": 1,
+        "parseable": 0,
+        "mismatches": 0,
+        "dimension_values": [
+          {
+            "label": "37.50 -0.20",
+            "kind": 0,
+            "nominal": null,
+            "effective": 37.50030000000001,
+            "factor": 1.0,
+            "diagnostic": false,
+            "mismatch": false
+          }
+        ]
+      },
+      "final": {
+        "sha256": "9b88d54b9106353b3c68c515c1356e4cfeb170b775bfe9c75b5e171620ff1648",
+        "dxfversion": "AC1032",
+        "bytes": 171143,
+        "entities": 334,
+        "entities_by_type": {
+          "DIMENSION": 1,
+          "INSERT": 49,
+          "LINE": 157,
+          "CIRCLE": 11,
+          "ARC": 10,
+          "LWPOLYLINE": 21,
+          "TEXT": 85
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "native_dims": 1,
+        "parseable": 0,
+        "mismatches": 0,
+        "dimension_values": [
+          {
+            "label": "37.50 -0.20",
+            "kind": 0,
+            "nominal": null,
+            "effective": 37.50030000000001,
+            "factor": 1.0,
+            "diagnostic": false,
+            "mismatch": false
+          }
+        ]
+      },
+      "semantic_only_dxf_sha256": "9b88d54b9106353b3c68c515c1356e4cfeb170b775bfe9c75b5e171620ff1648",
+      "speed_index_byte_identical": true,
+      "scale_mm_per_pt": 0.3528,
+      "scale_source": "paper",
+      "scale_ratio_samples": 1,
+      "final_warnings": [
+        "检测到公制比例标注 1:1（1 处）。",
+        "371 条疑似轮廓文字笔画以矢量保留（43 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+      ]
+    },
+    {
+      "id": "robotRB000154",
+      "page": 1,
+      "source_url": "https://github.com/Roboparty/rpo_hardware/blob/e60f6745b27b2331dff28c01284c1fe6cee74d42/V2.0/roboto_origin_mechanic/02_Manufacturing/CNC_Machining/A2_cnc_atom01/RB000154_02_%E6%89%8B%E8%87%823.pdf",
+      "license": "CERN-OHL-W-2.0 RoboParty-owned manufacturing drawing",
+      "original_sha256": "e36d2852287991a8efd463c3b1ff1fcf1ba49654994c24d6339a19f2de897bd7",
+      "extracted_pdf_sha256": "e36d2852287991a8efd463c3b1ff1fcf1ba49654994c24d6339a19f2de897bd7",
+      "source_paths": 31,
+      "source_images": 0,
+      "baseline": {
+        "sha256": "64479f3f2bc2c91f8a0a6fc69d0ae3baf54903d200e470f8cf32ffdd6ef715a2",
+        "dxfversion": "AC1032",
+        "bytes": 123090,
+        "entities": 297,
+        "entities_by_type": {
+          "INSERT": 33,
+          "LINE": 123,
+          "CIRCLE": 3,
+          "ARC": 44,
+          "LWPOLYLINE": 23,
+          "TEXT": 71
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "native_dims": 0,
+        "parseable": 0,
+        "mismatches": 0,
+        "dimension_values": []
+      },
+      "final": {
+        "sha256": "64479f3f2bc2c91f8a0a6fc69d0ae3baf54903d200e470f8cf32ffdd6ef715a2",
+        "dxfversion": "AC1032",
+        "bytes": 123090,
+        "entities": 297,
+        "entities_by_type": {
+          "INSERT": 33,
+          "LINE": 123,
+          "CIRCLE": 3,
+          "ARC": 44,
+          "LWPOLYLINE": 23,
+          "TEXT": 71
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "native_dims": 0,
+        "parseable": 0,
+        "mismatches": 0,
+        "dimension_values": []
+      },
+      "semantic_only_dxf_sha256": "64479f3f2bc2c91f8a0a6fc69d0ae3baf54903d200e470f8cf32ffdd6ef715a2",
+      "speed_index_byte_identical": true,
+      "scale_mm_per_pt": 0.3528,
+      "scale_source": "paper",
+      "scale_ratio_samples": 0,
+      "final_warnings": [
+        "检测到公制比例标注 1:1（1 处）。",
+        "256 条疑似轮廓文字笔画以矢量保留（30 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+      ]
+    },
+    {
+      "id": "robotRB000155",
+      "page": 1,
+      "source_url": "https://github.com/Roboparty/rpo_hardware/blob/e60f6745b27b2331dff28c01284c1fe6cee74d42/V2.0/roboto_origin_mechanic/02_Manufacturing/CNC_Machining/A2_cnc_atom01/RB000155_01_%E6%89%8B%E8%87%824.pdf",
+      "license": "CERN-OHL-W-2.0 RoboParty-owned manufacturing drawing",
+      "original_sha256": "60beb14a214ded9c92abf231325017a52a824224c02053c02d5ea9e31a75f793",
+      "extracted_pdf_sha256": "60beb14a214ded9c92abf231325017a52a824224c02053c02d5ea9e31a75f793",
+      "source_paths": 24,
+      "source_images": 0,
+      "baseline": {
+        "sha256": "9198a3966070a839748b4d30f1774a0786e50ffc60dc094eccddf6eee788cd05",
+        "dxfversion": "AC1032",
+        "bytes": 67083,
+        "entities": 225,
+        "entities_by_type": {
+          "INSERT": 28,
+          "LINE": 88,
+          "CIRCLE": 14,
+          "ARC": 20,
+          "LWPOLYLINE": 6,
+          "TEXT": 69
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "native_dims": 0,
+        "parseable": 0,
+        "mismatches": 0,
+        "dimension_values": []
+      },
+      "final": {
+        "sha256": "9198a3966070a839748b4d30f1774a0786e50ffc60dc094eccddf6eee788cd05",
+        "dxfversion": "AC1032",
+        "bytes": 67083,
+        "entities": 225,
+        "entities_by_type": {
+          "INSERT": 28,
+          "LINE": 88,
+          "CIRCLE": 14,
+          "ARC": 20,
+          "LWPOLYLINE": 6,
+          "TEXT": 69
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "native_dims": 0,
+        "parseable": 0,
+        "mismatches": 0,
+        "dimension_values": []
+      },
+      "semantic_only_dxf_sha256": "9198a3966070a839748b4d30f1774a0786e50ffc60dc094eccddf6eee788cd05",
+      "speed_index_byte_identical": true,
+      "scale_mm_per_pt": 0.3528,
+      "scale_source": "paper",
+      "scale_ratio_samples": 0,
+      "final_warnings": [
+        "检测到公制比例标注 1:1（1 处）。",
+        "71 条疑似轮廓文字笔画以矢量保留（25 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+      ]
+    },
+    {
+      "id": "robotRB000159",
+      "page": 1,
+      "source_url": "https://github.com/Roboparty/rpo_hardware/blob/e60f6745b27b2331dff28c01284c1fe6cee74d42/V2.0/roboto_origin_mechanic/02_Manufacturing/CNC_Machining/A2_cnc_atom01/RB000159_02_%E7%94%B5%E6%B1%A0%E5%BA%95%E7%9B%96.pdf",
+      "license": "CERN-OHL-W-2.0 RoboParty-owned manufacturing drawing",
+      "original_sha256": "f1e83890c15bc40a7655e5213e582235b65f8242b7713ae1160a86c6152012dc",
+      "extracted_pdf_sha256": "f1e83890c15bc40a7655e5213e582235b65f8242b7713ae1160a86c6152012dc",
+      "source_paths": 174,
+      "source_images": 0,
+      "baseline": {
+        "sha256": "7dfc004ec42a0b3ac7af848f9321b9840bf060b09857c2b36daadbcae35f14d7",
+        "dxfversion": "AC1032",
+        "bytes": 233735,
+        "entities": 446,
+        "entities_by_type": {
+          "DIMENSION": 5,
+          "INSERT": 68,
+          "LINE": 167,
+          "CIRCLE": 14,
+          "ARC": 77,
+          "LWPOLYLINE": 33,
+          "TEXT": 82
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "native_dims": 5,
+        "parseable": 3,
+        "mismatches": 0,
+        "dimension_values": [
+          {
+            "label": "3",
+            "kind": 0,
+            "nominal": 3.0,
+            "effective": 2.99879999999996,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "114.66",
+            "kind": 0,
+            "nominal": 114.66,
+            "effective": 114.65679999999998,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "138.75",
+            "kind": 0,
+            "nominal": 138.75,
+            "effective": 138.7524,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "165 -0.05",
+            "kind": 0,
+            "nominal": null,
+            "effective": 165.0,
+            "factor": 1.0,
+            "diagnostic": false,
+            "mismatch": false
+          },
+          {
+            "label": "2.50 -0.02",
+            "kind": 0,
+            "nominal": null,
+            "effective": 2.504799999999989,
+            "factor": 1.0,
+            "diagnostic": false,
+            "mismatch": false
+          }
+        ]
+      },
+      "final": {
+        "sha256": "7dfc004ec42a0b3ac7af848f9321b9840bf060b09857c2b36daadbcae35f14d7",
+        "dxfversion": "AC1032",
+        "bytes": 233735,
+        "entities": 446,
+        "entities_by_type": {
+          "DIMENSION": 5,
+          "INSERT": 68,
+          "LINE": 167,
+          "CIRCLE": 14,
+          "ARC": 77,
+          "LWPOLYLINE": 33,
+          "TEXT": 82
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "native_dims": 5,
+        "parseable": 3,
+        "mismatches": 0,
+        "dimension_values": [
+          {
+            "label": "3",
+            "kind": 0,
+            "nominal": 3.0,
+            "effective": 2.99879999999996,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "114.66",
+            "kind": 0,
+            "nominal": 114.66,
+            "effective": 114.65679999999998,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "138.75",
+            "kind": 0,
+            "nominal": 138.75,
+            "effective": 138.7524,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "165 -0.05",
+            "kind": 0,
+            "nominal": null,
+            "effective": 165.0,
+            "factor": 1.0,
+            "diagnostic": false,
+            "mismatch": false
+          },
+          {
+            "label": "2.50 -0.02",
+            "kind": 0,
+            "nominal": null,
+            "effective": 2.504799999999989,
+            "factor": 1.0,
+            "diagnostic": false,
+            "mismatch": false
+          }
+        ]
+      },
+      "semantic_only_dxf_sha256": "7dfc004ec42a0b3ac7af848f9321b9840bf060b09857c2b36daadbcae35f14d7",
+      "speed_index_byte_identical": true,
+      "scale_mm_per_pt": 0.3528,
+      "scale_source": "paper",
+      "scale_ratio_samples": 5,
+      "final_warnings": [
+        "检测到公制比例标注 1:1（1 处）。",
+        "512 条疑似轮廓文字笔画以矢量保留（61 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+      ]
+    },
+    {
+      "id": "robotRB000161",
+      "page": 1,
+      "source_url": "https://github.com/Roboparty/rpo_hardware/blob/e60f6745b27b2331dff28c01284c1fe6cee74d42/V2.0/roboto_origin_mechanic/02_Manufacturing/CNC_Machining/A2_cnc_atom01/RB000161_01_20cm%E8%84%9A.pdf",
+      "license": "CERN-OHL-W-2.0 RoboParty-owned manufacturing drawing",
+      "original_sha256": "a4e886efcfc48f150392fb228c9de1019097fc27e295fcef0376992c53c90198",
+      "extracted_pdf_sha256": "a4e886efcfc48f150392fb228c9de1019097fc27e295fcef0376992c53c90198",
+      "source_paths": 254,
+      "source_images": 0,
+      "baseline": {
+        "sha256": "1b5dc985b7a4c80dbd66534d460a007e011aed2185b254e23b633313b8ecba80",
+        "dxfversion": "AC1032",
+        "bytes": 228572,
+        "entities": 485,
+        "entities_by_type": {
+          "INSERT": 52,
+          "LINE": 255,
+          "CIRCLE": 14,
+          "ARC": 57,
+          "LWPOLYLINE": 33,
+          "TEXT": 74
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "native_dims": 0,
+        "parseable": 0,
+        "mismatches": 0,
+        "dimension_values": []
+      },
+      "final": {
+        "sha256": "1b5dc985b7a4c80dbd66534d460a007e011aed2185b254e23b633313b8ecba80",
+        "dxfversion": "AC1032",
+        "bytes": 228572,
+        "entities": 485,
+        "entities_by_type": {
+          "INSERT": 52,
+          "LINE": 255,
+          "CIRCLE": 14,
+          "ARC": 57,
+          "LWPOLYLINE": 33,
+          "TEXT": 74
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "native_dims": 0,
+        "parseable": 0,
+        "mismatches": 0,
+        "dimension_values": []
+      },
+      "semantic_only_dxf_sha256": "1b5dc985b7a4c80dbd66534d460a007e011aed2185b254e23b633313b8ecba80",
+      "speed_index_byte_identical": true,
+      "scale_mm_per_pt": 0.3528,
+      "scale_source": "paper",
+      "scale_ratio_samples": 0,
+      "final_warnings": [
+        "检测到公制比例标注 1:1（1 处）。",
+        "497 条疑似轮廓文字笔画以矢量保留（45 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+      ]
+    },
+    {
+      "id": "robotRB000163",
+      "page": 1,
+      "source_url": "https://github.com/Roboparty/rpo_hardware/blob/e60f6745b27b2331dff28c01284c1fe6cee74d42/V2.0/roboto_origin_mechanic/02_Manufacturing/CNC_Machining/A2_cnc_atom01/RB000163_01_%E8%84%9A%E8%B8%9D%E6%A8%AA%E6%BB%9A%E8%BF%9E%E6%8E%A5%E4%BB%B6.pdf",
+      "license": "CERN-OHL-W-2.0 RoboParty-owned manufacturing drawing",
+      "original_sha256": "5aa5098da6622cf9b37ca32defb432c7a4d693ee3cbfb54172e7b456c527783c",
+      "extracted_pdf_sha256": "5aa5098da6622cf9b37ca32defb432c7a4d693ee3cbfb54172e7b456c527783c",
+      "source_paths": 42,
+      "source_images": 0,
+      "baseline": {
+        "sha256": "1af8d83faa1e48adca2e5e2977fdaee9ba62152b28518479b84c79f0dd843995",
+        "dxfversion": "AC1032",
+        "bytes": 54229,
+        "entities": 211,
+        "entities_by_type": {
+          "DIMENSION": 3,
+          "INSERT": 12,
+          "LINE": 105,
+          "CIRCLE": 8,
+          "ARC": 6,
+          "LWPOLYLINE": 12,
+          "TEXT": 65
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "native_dims": 3,
+        "parseable": 0,
+        "mismatches": 0,
+        "dimension_values": [
+          {
+            "label": "12 -0.05",
+            "kind": 0,
+            "nominal": null,
+            "effective": 12.0,
+            "factor": 1.0,
+            "diagnostic": false,
+            "mismatch": false
+          },
+          {
+            "label": "16 -0.05",
+            "kind": 0,
+            "nominal": null,
+            "effective": 16.005899999999997,
+            "factor": 1.0,
+            "diagnostic": false,
+            "mismatch": false
+          },
+          {
+            "label": "33 -0.05",
+            "kind": 0,
+            "nominal": null,
+            "effective": 33.0,
+            "factor": 1.0,
+            "diagnostic": false,
+            "mismatch": false
+          }
+        ]
+      },
+      "final": {
+        "sha256": "1af8d83faa1e48adca2e5e2977fdaee9ba62152b28518479b84c79f0dd843995",
+        "dxfversion": "AC1032",
+        "bytes": 54229,
+        "entities": 211,
+        "entities_by_type": {
+          "DIMENSION": 3,
+          "INSERT": 12,
+          "LINE": 105,
+          "CIRCLE": 8,
+          "ARC": 6,
+          "LWPOLYLINE": 12,
+          "TEXT": 65
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "native_dims": 3,
+        "parseable": 0,
+        "mismatches": 0,
+        "dimension_values": [
+          {
+            "label": "12 -0.05",
+            "kind": 0,
+            "nominal": null,
+            "effective": 12.0,
+            "factor": 1.0,
+            "diagnostic": false,
+            "mismatch": false
+          },
+          {
+            "label": "16 -0.05",
+            "kind": 0,
+            "nominal": null,
+            "effective": 16.005899999999997,
+            "factor": 1.0,
+            "diagnostic": false,
+            "mismatch": false
+          },
+          {
+            "label": "33 -0.05",
+            "kind": 0,
+            "nominal": null,
+            "effective": 33.0,
+            "factor": 1.0,
+            "diagnostic": false,
+            "mismatch": false
+          }
+        ]
+      },
+      "semantic_only_dxf_sha256": "1af8d83faa1e48adca2e5e2977fdaee9ba62152b28518479b84c79f0dd843995",
+      "speed_index_byte_identical": true,
+      "scale_mm_per_pt": 0.1765,
+      "scale_source": "dimension_ratios",
+      "scale_ratio_samples": 3,
+      "final_warnings": [
+        "检测到公制比例标注 2:1（1 处）。",
+        "32 条疑似轮廓文字笔画以矢量保留（11 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+      ]
+    },
+    {
+      "id": "robotRB000165",
+      "page": 1,
+      "source_url": "https://github.com/Roboparty/rpo_hardware/blob/e60f6745b27b2331dff28c01284c1fe6cee74d42/V2.0/roboto_origin_mechanic/02_Manufacturing/CNC_Machining/A2_cnc_atom01/RB000165_01_%E8%84%9A%E5%BA%95%E6%9D%BF.pdf",
+      "license": "CERN-OHL-W-2.0 RoboParty-owned manufacturing drawing",
+      "original_sha256": "1c273e423dfcae5f60b865925b62683969441ff9a822767bf7fa4731fc6f4ea2",
+      "extracted_pdf_sha256": "1c273e423dfcae5f60b865925b62683969441ff9a822767bf7fa4731fc6f4ea2",
+      "source_paths": 145,
+      "source_images": 0,
+      "baseline": {
+        "sha256": "973ac912c9c1c2e35c19159c532bc2ca0ea15b66f794f1d5827dc47f79098d30",
+        "dxfversion": "AC1032",
+        "bytes": 134911,
+        "entities": 325,
+        "entities_by_type": {
+          "INSERT": 21,
+          "LINE": 180,
+          "CIRCLE": 6,
+          "ARC": 34,
+          "LWPOLYLINE": 11,
+          "TEXT": 73
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "native_dims": 0,
+        "parseable": 0,
+        "mismatches": 0,
+        "dimension_values": []
+      },
+      "final": {
+        "sha256": "973ac912c9c1c2e35c19159c532bc2ca0ea15b66f794f1d5827dc47f79098d30",
+        "dxfversion": "AC1032",
+        "bytes": 134911,
+        "entities": 325,
+        "entities_by_type": {
+          "INSERT": 21,
+          "LINE": 180,
+          "CIRCLE": 6,
+          "ARC": 34,
+          "LWPOLYLINE": 11,
+          "TEXT": 73
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "native_dims": 0,
+        "parseable": 0,
+        "mismatches": 0,
+        "dimension_values": []
+      },
+      "semantic_only_dxf_sha256": "973ac912c9c1c2e35c19159c532bc2ca0ea15b66f794f1d5827dc47f79098d30",
+      "speed_index_byte_identical": true,
+      "scale_mm_per_pt": 0.3528,
+      "scale_source": "paper",
+      "scale_ratio_samples": 0,
+      "final_warnings": [
+        "检测到公制比例标注 1:1（1 处）。",
+        "262 条疑似轮廓文字笔画以矢量保留（16 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+      ]
+    },
+    {
+      "id": "robotRB000167",
+      "page": 1,
+      "source_url": "https://github.com/Roboparty/rpo_hardware/blob/e60f6745b27b2331dff28c01284c1fe6cee74d42/V2.0/roboto_origin_mechanic/02_Manufacturing/CNC_Machining/A2_cnc_atom01/RB000167_03_%E9%80%9A%E7%94%A8%E8%BF%9E%E6%8E%A5%E4%BB%B6.pdf",
+      "license": "CERN-OHL-W-2.0 RoboParty-owned manufacturing drawing",
+      "original_sha256": "442aee7630fe5ad01d9d2c71a0632dfce90603e30398ca63bc5f0c2c5541fd3a",
+      "extracted_pdf_sha256": "442aee7630fe5ad01d9d2c71a0632dfce90603e30398ca63bc5f0c2c5541fd3a",
+      "source_paths": 267,
+      "source_images": 0,
+      "baseline": {
+        "sha256": "ad775c4b6b09ea0da3a8876f512bb488d15dc54f6fbd2d25621b745472dc7bff",
+        "dxfversion": "AC1032",
+        "bytes": 275799,
+        "entities": 415,
+        "entities_by_type": {
+          "DIMENSION": 5,
+          "INSERT": 69,
+          "LINE": 174,
+          "CIRCLE": 7,
+          "ARC": 38,
+          "LWPOLYLINE": 35,
+          "TEXT": 87
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "native_dims": 5,
+        "parseable": 4,
+        "mismatches": 0,
+        "dimension_values": [
+          {
+            "label": "120 -0.05",
+            "kind": 0,
+            "nominal": null,
+            "effective": 120.04659999999998,
+            "factor": 1.0,
+            "diagnostic": false,
+            "mismatch": false
+          },
+          {
+            "label": "59",
+            "kind": 0,
+            "nominal": 59.0,
+            "effective": 59.0,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "3",
+            "kind": 0,
+            "nominal": 3.0,
+            "effective": 2.9994000000000085,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "6",
+            "kind": 0,
+            "nominal": 6.0,
+            "effective": 5.998799999999989,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "57",
+            "kind": 0,
+            "nominal": 57.0,
+            "effective": 57.02390000000001,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          }
+        ]
+      },
+      "final": {
+        "sha256": "ad775c4b6b09ea0da3a8876f512bb488d15dc54f6fbd2d25621b745472dc7bff",
+        "dxfversion": "AC1032",
+        "bytes": 275799,
+        "entities": 415,
+        "entities_by_type": {
+          "DIMENSION": 5,
+          "INSERT": 69,
+          "LINE": 174,
+          "CIRCLE": 7,
+          "ARC": 38,
+          "LWPOLYLINE": 35,
+          "TEXT": 87
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "native_dims": 5,
+        "parseable": 4,
+        "mismatches": 0,
+        "dimension_values": [
+          {
+            "label": "120 -0.05",
+            "kind": 0,
+            "nominal": null,
+            "effective": 120.04659999999998,
+            "factor": 1.0,
+            "diagnostic": false,
+            "mismatch": false
+          },
+          {
+            "label": "59",
+            "kind": 0,
+            "nominal": 59.0,
+            "effective": 59.0,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "3",
+            "kind": 0,
+            "nominal": 3.0,
+            "effective": 2.9994000000000085,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "6",
+            "kind": 0,
+            "nominal": 6.0,
+            "effective": 5.998799999999989,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "57",
+            "kind": 0,
+            "nominal": 57.0,
+            "effective": 57.02390000000001,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          }
+        ]
+      },
+      "semantic_only_dxf_sha256": "ad775c4b6b09ea0da3a8876f512bb488d15dc54f6fbd2d25621b745472dc7bff",
+      "speed_index_byte_identical": true,
+      "scale_mm_per_pt": 0.3529,
+      "scale_source": "paper",
+      "scale_ratio_samples": 5,
+      "final_warnings": [
+        "检测到公制比例标注 1:1（1 处）。",
+        "690 条疑似轮廓文字笔画以矢量保留（63 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+      ]
+    },
+    {
+      "id": "robotRB000168",
+      "page": 1,
+      "source_url": "https://github.com/Roboparty/rpo_hardware/blob/e60f6745b27b2331dff28c01284c1fe6cee74d42/V2.0/roboto_origin_mechanic/02_Manufacturing/CNC_Machining/A2_cnc_atom01/RB000168_02_%E9%80%9A%E7%94%A8%E8%BF%9E%E6%8E%A5%E4%BB%B6%E6%89%A9%E5%AD%94%E6%B3%95%E5%85%B0.pdf",
+      "license": "CERN-OHL-W-2.0 RoboParty-owned manufacturing drawing",
+      "original_sha256": "87fdcb64a4eba939327f5b095f97a35c18ea62e78935cbc8d30903fb55d01552",
+      "extracted_pdf_sha256": "87fdcb64a4eba939327f5b095f97a35c18ea62e78935cbc8d30903fb55d01552",
+      "source_paths": 168,
+      "source_images": 0,
+      "baseline": {
+        "sha256": "015f61ba38f980b6a431ae3e7d5a91bac0834cb1b24806040117ecf9249b5a14",
+        "dxfversion": "AC1032",
+        "bytes": 154656,
+        "entities": 291,
+        "entities_by_type": {
+          "DIMENSION": 3,
+          "INSERT": 46,
+          "LINE": 146,
+          "CIRCLE": 5,
+          "ARC": 3,
+          "LWPOLYLINE": 12,
+          "TEXT": 76
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "native_dims": 3,
+        "parseable": 2,
+        "mismatches": 0,
+        "dimension_values": [
+          {
+            "label": "52.18",
+            "kind": 0,
+            "nominal": 52.18,
+            "effective": 52.21368189927976,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "3 -0.05",
+            "kind": 0,
+            "nominal": null,
+            "effective": 2.999300000000005,
+            "factor": 1.0,
+            "diagnostic": false,
+            "mismatch": false
+          },
+          {
+            "label": "50",
+            "kind": 0,
+            "nominal": 50.0,
+            "effective": 50.0,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          }
+        ]
+      },
+      "final": {
+        "sha256": "015f61ba38f980b6a431ae3e7d5a91bac0834cb1b24806040117ecf9249b5a14",
+        "dxfversion": "AC1032",
+        "bytes": 154656,
+        "entities": 291,
+        "entities_by_type": {
+          "DIMENSION": 3,
+          "INSERT": 46,
+          "LINE": 146,
+          "CIRCLE": 5,
+          "ARC": 3,
+          "LWPOLYLINE": 12,
+          "TEXT": 76
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "native_dims": 3,
+        "parseable": 2,
+        "mismatches": 0,
+        "dimension_values": [
+          {
+            "label": "52.18",
+            "kind": 0,
+            "nominal": 52.18,
+            "effective": 52.21368189927976,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "3 -0.05",
+            "kind": 0,
+            "nominal": null,
+            "effective": 2.999300000000005,
+            "factor": 1.0,
+            "diagnostic": false,
+            "mismatch": false
+          },
+          {
+            "label": "50",
+            "kind": 0,
+            "nominal": 50.0,
+            "effective": 50.0,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          }
+        ]
+      },
+      "semantic_only_dxf_sha256": "015f61ba38f980b6a431ae3e7d5a91bac0834cb1b24806040117ecf9249b5a14",
+      "speed_index_byte_identical": true,
+      "scale_mm_per_pt": 0.3529,
+      "scale_source": "paper",
+      "scale_ratio_samples": 3,
+      "final_warnings": [
+        "检测到公制比例标注 1:1（1 处）。",
+        "343 条疑似轮廓文字笔画以矢量保留（40 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+      ]
+    },
+    {
+      "id": "robotRB000169",
+      "page": 1,
+      "source_url": "https://github.com/Roboparty/rpo_hardware/blob/e60f6745b27b2331dff28c01284c1fe6cee74d42/V2.0/roboto_origin_mechanic/02_Manufacturing/CNC_Machining/A2_cnc_atom01/RB000169_02_%E5%B0%8F%E8%85%BF.pdf",
+      "license": "CERN-OHL-W-2.0 RoboParty-owned manufacturing drawing",
+      "original_sha256": "eb2e4dd102824f73ec61bbc84b495289d1b7e027b828a71667667a92a605b951",
+      "extracted_pdf_sha256": "eb2e4dd102824f73ec61bbc84b495289d1b7e027b828a71667667a92a605b951",
+      "source_paths": 454,
+      "source_images": 0,
+      "baseline": {
+        "sha256": "4dbe1cae981c3200ed25a8d9e8481ee6312c4bc6c5d7c70a8f818d08b25b6129",
+        "dxfversion": "AC1032",
+        "bytes": 510447,
+        "entities": 1273,
+        "entities_by_type": {
+          "DIMENSION": 8,
+          "INSERT": 95,
+          "LINE": 704,
+          "CIRCLE": 67,
+          "ARC": 170,
+          "LWPOLYLINE": 114,
+          "TEXT": 115
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "native_dims": 8,
+        "parseable": 6,
+        "mismatches": 0,
+        "dimension_values": [
+          {
+            "label": "13",
+            "kind": 0,
+            "nominal": 13.0,
+            "effective": 12.986400000000003,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "33.08",
+            "kind": 0,
+            "nominal": 33.08,
+            "effective": 33.03059999999999,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "13",
+            "kind": 0,
+            "nominal": 13.0,
+            "effective": 12.986400000000003,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "11",
+            "kind": 0,
+            "nominal": 11.0,
+            "effective": 11.010199999999998,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "11",
+            "kind": 0,
+            "nominal": 11.0,
+            "effective": 11.010199999999998,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "36.93",
+            "kind": 0,
+            "nominal": 36.93,
+            "effective": 36.91239999999999,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "57 -0.05",
+            "kind": 0,
+            "nominal": null,
+            "effective": 57.02720000000005,
+            "factor": 1.0,
+            "diagnostic": false,
+            "mismatch": false
+          },
+          {
+            "label": "57 -0.05",
+            "kind": 0,
+            "nominal": null,
+            "effective": 57.02719999999999,
+            "factor": 1.0,
+            "diagnostic": false,
+            "mismatch": false
+          }
+        ]
+      },
+      "final": {
+        "sha256": "4dbe1cae981c3200ed25a8d9e8481ee6312c4bc6c5d7c70a8f818d08b25b6129",
+        "dxfversion": "AC1032",
+        "bytes": 510447,
+        "entities": 1273,
+        "entities_by_type": {
+          "DIMENSION": 8,
+          "INSERT": 95,
+          "LINE": 704,
+          "CIRCLE": 67,
+          "ARC": 170,
+          "LWPOLYLINE": 114,
+          "TEXT": 115
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "native_dims": 8,
+        "parseable": 6,
+        "mismatches": 0,
+        "dimension_values": [
+          {
+            "label": "13",
+            "kind": 0,
+            "nominal": 13.0,
+            "effective": 12.986400000000003,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "33.08",
+            "kind": 0,
+            "nominal": 33.08,
+            "effective": 33.03059999999999,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "13",
+            "kind": 0,
+            "nominal": 13.0,
+            "effective": 12.986400000000003,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "11",
+            "kind": 0,
+            "nominal": 11.0,
+            "effective": 11.010199999999998,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "11",
+            "kind": 0,
+            "nominal": 11.0,
+            "effective": 11.010199999999998,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "36.93",
+            "kind": 0,
+            "nominal": 36.93,
+            "effective": 36.91239999999999,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "57 -0.05",
+            "kind": 0,
+            "nominal": null,
+            "effective": 57.02720000000005,
+            "factor": 1.0,
+            "diagnostic": false,
+            "mismatch": false
+          },
+          {
+            "label": "57 -0.05",
+            "kind": 0,
+            "nominal": null,
+            "effective": 57.02719999999999,
+            "factor": 1.0,
+            "diagnostic": false,
+            "mismatch": false
+          }
+        ]
+      },
+      "semantic_only_dxf_sha256": "4dbe1cae981c3200ed25a8d9e8481ee6312c4bc6c5d7c70a8f818d08b25b6129",
+      "speed_index_byte_identical": true,
+      "scale_mm_per_pt": 0.7058,
+      "scale_source": "dimension_ratios",
+      "scale_ratio_samples": 8,
+      "final_warnings": [
+        "检测到公制比例标注 1:2（1 处）。",
+        "1204 条疑似轮廓文字笔画以矢量保留（79 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+      ]
+    },
+    {
+      "id": "robotRB000170",
+      "page": 1,
+      "source_url": "https://github.com/Roboparty/rpo_hardware/blob/e60f6745b27b2331dff28c01284c1fe6cee74d42/V2.0/roboto_origin_mechanic/02_Manufacturing/CNC_Machining/A2_cnc_atom01/RB000170_02_%E8%83%B8%E8%85%94%E5%A4%B9%E6%9D%BF%E5%90%8E.pdf",
+      "license": "CERN-OHL-W-2.0 RoboParty-owned manufacturing drawing",
+      "original_sha256": "d8985369422683ce8e99112c6b5d4bf28313d1c96ab4512af2bfa040796b6852",
+      "extracted_pdf_sha256": "d8985369422683ce8e99112c6b5d4bf28313d1c96ab4512af2bfa040796b6852",
+      "source_paths": 271,
+      "source_images": 0,
+      "baseline": {
+        "sha256": "4adcb06b3f14b4e0127ddadfa62908b9a54f7f4cd08f85c52cde1619592d844b",
+        "dxfversion": "AC1032",
+        "bytes": 330558,
+        "entities": 447,
+        "entities_by_type": {
+          "DIMENSION": 1,
+          "INSERT": 77,
+          "LINE": 231,
+          "CIRCLE": 7,
+          "ARC": 31,
+          "LWPOLYLINE": 18,
+          "TEXT": 82
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "native_dims": 1,
+        "parseable": 0,
+        "mismatches": 0,
+        "dimension_values": [
+          {
+            "label": "240 -0.10",
+            "kind": 0,
+            "nominal": null,
+            "effective": 239.9594,
+            "factor": 1.0,
+            "diagnostic": false,
+            "mismatch": false
+          }
+        ]
+      },
+      "final": {
+        "sha256": "4adcb06b3f14b4e0127ddadfa62908b9a54f7f4cd08f85c52cde1619592d844b",
+        "dxfversion": "AC1032",
+        "bytes": 330558,
+        "entities": 447,
+        "entities_by_type": {
+          "DIMENSION": 1,
+          "INSERT": 77,
+          "LINE": 231,
+          "CIRCLE": 7,
+          "ARC": 31,
+          "LWPOLYLINE": 18,
+          "TEXT": 82
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "native_dims": 1,
+        "parseable": 0,
+        "mismatches": 0,
+        "dimension_values": [
+          {
+            "label": "240 -0.10",
+            "kind": 0,
+            "nominal": null,
+            "effective": 239.9594,
+            "factor": 1.0,
+            "diagnostic": false,
+            "mismatch": false
+          }
+        ]
+      },
+      "semantic_only_dxf_sha256": "4adcb06b3f14b4e0127ddadfa62908b9a54f7f4cd08f85c52cde1619592d844b",
+      "speed_index_byte_identical": true,
+      "scale_mm_per_pt": 0.7056,
+      "scale_source": "metric_scale_label",
+      "scale_ratio_samples": 1,
+      "final_warnings": [
+        "检测到公制比例标注 1:2（1 处）。",
+        "970 条疑似轮廓文字笔画以矢量保留（71 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+      ]
+    },
+    {
+      "id": "robotRB000179",
+      "page": 1,
+      "source_url": "https://github.com/Roboparty/rpo_hardware/blob/e60f6745b27b2331dff28c01284c1fe6cee74d42/V2.0/roboto_origin_mechanic/02_Manufacturing/CNC_Machining/A2_cnc_atom01/RB000179_01_%E6%89%8B%E8%87%825.pdf",
+      "license": "CERN-OHL-W-2.0 RoboParty-owned manufacturing drawing",
+      "original_sha256": "f34f7ce292c267da69c90bcafbb334227190108b921290a6eac3be3753574c06",
+      "extracted_pdf_sha256": "f34f7ce292c267da69c90bcafbb334227190108b921290a6eac3be3753574c06",
+      "source_paths": 86,
+      "source_images": 0,
+      "baseline": {
+        "sha256": "49a91db64b17d05acf9f45f713a6c8cdfc26f9a7339985804977d9e8349c944b",
+        "dxfversion": "AC1032",
+        "bytes": 184236,
+        "entities": 336,
+        "entities_by_type": {
+          "DIMENSION": 1,
+          "INSERT": 55,
+          "LINE": 153,
+          "CIRCLE": 17,
+          "ARC": 8,
+          "LWPOLYLINE": 17,
+          "TEXT": 85
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "native_dims": 1,
+        "parseable": 0,
+        "mismatches": 0,
+        "dimension_values": [
+          {
+            "label": "37.50 -0.20",
+            "kind": 0,
+            "nominal": null,
+            "effective": 37.50030000000001,
+            "factor": 1.0,
+            "diagnostic": false,
+            "mismatch": false
+          }
+        ]
+      },
+      "final": {
+        "sha256": "49a91db64b17d05acf9f45f713a6c8cdfc26f9a7339985804977d9e8349c944b",
+        "dxfversion": "AC1032",
+        "bytes": 184236,
+        "entities": 336,
+        "entities_by_type": {
+          "DIMENSION": 1,
+          "INSERT": 55,
+          "LINE": 153,
+          "CIRCLE": 17,
+          "ARC": 8,
+          "LWPOLYLINE": 17,
+          "TEXT": 85
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "native_dims": 1,
+        "parseable": 0,
+        "mismatches": 0,
+        "dimension_values": [
+          {
+            "label": "37.50 -0.20",
+            "kind": 0,
+            "nominal": null,
+            "effective": 37.50030000000001,
+            "factor": 1.0,
+            "diagnostic": false,
+            "mismatch": false
+          }
+        ]
+      },
+      "semantic_only_dxf_sha256": "49a91db64b17d05acf9f45f713a6c8cdfc26f9a7339985804977d9e8349c944b",
+      "speed_index_byte_identical": true,
+      "scale_mm_per_pt": 0.3528,
+      "scale_source": "paper",
+      "scale_ratio_samples": 1,
+      "final_warnings": [
+        "检测到公制比例标注 1:1（1 处）。",
+        "425 条疑似轮廓文字笔画以矢量保留（49 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+      ]
+    },
+    {
+      "id": "station109",
+      "page": 109,
+      "source_url": "https://www.szzyjy.com.cn/uploadfile/0a554c3b-46ec-4cd0-b404-abba18de1fbb/%E5%A4%A7%E5%90%8C%E8%B7%AF%E4%B8%8B%E7%A9%BF%E9%9B%A8%E6%B0%B4%E7%AE%A1%E6%8F%90%E5%8D%87%E6%94%B9%E9%80%A0%E9%A1%B9%E7%9B%AE%E6%8B%9B%E6%A0%87%E5%9B%BE%E7%BA%B8.pdf#page=109",
+      "license": "public access; redistribution not established",
+      "original_sha256": "67e61fe21084e1d1ae37be8dc2dbc21287cfb28aa517f0d4a4b78c9c7e02a42f",
+      "extracted_pdf_sha256": "25cbbf962713c432bde61dc850aa38818f30229b658d0b047663ecef9b269682",
+      "source_paths": 9347,
+      "source_images": 1,
+      "baseline": {
+        "sha256": "c12d0817a06a10245fa895146bd49e5a8cc83baea4c1231f08bb256eddb96f8e",
+        "dxfversion": "AC1032",
+        "bytes": 3371486,
+        "entities": 2304,
+        "entities_by_type": {
+          "DIMENSION": 4,
+          "INSERT": 188,
+          "LINE": 1424,
+          "ARC": 47,
+          "LWPOLYLINE": 348,
+          "HATCH": 293
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "native_dims": 4,
+        "parseable": 4,
+        "mismatches": 0,
+        "dimension_values": [
+          {
+            "label": "1600",
+            "kind": 0,
+            "nominal": 1600.0,
+            "effective": 1600.97803992,
+            "factor": 23.6328,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "889.7",
+            "kind": 0,
+            "nominal": 889.7,
+            "effective": 889.4062483199999,
+            "factor": 23.6328,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "1419.1",
+            "kind": 0,
+            "nominal": 1419.1,
+            "effective": 1419.1472767199998,
+            "factor": 23.6328,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "1500",
+            "kind": 1,
+            "nominal": 1500.0,
+            "effective": 1499.9990510848143,
+            "factor": 23.6328,
+            "diagnostic": true,
+            "mismatch": false
+          }
+        ]
+      },
+      "final": {
+        "sha256": "c12d0817a06a10245fa895146bd49e5a8cc83baea4c1231f08bb256eddb96f8e",
+        "dxfversion": "AC1032",
+        "bytes": 3371486,
+        "entities": 2304,
+        "entities_by_type": {
+          "DIMENSION": 4,
+          "INSERT": 188,
+          "LINE": 1424,
+          "ARC": 47,
+          "LWPOLYLINE": 348,
+          "HATCH": 293
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "native_dims": 4,
+        "parseable": 4,
+        "mismatches": 0,
+        "dimension_values": [
+          {
+            "label": "1600",
+            "kind": 0,
+            "nominal": 1600.0,
+            "effective": 1600.97803992,
+            "factor": 23.6328,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "889.7",
+            "kind": 0,
+            "nominal": 889.7,
+            "effective": 889.4062483199999,
+            "factor": 23.6328,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "1419.1",
+            "kind": 0,
+            "nominal": 1419.1,
+            "effective": 1419.1472767199998,
+            "factor": 23.6328,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "1500",
+            "kind": 1,
+            "nominal": 1500.0,
+            "effective": 1499.9990510848143,
+            "factor": 23.6328,
+            "diagnostic": true,
+            "mismatch": false
+          }
+        ]
+      },
+      "semantic_only_dxf_sha256": "c12d0817a06a10245fa895146bd49e5a8cc83baea4c1231f08bb256eddb96f8e",
+      "speed_index_byte_identical": true,
+      "scale_mm_per_pt": 0.3528,
+      "scale_source": "paper",
+      "scale_ratio_samples": 6,
+      "final_warnings": [
+        "4 个纯轮廓标注与推断 DIMLFAC、实际定义点不一致，保留原始图线。",
+        "3026 条疑似轮廓文字笔画以矢量保留（179 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+      ]
+    },
+    {
+      "id": "station111",
+      "page": 111,
+      "source_url": "https://www.szzyjy.com.cn/uploadfile/0a554c3b-46ec-4cd0-b404-abba18de1fbb/%E5%A4%A7%E5%90%8C%E8%B7%AF%E4%B8%8B%E7%A9%BF%E9%9B%A8%E6%B0%B4%E7%AE%A1%E6%8F%90%E5%8D%87%E6%94%B9%E9%80%A0%E9%A1%B9%E7%9B%AE%E6%8B%9B%E6%A0%87%E5%9B%BE%E7%BA%B8.pdf#page=111",
+      "license": "public access; redistribution not established",
+      "original_sha256": "67e61fe21084e1d1ae37be8dc2dbc21287cfb28aa517f0d4a4b78c9c7e02a42f",
+      "extracted_pdf_sha256": "1c518004387a0c0b52b43843008e598c48e362a125d5a6aa6987d0988fd8bad0",
+      "source_paths": 6867,
+      "source_images": 1,
+      "baseline": {
+        "sha256": "c9e0015e123becb4f9bdc2abb5685b56007d79c3d22c73846b9946965f23df41",
+        "dxfversion": "AC1032",
+        "bytes": 2684580,
+        "entities": 2378,
+        "entities_by_type": {
+          "DIMENSION": 5,
+          "INSERT": 64,
+          "LINE": 1819,
+          "CIRCLE": 10,
+          "ARC": 49,
+          "LWPOLYLINE": 238,
+          "HATCH": 185,
+          "TEXT": 8
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "native_dims": 5,
+        "parseable": 0,
+        "mismatches": 0,
+        "dimension_values": [
+          {
+            "label": "",
+            "kind": 0,
+            "nominal": null,
+            "effective": 74.9511,
+            "factor": 1.0,
+            "diagnostic": false,
+            "mismatch": false
+          },
+          {
+            "label": "",
+            "kind": 0,
+            "nominal": null,
+            "effective": 11.9803,
+            "factor": 1.0,
+            "diagnostic": false,
+            "mismatch": false
+          },
+          {
+            "label": "",
+            "kind": 0,
+            "nominal": null,
+            "effective": 8.995799999999988,
+            "factor": 1.0,
+            "diagnostic": false,
+            "mismatch": false
+          },
+          {
+            "label": "",
+            "kind": 0,
+            "nominal": null,
+            "effective": 59.96510000000001,
+            "factor": 1.0,
+            "diagnostic": false,
+            "mismatch": false
+          },
+          {
+            "label": "",
+            "kind": 0,
+            "nominal": null,
+            "effective": 11.9803,
+            "factor": 1.0,
+            "diagnostic": false,
+            "mismatch": false
+          }
+        ]
+      },
+      "final": {
+        "sha256": "c9e0015e123becb4f9bdc2abb5685b56007d79c3d22c73846b9946965f23df41",
+        "dxfversion": "AC1032",
+        "bytes": 2684580,
+        "entities": 2378,
+        "entities_by_type": {
+          "DIMENSION": 5,
+          "INSERT": 64,
+          "LINE": 1819,
+          "CIRCLE": 10,
+          "ARC": 49,
+          "LWPOLYLINE": 238,
+          "HATCH": 185,
+          "TEXT": 8
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "native_dims": 5,
+        "parseable": 0,
+        "mismatches": 0,
+        "dimension_values": [
+          {
+            "label": "",
+            "kind": 0,
+            "nominal": null,
+            "effective": 74.9511,
+            "factor": 1.0,
+            "diagnostic": false,
+            "mismatch": false
+          },
+          {
+            "label": "",
+            "kind": 0,
+            "nominal": null,
+            "effective": 11.9803,
+            "factor": 1.0,
+            "diagnostic": false,
+            "mismatch": false
+          },
+          {
+            "label": "",
+            "kind": 0,
+            "nominal": null,
+            "effective": 8.995799999999988,
+            "factor": 1.0,
+            "diagnostic": false,
+            "mismatch": false
+          },
+          {
+            "label": "",
+            "kind": 0,
+            "nominal": null,
+            "effective": 59.96510000000001,
+            "factor": 1.0,
+            "diagnostic": false,
+            "mismatch": false
+          },
+          {
+            "label": "",
+            "kind": 0,
+            "nominal": null,
+            "effective": 11.9803,
+            "factor": 1.0,
+            "diagnostic": false,
+            "mismatch": false
+          }
+        ]
+      },
+      "semantic_only_dxf_sha256": "c9e0015e123becb4f9bdc2abb5685b56007d79c3d22c73846b9946965f23df41",
+      "speed_index_byte_identical": true,
+      "scale_mm_per_pt": 0.3528,
+      "scale_source": "paper",
+      "scale_ratio_samples": 0,
+      "final_warnings": [
+        "1604 条疑似轮廓文字笔画以矢量保留（52 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+      ]
+    },
+    {
+      "id": "station118",
+      "page": 118,
+      "source_url": "https://www.szzyjy.com.cn/uploadfile/0a554c3b-46ec-4cd0-b404-abba18de1fbb/%E5%A4%A7%E5%90%8C%E8%B7%AF%E4%B8%8B%E7%A9%BF%E9%9B%A8%E6%B0%B4%E7%AE%A1%E6%8F%90%E5%8D%87%E6%94%B9%E9%80%A0%E9%A1%B9%E7%9B%AE%E6%8B%9B%E6%A0%87%E5%9B%BE%E7%BA%B8.pdf#page=118",
+      "license": "public access; redistribution not established",
+      "original_sha256": "67e61fe21084e1d1ae37be8dc2dbc21287cfb28aa517f0d4a4b78c9c7e02a42f",
+      "extracted_pdf_sha256": "eea36a597d18ff1de65d245a0abba5a5231ca9fde53d9f0ddabf55060604c4d4",
+      "source_paths": 9412,
+      "source_images": 0,
+      "baseline": {
+        "sha256": "7502645637969d1c0e00aadb158613806b4aa1987545e6ee38c59250bc91650e",
+        "dxfversion": "AC1032",
+        "bytes": 3180258,
+        "entities": 7483,
+        "entities_by_type": {
+          "DIMENSION": 12,
+          "INSERT": 5690,
+          "LINE": 1265,
+          "CIRCLE": 42,
+          "ARC": 53,
+          "LWPOLYLINE": 400,
+          "HATCH": 1,
+          "TEXT": 20
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "native_dims": 12,
+        "parseable": 12,
+        "mismatches": 1,
+        "dimension_values": [
+          {
+            "label": "3000",
+            "kind": 0,
+            "nominal": 3000.0,
+            "effective": 3001.4333000000006,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "15000",
+            "kind": 0,
+            "nominal": 15000.0,
+            "effective": 14998.699999999999,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "2620",
+            "kind": 0,
+            "nominal": 2620.0,
+            "effective": 2620.433299999999,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "2100",
+            "kind": 0,
+            "nominal": 2100.0,
+            "effective": 2110.3166999999994,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "3890",
+            "kind": 0,
+            "nominal": 3890.0,
+            "effective": 3886.199999999997,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "3390",
+            "kind": 0,
+            "nominal": 3390.0,
+            "effective": 3384.550000000001,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "7145.9",
+            "kind": 0,
+            "nominal": 7145.9,
+            "effective": 7145.866600000001,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "7265.5",
+            "kind": 0,
+            "nominal": 7265.5,
+            "effective": 7277.0999999999985,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "3740.1",
+            "kind": 0,
+            "nominal": 3740.1,
+            "effective": 3738.0333999999984,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "3030",
+            "kind": 0,
+            "nominal": 3030.0,
+            "effective": 3024.716699999999,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "240",
+            "kind": 0,
+            "nominal": 240.0,
+            "effective": 276.51762578634276,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": true
+          },
+          {
+            "label": "3530",
+            "kind": 0,
+            "nominal": 3530.0,
+            "effective": 3530.5999999999985,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          }
+        ]
+      },
+      "final": {
+        "sha256": "87ab76b2742c2891a1c82b780b7d1626c49b3e14c9981d13547ffbbebe5299f9",
+        "dxfversion": "AC1032",
+        "bytes": 3179552,
+        "entities": 7499,
+        "entities_by_type": {
+          "DIMENSION": 9,
+          "INSERT": 5690,
+          "LINE": 1274,
+          "CIRCLE": 42,
+          "ARC": 53,
+          "LWPOLYLINE": 410,
+          "HATCH": 1,
+          "TEXT": 20
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "native_dims": 9,
+        "parseable": 9,
+        "mismatches": 0,
+        "dimension_values": [
+          {
+            "label": "3000",
+            "kind": 0,
+            "nominal": 3000.0,
+            "effective": 3001.4333000000006,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "15000",
+            "kind": 0,
+            "nominal": 15000.0,
+            "effective": 14998.699999999999,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "2620",
+            "kind": 0,
+            "nominal": 2620.0,
+            "effective": 2620.433299999999,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "2100",
+            "kind": 0,
+            "nominal": 2100.0,
+            "effective": 2110.3166999999994,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "3890",
+            "kind": 0,
+            "nominal": 3890.0,
+            "effective": 3886.199999999997,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "3390",
+            "kind": 0,
+            "nominal": 3390.0,
+            "effective": 3384.550000000001,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "7145.9",
+            "kind": 0,
+            "nominal": 7145.9,
+            "effective": 7145.866600000001,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "3030",
+            "kind": 0,
+            "nominal": 3030.0,
+            "effective": 3024.716699999999,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "3530",
+            "kind": 0,
+            "nominal": 3530.0,
+            "effective": 3530.5999999999985,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          }
+        ]
+      },
+      "semantic_only_dxf_sha256": "87ab76b2742c2891a1c82b780b7d1626c49b3e14c9981d13547ffbbebe5299f9",
+      "speed_index_byte_identical": true,
+      "scale_mm_per_pt": 35.2778,
+      "scale_source": "arch_plot_scale_vote",
+      "scale_ratio_samples": 9,
+      "final_warnings": [
+        "3 个建筑轮廓斜线标注数字未能按独立标准比例及实际定义点验证，已保留原始数字笔画和图线，不生成猜测尺寸。",
+        "8512 条疑似轮廓文字笔画以矢量保留（5649 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+      ]
+    },
+    {
+      "id": "station119",
+      "page": 119,
+      "source_url": "https://www.szzyjy.com.cn/uploadfile/0a554c3b-46ec-4cd0-b404-abba18de1fbb/%E5%A4%A7%E5%90%8C%E8%B7%AF%E4%B8%8B%E7%A9%BF%E9%9B%A8%E6%B0%B4%E7%AE%A1%E6%8F%90%E5%8D%87%E6%94%B9%E9%80%A0%E9%A1%B9%E7%9B%AE%E6%8B%9B%E6%A0%87%E5%9B%BE%E7%BA%B8.pdf#page=119",
+      "license": "public access; redistribution not established",
+      "original_sha256": "67e61fe21084e1d1ae37be8dc2dbc21287cfb28aa517f0d4a4b78c9c7e02a42f",
+      "extracted_pdf_sha256": "f9977016222ae3cb9ff91cc3494a47819d8afb0df442e5774c9b4f8cdc6ae28a",
+      "source_paths": 20611,
+      "source_images": 0,
+      "baseline": {
+        "sha256": "0df1292ab64951f53497c5939195435d3f492400f54be36c2823744d5cc7fe06",
+        "dxfversion": "AC1032",
+        "bytes": 4526466,
+        "entities": 8534,
+        "entities_by_type": {
+          "DIMENSION": 41,
+          "INSERT": 5787,
+          "LINE": 1529,
+          "CIRCLE": 57,
+          "ARC": 107,
+          "LWPOLYLINE": 973,
+          "HATCH": 20,
+          "TEXT": 20
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "native_dims": 41,
+        "parseable": 41,
+        "mismatches": 6,
+        "dimension_values": [
+          {
+            "label": "2350.6",
+            "kind": 0,
+            "nominal": 2350.6,
+            "effective": 2349.5,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "99.5",
+            "kind": 0,
+            "nominal": 99.5,
+            "effective": 95.77919999999995,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": true
+          },
+          {
+            "label": "100.5",
+            "kind": 0,
+            "nominal": 100.5,
+            "effective": 95.77909999999974,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": true
+          },
+          {
+            "label": "100.5",
+            "kind": 0,
+            "nominal": 100.5,
+            "effective": 95.77920000000086,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": true
+          },
+          {
+            "label": "3599.4",
+            "kind": 0,
+            "nominal": 3599.4,
+            "effective": 3595.6875,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "400",
+            "kind": 0,
+            "nominal": 400.0,
+            "effective": 400.0499999999993,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "400",
+            "kind": 0,
+            "nominal": 400.0,
+            "effective": 400.0499999999993,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "400",
+            "kind": 0,
+            "nominal": 400.0,
+            "effective": 400.0500000000002,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "400",
+            "kind": 0,
+            "nominal": 400.0,
+            "effective": 400.0499999999993,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "321.7",
+            "kind": 0,
+            "nominal": 321.7,
+            "effective": 319.6165999999994,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "400",
+            "kind": 0,
+            "nominal": 400.0,
+            "effective": 395.28750000000036,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "150.3",
+            "kind": 0,
+            "nominal": 150.3,
+            "effective": 148.16669999999976,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "179.9",
+            "kind": 0,
+            "nominal": 179.9,
+            "effective": 179.91670000000067,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "150.3",
+            "kind": 0,
+            "nominal": 150.3,
+            "effective": 152.92919999999958,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "150.3",
+            "kind": 0,
+            "nominal": 150.3,
+            "effective": 145.52080000000024,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": true
+          },
+          {
+            "label": "36.2",
+            "kind": 0,
+            "nominal": 36.2,
+            "effective": 36.23147187803562,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "300",
+            "kind": 0,
+            "nominal": 300.0,
+            "effective": 303.74170000000004,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "1850",
+            "kind": 0,
+            "nominal": 1850.0,
+            "effective": 1853.1416999999997,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "193.3",
+            "kind": 0,
+            "nominal": 193.3,
+            "effective": 198.81994498430635,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": true
+          },
+          {
+            "label": "2000",
+            "kind": 0,
+            "nominal": 2000.0,
+            "effective": 2000.25,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "2350.6",
+            "kind": 0,
+            "nominal": 2350.6,
+            "effective": 2349.500000000001,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "400",
+            "kind": 0,
+            "nominal": 400.0,
+            "effective": 403.7541000000001,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "1110",
+            "kind": 0,
+            "nominal": 1110.0,
+            "effective": 1113.8958999999995,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "1319.7",
+            "kind": 0,
+            "nominal": 1319.7,
+            "effective": 1318.6833000000006,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "1110",
+            "kind": 0,
+            "nominal": 1110.0,
+            "effective": 1105.4292000000005,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "1350.4",
+            "kind": 0,
+            "nominal": 1350.4,
+            "effective": 1350.4333000000006,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "1000.1",
+            "kind": 0,
+            "nominal": 1000.1,
+            "effective": 1001.1834000000003,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "1640",
+            "kind": 0,
+            "nominal": 1640.0,
+            "effective": 1704.4457999999995,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": true
+          },
+          {
+            "label": "290",
+            "kind": 0,
+            "nominal": 290.0,
+            "effective": 289.9832999999999,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "1000.1",
+            "kind": 0,
+            "nominal": 1000.1,
+            "effective": 1003.8290999999999,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "499.5",
+            "kind": 0,
+            "nominal": 499.5,
+            "effective": 501.6500000000001,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "1080.6",
+            "kind": 0,
+            "nominal": 1080.6,
+            "effective": 1081.6166999999987,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "500.6",
+            "kind": 0,
+            "nominal": 500.6,
+            "effective": 504.2957999999999,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "499.5",
+            "kind": 0,
+            "nominal": 499.5,
+            "effective": 504.2957999999999,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "1098.6",
+            "kind": 0,
+            "nominal": 1098.6,
+            "effective": 1096.4333000000006,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "499.5",
+            "kind": 0,
+            "nominal": 499.5,
+            "effective": 503.2374999999997,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "500.6",
+            "kind": 0,
+            "nominal": 500.6,
+            "effective": 504.2958000000003,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "499.5",
+            "kind": 0,
+            "nominal": 499.5,
+            "effective": 501.65000000000055,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "429.7",
+            "kind": 0,
+            "nominal": 429.7,
+            "effective": 429.6833000000006,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "517.6",
+            "kind": 0,
+            "nominal": 517.6,
+            "effective": 524.933299999997,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "2980.3",
+            "kind": 0,
+            "nominal": 2980.3,
+            "effective": 2980.2665999999995,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          }
+        ]
+      },
+      "final": {
+        "sha256": "fc926d29a0fe0497d3e587ae3fc4256d353a556e96cd66796f268f2cc1efba5a",
+        "dxfversion": "AC1032",
+        "bytes": 4507653,
+        "entities": 8639,
+        "entities_by_type": {
+          "DIMENSION": 10,
+          "INSERT": 5789,
+          "LINE": 1604,
+          "CIRCLE": 57,
+          "ARC": 107,
+          "LWPOLYLINE": 1032,
+          "HATCH": 20,
+          "TEXT": 20
+        },
+        "audit_errors": 0,
+        "audit_fixes": 0,
+        "native_dims": 10,
+        "parseable": 10,
+        "mismatches": 0,
+        "dimension_values": [
+          {
+            "label": "400",
+            "kind": 0,
+            "nominal": 400.0,
+            "effective": 400.0499999999993,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "400",
+            "kind": 0,
+            "nominal": 400.0,
+            "effective": 400.0499999999993,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "400",
+            "kind": 0,
+            "nominal": 400.0,
+            "effective": 395.28750000000036,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "36.2",
+            "kind": 0,
+            "nominal": 36.2,
+            "effective": 36.23147187803562,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "300",
+            "kind": 0,
+            "nominal": 300.0,
+            "effective": 303.74170000000004,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "1850",
+            "kind": 0,
+            "nominal": 1850.0,
+            "effective": 1853.1416999999997,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "2000",
+            "kind": 0,
+            "nominal": 2000.0,
+            "effective": 2000.25,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "400",
+            "kind": 0,
+            "nominal": 400.0,
+            "effective": 403.7541000000001,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "1110",
+            "kind": 0,
+            "nominal": 1110.0,
+            "effective": 1113.8958999999995,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          },
+          {
+            "label": "1110",
+            "kind": 0,
+            "nominal": 1110.0,
+            "effective": 1105.4292000000005,
+            "factor": 1.0,
+            "diagnostic": true,
+            "mismatch": false
+          }
+        ]
+      },
+      "semantic_only_dxf_sha256": "fc926d29a0fe0497d3e587ae3fc4256d353a556e96cd66796f268f2cc1efba5a",
+      "speed_index_byte_identical": true,
+      "scale_mm_per_pt": 17.6389,
+      "scale_source": "arch_plot_scale_vote",
+      "scale_ratio_samples": 26,
+      "final_warnings": [
+        "31 个建筑轮廓斜线标注数字未能按独立标准比例及实际定义点验证，已保留原始数字笔画和图线，不生成猜测尺寸。",
+        "13968 条疑似轮廓文字笔画以矢量保留（5760 个块引用）；不是已识别的可编辑文字，请按原图核对。"
+      ]
+    }
+  ],
+  "isolated_spatial_index_benchmark": {
+    "source_case": "station119",
+    "runs": [
+      {
+        "route": "semantic_gate_only",
+        "elapsed_seconds": 13.987935841999956,
+        "sha256": "fc926d29a0fe0497d3e587ae3fc4256d353a556e96cd66796f268f2cc1efba5a"
+      },
+      {
+        "route": "semantic_gate_and_spatial_index",
+        "elapsed_seconds": 5.885271641000031,
+        "sha256": "fc926d29a0fe0497d3e587ae3fc4256d353a556e96cd66796f268f2cc1efba5a"
+      },
+      {
+        "route": "semantic_gate_and_spatial_index",
+        "elapsed_seconds": 5.6461861810000755,
+        "sha256": "fc926d29a0fe0497d3e587ae3fc4256d353a556e96cd66796f268f2cc1efba5a"
+      },
+      {
+        "route": "semantic_gate_only",
+        "elapsed_seconds": 14.269479395999952,
+        "sha256": "fc926d29a0fe0497d3e587ae3fc4256d353a556e96cd66796f268f2cc1efba5a"
+      }
+    ],
+    "baseline_mean_seconds": 14.128707618999954,
+    "candidate_mean_seconds": 5.765728911000053,
+    "elapsed_reduction_percent": 59.19139197666999,
+    "identical_output_hash": true
+  },
+  "regression": {
+    "total": 243,
+    "passed": 241,
+    "skipped": 2,
+    "failed": 0
+  }
+}

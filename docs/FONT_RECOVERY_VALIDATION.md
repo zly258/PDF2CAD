@@ -1,5 +1,6 @@
 # 中文工程图：源字体反查、文字转义和标注保真验证
 
+> 最新复测：第118、119页余下问题已在[复杂图纸尺寸与性能验证](OUTLINE_DIMENSION_VALIDATION.md)中保守回退为源矢量；此处保留当时实测。
 [English](FONT_RECOVERY_VALIDATION.en.md) · [逐页实际数据](validation/font-recovery-results.json) · [源 CID 独立核对](validation/source-cmap-evidence.json) · [来源与许可](validation/UNICODE_SOURCE_NOTICES.md) · [前次复杂工程图报告](COMPLEX_CHINESE_VALIDATION.md)
 
 ## 实测范围与结论

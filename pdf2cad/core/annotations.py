@@ -1351,6 +1351,47 @@ def _reject_calibrated_outline_mismatches(dims, scale):
     return kept, rejected
 
 
+def _guard_voted_outline_tick_dimensions(dims, scale):
+    """Do not invent native metric text for unverified architectural ticks.
+
+    The standard scale is selected upstream. Require additional, distinct
+    source-outline measurements at actual definition points (not the arrow
+    distances used in the vote), and a clear majority among readable labels.
+    A mixed-content page can contain native title text but outlined
+    dimensions; sheet-level existence of native text is not dimension proof.
+    Preserve uncertain glyphs, tick marks and extension lines by releasing
+    the annotation's source ownership in the caller.
+    """
+    candidates = []
+    readable = []
+    supported = []
+    for d in dims:
+        if (d.get("kind") not in ("LINEAR", "ALIGNED")
+                or not d.get("is_arch_tick") or d.get("_pending_texts")):
+            continue
+        value = parse_dimension_numeric_value(d.get("text") or "")
+        span = _linear_definition_span_pt(d)
+        matches = (value is not None and value > 0 and
+                   _metric_value_matches(value, span, scale) and
+                   bool(d.get("text_strokes")))
+        candidates.append((d, matches))
+        if value is not None and value > 0 and d.get("text_strokes"):
+            readable.append(d)
+        if matches:
+            supported.append((value, span))
+    distinct_values = {round(v, 4) for v, _ in supported}
+    distinct_spans = {round(span, 3) for _, span in supported}
+    if (len(distinct_values) < 3 or len(distinct_spans) < 3 or
+            len(supported) * 3 < len(readable) * 2):
+        return dims, []
+    for d, matches in candidates:
+        if matches:
+            d["_verified_outline_tick"] = True
+    rejected_ids = {id(d) for d, matches in candidates if not matches}
+    return ([d for d in dims if id(d) not in rejected_ids],
+            [d for d in dims if id(d) in rejected_ids])
+
+
 def _source_local_scales(dims, texts, page_size_pt, check_scale):
     """Assign only independently evidenced, explicit local metric scales.
 
@@ -2970,6 +3011,24 @@ def assemble_all_annotations(
             assembled_dims_pt = kept
             scale_warnings.append(f"{len(rejected)} 个纯轮廓标注与推断 DIMLFAC、实际定义点不一致，保留原始图线。")
 
+    # An inferred standard architecture scale may be well-supported even
+    # when only the title block has native PDF text. Check each outline tick
+    # separately before the legacy blank-label/6-9 correction path can
+    # manufacture an apparent measurement that was never decoded.
+    if (fidelity_mode == "exact" and not scale_multi
+            and scale_source == "arch_plot_scale_vote"
+            and scale_confidence == "medium" and len(valid_ratios) >= 5
+            and getattr(cfg, "user_scale", None) is None):
+        kept, rejected = _guard_voted_outline_tick_dimensions(
+            assembled_dims_pt, check_scale)
+        if rejected:
+            _release_rejected_annotation_sources(kept, rejected, used_stroke_indices,
+                                                 used_solid_indices, used_pdf_text_indices)
+            assembled_dims_pt = kept
+            scale_warnings.append(
+                f"{len(rejected)} 个建筑轮廓斜线标注数字未能按独立标准比例及实际定义点验证，"
+                "已保留原始数字笔画和图线，不生成猜测尺寸。")
+
     # On a metric fabrication drawing with independently calibrated scaling,
     # a mismatched linear measurement is not proof of valid native geometry.
     # Keep the source label, strokes, arrows and extension lines instead of
@@ -3050,7 +3109,8 @@ def assemble_all_annotations(
 
     native_dimensions = []
     for d in assembled_dims_pt:
-        if d['kind'] == 'LINEAR' and (d['text_pos_direct'] is None or not d['text']):
+        if (d['kind'] == 'LINEAR' and (d['text_pos_direct'] is None or not d['text'])
+                and not d.pop('_verified_outline_tick', False)):
             txt = d['text']
             dist_mm = d['dist_pt'] * check_scale
             if txt and txt.isdigit() and dim_scale is not None:

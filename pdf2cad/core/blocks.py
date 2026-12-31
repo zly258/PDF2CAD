@@ -1055,15 +1055,52 @@ def deduplicate_and_instantiate_block_references(sym_blocks_out):
             key += (tuple(p[1] for p in polys), tuple(l[1] for l in lines))
         return key
 
+    # SHX_TXT has an absolute 0.001-mm pointwise tolerance. Either
+    # vertex direction still requires the coordinate-wise maximum of its
+    # first polyline (or one line) to agree within that tolerance. A wider
+    # grid and all adjacent cells avoid boundary-dependent misses. Keep the
+    # original canonical insertion order and exact matcher unchanged.
+    spatial_cell = 0.004
+
+    def _shx_cell(sb, key):
+        if key is None or key[0] != "SHX_TXT":
+            return None
+        polys = sb.get('polylines', [])
+        lines = sb.get('lines', [])
+        if polys and polys[0][2]:
+            pts = polys[0][2]
+        elif lines:
+            pts = lines[0][2:4]
+        else:
+            return None
+        x, y = max(p[0] for p in pts), max(p[1] for p in pts)
+        if not (math.isfinite(x) and math.isfinite(y)):
+            return None
+        return math.floor(x / spatial_cell), math.floor(y / spatial_cell)
+
     canonical_blocks = []
     canonical_by_key = defaultdict(list)
+    canonical_by_cell = defaultdict(list)
+    canonical_no_cell = defaultdict(list)
     prefix_counters = defaultdict(int)
     out_blocks = []
 
     for sb in sym_blocks_out:
         matched_cname = None
         key = _structural_key(sb)
-        for c_sb, cname in canonical_by_key.get(key, ()) if key is not None else ():
+        cell = _shx_cell(sb, key)
+        if key is None:
+            candidates = ()
+        elif cell is None:
+            candidates = canonical_by_key.get(key, ())
+        else:
+            ix, iy = cell
+            candidates = list(canonical_no_cell.get(key, ()))
+            for dx in (-1, 0, 1):
+                for dy in (-1, 0, 1):
+                    candidates.extend(canonical_by_cell.get((key, ix + dx, iy + dy), ()))
+            candidates.sort(key=lambda item: item[0])
+        for _, c_sb, cname in candidates:
             if _blocks_equivalent(sb, c_sb):
                 matched_cname = cname
                 break
@@ -1073,7 +1110,12 @@ def deduplicate_and_instantiate_block_references(sym_blocks_out):
             cname = f"{prefix}_{prefix_counters[prefix]}"
             canonical_blocks.append((sb, cname))
             if key is not None:
-                canonical_by_key[key].append((sb, cname))
+                entry = (len(canonical_blocks), sb, cname)
+                canonical_by_key[key].append(entry)
+                if cell is None:
+                    canonical_no_cell[key].append(entry)
+                else:
+                    canonical_by_cell[(key, *cell)].append(entry)
             sb_copy = dict(sb)
             sb_copy['block_name'] = cname
             sb_copy['is_canonical_def'] = True

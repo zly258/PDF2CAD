@@ -246,6 +246,7 @@ def _extract_page_chars_fast(pdf_path, page_index=0):
                         # display name but have independent character codes.
                         self._font_refs[id(font)] = font
                         item._pdf_font_identity = id(font)
+                        item._pdf_vertical = bool(font.is_vertical())
                         item._pdf_fontsize = float(fontsize)
                         item._pdf_scaling = float(scaling)
                         item._pdf_rise = float(rise)
@@ -274,6 +275,8 @@ def _extract_page_chars_fast(pdf_path, page_index=0):
                     "fontname": obj.fontname,
                     "cid": getattr(obj, "_pdf_cid", None),
                     "font_identity": getattr(obj, "_pdf_font_identity", None),
+                    "advance": getattr(obj, "adv", None),
+                    "vertical_font": getattr(obj, "_pdf_vertical", None),
                     "fontsize": getattr(obj, "_pdf_fontsize", None),
                     "scaling": getattr(obj, "_pdf_scaling", None),
                     "rise": getattr(obj, "_pdf_rise", None),
@@ -417,6 +420,20 @@ def extract_sorted_pdf_texts(pdf_path, bt_records, escaped_slashes=None, all_str
             cos_r, sin_r = math.cos(rad), math.sin(rad)
             font_h = abs(ch["width"] * sin_r) + abs(ch["height"] * cos_r)
             char_w = abs(ch["width"] * cos_r) + abs(ch["height"] * sin_r)
+            # AABB projection double-counts the two axes for oblique text.
+            # Use the source text-space advance and transformed em height
+            # where pdfminer has supplied the actual horizontal font state.
+            # This prevents close, parallel angled notes from stealing
+            # characters from one another; no guessed font metrics.
+            advance = ch.get("advance")
+            size = ch.get("fontsize")
+            if ch.get("vertical_font") is False and advance is not None and size is not None:
+                basis_len = math.hypot(a, b)
+                if basis_len > 1e-8:
+                    actual_width = abs(float(advance)) * basis_len
+                    actual_height = abs((-b * c_mat + a * d_mat) / basis_len * float(size))
+                    if math.isfinite(actual_width) and math.isfinite(actual_height) and actual_height > 1e-6:
+                        font_h, char_w = actual_height, actual_width
             if txt_raw not in (".", "-", "_"):
                 font_h = max(font_h, 2.0)
             fn_name = str(ch.get("fontname", "")).upper()

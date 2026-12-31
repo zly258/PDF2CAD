@@ -28,6 +28,8 @@ Recover editable CAD geometry from a printed or exported **vector PDF** when the
 
 **[Chinese engineering drawing validation](./docs/CHINESE_VALIDATION.en.md)**: genuine machining, harness, circuitry and site plans, resource-aware CID text recovery, read-back and legacy-format checks.
 
+**[Chinese mechanical and electrical retest](./docs/CHINESE_DETAIL_VALIDATION.en.md)**: real fabrication, harness and electrical drawings; oblique lettering, outline-only text and native dimension diagnostics.
+
 **[Native dimension association and multi-page scaling](./docs/METRIC_VALIDATION.en.md)**: actual PV drawing label-association corrections, per-page measurement-factor isolation, 10 engineering files/16 pages with independently measured dimensions and honest fallback.
 
 **[Color, layer and dense-drawing fidelity verification](./docs/FIDELITY_VALIDATION.en.md)**: actual source RGB restored, Illustrator layer preservation, dense schematic speed and independently verified geometry/labels; 13 new full-source documents and honest hybrid-raster limitations.

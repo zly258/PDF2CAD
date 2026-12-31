@@ -1,0 +1,1018 @@
+[
+  {
+    "repo": "Roboparty/rp1_hardware",
+    "commit": "69d03044283d72c5684c0963823eee5213069b10",
+    "path": "01_Mechanic/02_Manufacturing/01_CNC/CMF说明/YCL.M000234_髋关节限位环_CMF说明.pdf",
+    "license": "CERN-OHL-W-2.0",
+    "url": "https://raw.githubusercontent.com/Roboparty/rp1_hardware/69d03044283d72c5684c0963823eee5213069b10/01_Mechanic/02_Manufacturing/01_CNC/CMF%E8%AF%B4%E6%98%8E/YCL.M000234_%E9%AB%8B%E5%85%B3%E8%8A%82%E9%99%90%E4%BD%8D%E7%8E%AF_CMF%E8%AF%B4%E6%98%8E.pdf",
+    "view": "https://github.com/Roboparty/rp1_hardware/blob/69d03044283d72c5684c0963823eee5213069b10/01_Mechanic/02_Manufacturing/01_CNC/CMF%E8%AF%B4%E6%98%8E/YCL.M000234_%E9%AB%8B%E5%85%B3%E8%8A%82%E9%99%90%E4%BD%8D%E7%8E%AF_CMF%E8%AF%B4%E6%98%8E.pdf",
+    "idx": 1,
+    "id": "old_cn_01",
+    "sha256": "42cf98b4329ff85854b6da778e69d140f6f999aa2c22366347a7ad665c682f83",
+    "pages": 1,
+    "page_stats": [
+      {
+        "cjk": 127,
+        "unique_cjk": 76,
+        "paths": 90,
+        "images": 2,
+        "fonts": [
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "BAAAAA+HYQiHei_55S",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ]
+      }
+    ],
+    "cjk": 127,
+    "paths": 90,
+    "ok": true,
+    "kind": "prior control"
+  },
+  {
+    "repo": "Roboparty/rp1_hardware",
+    "commit": "69d03044283d72c5684c0963823eee5213069b10",
+    "path": "03_Harness/Drawings/ARM_10_信号线.pdf",
+    "license": "CERN-OHL-W-2.0",
+    "url": "https://raw.githubusercontent.com/Roboparty/rp1_hardware/69d03044283d72c5684c0963823eee5213069b10/03_Harness/Drawings/ARM_10_%E4%BF%A1%E5%8F%B7%E7%BA%BF.pdf",
+    "view": "https://github.com/Roboparty/rp1_hardware/blob/69d03044283d72c5684c0963823eee5213069b10/03_Harness/Drawings/ARM_10_%E4%BF%A1%E5%8F%B7%E7%BA%BF.pdf",
+    "idx": 4,
+    "id": "old_cn_04",
+    "sha256": "f4031a18d624fac913cd94b534bd0d809ca4a365876ecabadcd9ea1b2a402be2",
+    "pages": 1,
+    "page_stats": [
+      {
+        "cjk": 135,
+        "unique_cjk": 77,
+        "paths": 225,
+        "images": 0,
+        "fonts": [
+          "SimSun",
+          "ArialMT"
+        ]
+      }
+    ],
+    "cjk": 135,
+    "paths": 225,
+    "ok": true,
+    "kind": "prior control"
+  },
+  {
+    "repo": "Roboparty/rp1_hardware",
+    "commit": "69d03044283d72c5684c0963823eee5213069b10",
+    "path": "03_Harness/Drawings/RP1-BODY06-0线材.pdf",
+    "license": "CERN-OHL-W-2.0",
+    "url": "https://raw.githubusercontent.com/Roboparty/rp1_hardware/69d03044283d72c5684c0963823eee5213069b10/03_Harness/Drawings/RP1-BODY06-0%E7%BA%BF%E6%9D%90.pdf",
+    "view": "https://github.com/Roboparty/rp1_hardware/blob/69d03044283d72c5684c0963823eee5213069b10/03_Harness/Drawings/RP1-BODY06-0%E7%BA%BF%E6%9D%90.pdf",
+    "idx": 6,
+    "id": "old_cn_06",
+    "sha256": "b2c80379f7a96c3a1705240d1b23e0ae56f06765d9029b0cec5fc4e75ef59df1",
+    "pages": 1,
+    "page_stats": [
+      {
+        "cjk": 0,
+        "unique_cjk": 0,
+        "paths": 24740,
+        "images": 0,
+        "fonts": [
+          "ABSEKN+FangSong",
+          "LNUHNF+SimSun"
+        ]
+      }
+    ],
+    "cjk": 0,
+    "paths": 24740,
+    "ok": true,
+    "kind": "prior control"
+  },
+  {
+    "repo": "0xC0FFEE-ZY/3D_Printer-Hardware-and-Firmware",
+    "commit": "d1a80b8ef7774b2e39472fba165f3e8fe2cdea8d",
+    "path": "硬件设计_工程文件（原理图+PCB）/SCH_打印机主板_0xC0FFEE_ZY_Printer.pdf",
+    "license": "unknown",
+    "url": "https://raw.githubusercontent.com/0xC0FFEE-ZY/3D_Printer-Hardware-and-Firmware/d1a80b8ef7774b2e39472fba165f3e8fe2cdea8d/%E7%A1%AC%E4%BB%B6%E8%AE%BE%E8%AE%A1_%E5%B7%A5%E7%A8%8B%E6%96%87%E4%BB%B6%EF%BC%88%E5%8E%9F%E7%90%86%E5%9B%BE%2BPCB%EF%BC%89/SCH_%E6%89%93%E5%8D%B0%E6%9C%BA%E4%B8%BB%E6%9D%BF_0xC0FFEE_ZY_Printer.pdf",
+    "view": "https://github.com/0xC0FFEE-ZY/3D_Printer-Hardware-and-Firmware/blob/d1a80b8ef7774b2e39472fba165f3e8fe2cdea8d/%E7%A1%AC%E4%BB%B6%E8%AE%BE%E8%AE%A1_%E5%B7%A5%E7%A8%8B%E6%96%87%E4%BB%B6%EF%BC%88%E5%8E%9F%E7%90%86%E5%9B%BE%2BPCB%EF%BC%89/SCH_%E6%89%93%E5%8D%B0%E6%9C%BA%E4%B8%BB%E6%9D%BF_0xC0FFEE_ZY_Printer.pdf",
+    "idx": 8,
+    "id": "old_cn_08",
+    "sha256": "c4e40c73d65832afd8e5d4039a6eda9912ca4f70b1f33ed29f6aabf1b7bece80",
+    "pages": 5,
+    "page_stats": [
+      {
+        "cjk": 129,
+        "unique_cjk": 70,
+        "paths": 696,
+        "images": 0,
+        "fonts": [
+          "SimSun",
+          "Arial",
+          "SimHei"
+        ]
+      },
+      {
+        "cjk": 190,
+        "unique_cjk": 115,
+        "paths": 968,
+        "images": 0,
+        "fonts": [
+          "SimSun",
+          "Arial",
+          "SimHei"
+        ]
+      },
+      {
+        "cjk": 255,
+        "unique_cjk": 123,
+        "paths": 809,
+        "images": 0,
+        "fonts": [
+          "SimSun",
+          "Arial",
+          "SimHei"
+        ]
+      },
+      {
+        "cjk": 87,
+        "unique_cjk": 42,
+        "paths": 850,
+        "images": 0,
+        "fonts": [
+          "SimSun",
+          "Arial",
+          "SimHei"
+        ]
+      },
+      {
+        "cjk": 144,
+        "unique_cjk": 68,
+        "paths": 488,
+        "images": 0,
+        "fonts": [
+          "SimSun",
+          "Arial",
+          "SimHei"
+        ]
+      }
+    ],
+    "cjk": 805,
+    "paths": 3811,
+    "ok": true,
+    "kind": "prior control"
+  },
+  {
+    "repo": "macolin007/mcdgf",
+    "commit": "fce0cbe12ae6b3b5d47ac5b12c97d7ae58bf952d",
+    "path": "BOM and assembly drawing.pdf",
+    "license": "unknown",
+    "url": "https://raw.githubusercontent.com/macolin007/mcdgf/fce0cbe12ae6b3b5d47ac5b12c97d7ae58bf952d/BOM%20and%20assembly%20drawing.pdf",
+    "view": "https://github.com/macolin007/mcdgf/blob/fce0cbe12ae6b3b5d47ac5b12c97d7ae58bf952d/BOM%20and%20assembly%20drawing.pdf",
+    "idx": 9,
+    "id": "old_cn_09",
+    "sha256": "373cc781f9214fae243e777a90aad5e534dc157b8798b5a68d2a35a3780fdcaa",
+    "pages": 1,
+    "page_stats": [
+      {
+        "cjk": 380,
+        "unique_cjk": 166,
+        "paths": 4712,
+        "images": 0,
+        "fonts": [
+          "BEGYIR+HYSWLongFangSong,Bold",
+          "BEGYIS+HYSWLongFangSong,Bold",
+          "HYSWLongFangSong,Bold",
+          "HYSWLongFangSong",
+          "ËÎÌå",
+          "MicrosoftSansSerif",
+          "MicrosoftSansSerif",
+          "MicrosoftSansSerif",
+          "MicrosoftSansSerif",
+          "MicrosoftSansSerif"
+        ]
+      }
+    ],
+    "cjk": 380,
+    "paths": 4712,
+    "ok": true,
+    "kind": "prior control"
+  },
+  {
+    "repo": "CloudEngineHub/Openloong-hardware",
+    "commit": "3aeb3759661602092b74c33c271d3052e1a94280",
+    "path": "QingLoong V2.5/zh/青龙V2.5 - 二维图纸/TA00-03-00-腰部组件-二维图纸/TA00-03-0001-腰部支架.PDF",
+    "license": "NOASSERTION",
+    "url": "https://raw.githubusercontent.com/CloudEngineHub/Openloong-hardware/3aeb3759661602092b74c33c271d3052e1a94280/QingLoong%20V2.5/zh/%E9%9D%92%E9%BE%99V2.5%20-%20%E4%BA%8C%E7%BB%B4%E5%9B%BE%E7%BA%B8/TA00-03-00-%E8%85%B0%E9%83%A8%E7%BB%84%E4%BB%B6-%E4%BA%8C%E7%BB%B4%E5%9B%BE%E7%BA%B8/TA00-03-0001-%E8%85%B0%E9%83%A8%E6%94%AF%E6%9E%B6.PDF",
+    "view": "https://github.com/CloudEngineHub/Openloong-hardware/blob/3aeb3759661602092b74c33c271d3052e1a94280/QingLoong%20V2.5/zh/%E9%9D%92%E9%BE%99V2.5%20-%20%E4%BA%8C%E7%BB%B4%E5%9B%BE%E7%BA%B8/TA00-03-00-%E8%85%B0%E9%83%A8%E7%BB%84%E4%BB%B6-%E4%BA%8C%E7%BB%B4%E5%9B%BE%E7%BA%B8/TA00-03-0001-%E8%85%B0%E9%83%A8%E6%94%AF%E6%9E%B6.PDF",
+    "idx": 10,
+    "id": "old_cn_10",
+    "sha256": "c803b138715f1820268853621df9168e6be5ca2a6e50494eae8d79873c4a8d81",
+    "pages": 1,
+    "page_stats": [
+      {
+        "cjk": 162,
+        "unique_cjk": 97,
+        "paths": 455,
+        "images": 0,
+        "fonts": [
+          "VAUYKS+HYSWLongFangSong",
+          "BBTIQG+SimSun",
+          "LDRQAM+SimSun"
+        ]
+      }
+    ],
+    "cjk": 162,
+    "paths": 455,
+    "ok": true,
+    "kind": "prior control"
+  },
+  {
+    "repo": "CloudEngineHub/Openloong-hardware",
+    "commit": "3aeb3759661602092b74c33c271d3052e1a94280",
+    "path": "QingLoong V2.5/zh/青龙V2.5 - 二维图纸/TA00-03-00-腰部组件-二维图纸/TA00-03-0005-腰部支撑转轴.PDF",
+    "license": "NOASSERTION",
+    "url": "https://raw.githubusercontent.com/CloudEngineHub/Openloong-hardware/3aeb3759661602092b74c33c271d3052e1a94280/QingLoong%20V2.5/zh/%E9%9D%92%E9%BE%99V2.5%20-%20%E4%BA%8C%E7%BB%B4%E5%9B%BE%E7%BA%B8/TA00-03-00-%E8%85%B0%E9%83%A8%E7%BB%84%E4%BB%B6-%E4%BA%8C%E7%BB%B4%E5%9B%BE%E7%BA%B8/TA00-03-0005-%E8%85%B0%E9%83%A8%E6%94%AF%E6%92%91%E8%BD%AC%E8%BD%B4.PDF",
+    "view": "https://github.com/CloudEngineHub/Openloong-hardware/blob/3aeb3759661602092b74c33c271d3052e1a94280/QingLoong%20V2.5/zh/%E9%9D%92%E9%BE%99V2.5%20-%20%E4%BA%8C%E7%BB%B4%E5%9B%BE%E7%BA%B8/TA00-03-00-%E8%85%B0%E9%83%A8%E7%BB%84%E4%BB%B6-%E4%BA%8C%E7%BB%B4%E5%9B%BE%E7%BA%B8/TA00-03-0005-%E8%85%B0%E9%83%A8%E6%94%AF%E6%92%91%E8%BD%AC%E8%BD%B4.PDF",
+    "idx": 11,
+    "id": "old_cn_11",
+    "sha256": "5a356426fb4089e235e9190b2300c252b3f699ba4936c92742c1e8d1d2b70304",
+    "pages": 1,
+    "page_stats": [
+      {
+        "cjk": 126,
+        "unique_cjk": 94,
+        "paths": 76,
+        "images": 0,
+        "fonts": [
+          "CHVXPT+HYSWLongFangSong",
+          "XHMYXD+SimSun",
+          "GFAATL+SimSun",
+          "SKXPFN+SimSun"
+        ]
+      }
+    ],
+    "cjk": 126,
+    "paths": 76,
+    "ok": true,
+    "kind": "prior control"
+  },
+  {
+    "repo": "CloudEngineHub/Openloong-hardware",
+    "commit": "3aeb3759661602092b74c33c271d3052e1a94280",
+    "path": "QingLoong V2.5/zh/青龙V2.5 - 二维图纸/TA00-04-00-胸腔系统-二维图纸/TA00-04-0001 前胸机架 - 图纸1.pdf",
+    "license": "NOASSERTION",
+    "url": "https://raw.githubusercontent.com/CloudEngineHub/Openloong-hardware/3aeb3759661602092b74c33c271d3052e1a94280/QingLoong%20V2.5/zh/%E9%9D%92%E9%BE%99V2.5%20-%20%E4%BA%8C%E7%BB%B4%E5%9B%BE%E7%BA%B8/TA00-04-00-%E8%83%B8%E8%85%94%E7%B3%BB%E7%BB%9F-%E4%BA%8C%E7%BB%B4%E5%9B%BE%E7%BA%B8/TA00-04-0001%20%E5%89%8D%E8%83%B8%E6%9C%BA%E6%9E%B6%20-%20%E5%9B%BE%E7%BA%B81.pdf",
+    "view": "https://github.com/CloudEngineHub/Openloong-hardware/blob/3aeb3759661602092b74c33c271d3052e1a94280/QingLoong%20V2.5/zh/%E9%9D%92%E9%BE%99V2.5%20-%20%E4%BA%8C%E7%BB%B4%E5%9B%BE%E7%BA%B8/TA00-04-00-%E8%83%B8%E8%85%94%E7%B3%BB%E7%BB%9F-%E4%BA%8C%E7%BB%B4%E5%9B%BE%E7%BA%B8/TA00-04-0001%20%E5%89%8D%E8%83%B8%E6%9C%BA%E6%9E%B6%20-%20%E5%9B%BE%E7%BA%B81.pdf",
+    "idx": 12,
+    "id": "old_cn_12",
+    "sha256": "8a51fb132ef531b8f11b31a2b7af5bee4ce87cf667a2c3cdad2e968d021c423d",
+    "pages": 1,
+    "page_stats": [
+      {
+        "cjk": 148,
+        "unique_cjk": 106,
+        "paths": 5727,
+        "images": 0,
+        "fonts": [
+          "EFKPLB+HYSWLongFangSong",
+          "EFKPMC+SimSun"
+        ]
+      }
+    ],
+    "cjk": 148,
+    "paths": 5727,
+    "ok": true,
+    "kind": "prior control"
+  },
+  {
+    "repo": "CloudEngineHub/Openloong-hardware",
+    "commit": "3aeb3759661602092b74c33c271d3052e1a94280",
+    "path": "QingLoong V2.5/zh/青龙V2.5 - 二维图纸/TA00-12-00-腿足系统-二维图纸/TA00-12-00-0001 膝关节销轴.pdf",
+    "license": "NOASSERTION",
+    "url": "https://raw.githubusercontent.com/CloudEngineHub/Openloong-hardware/3aeb3759661602092b74c33c271d3052e1a94280/QingLoong%20V2.5/zh/%E9%9D%92%E9%BE%99V2.5%20-%20%E4%BA%8C%E7%BB%B4%E5%9B%BE%E7%BA%B8/TA00-12-00-%E8%85%BF%E8%B6%B3%E7%B3%BB%E7%BB%9F-%E4%BA%8C%E7%BB%B4%E5%9B%BE%E7%BA%B8/TA00-12-00-0001%20%E8%86%9D%E5%85%B3%E8%8A%82%E9%94%80%E8%BD%B4.pdf",
+    "view": "https://github.com/CloudEngineHub/Openloong-hardware/blob/3aeb3759661602092b74c33c271d3052e1a94280/QingLoong%20V2.5/zh/%E9%9D%92%E9%BE%99V2.5%20-%20%E4%BA%8C%E7%BB%B4%E5%9B%BE%E7%BA%B8/TA00-12-00-%E8%85%BF%E8%B6%B3%E7%B3%BB%E7%BB%9F-%E4%BA%8C%E7%BB%B4%E5%9B%BE%E7%BA%B8/TA00-12-00-0001%20%E8%86%9D%E5%85%B3%E8%8A%82%E9%94%80%E8%BD%B4.pdf",
+    "idx": 14,
+    "id": "old_cn_14",
+    "sha256": "939086dabd7d21c67e5bf3c7fe644cd4a29480db70c31700c44431500b11b25a",
+    "pages": 1,
+    "page_stats": [
+      {
+        "cjk": 120,
+        "unique_cjk": 86,
+        "paths": 39,
+        "images": 0,
+        "fonts": [
+          "CPGYIK+HYSWLongFangSong",
+          "GNGBMC+SimSun",
+          "QPEEWI+SimSun",
+          "SAGQYE+HYSWLongFangSong"
+        ]
+      }
+    ],
+    "cjk": 120,
+    "paths": 39,
+    "ok": true,
+    "kind": "prior control"
+  },
+  {
+    "repo": "CloudEngineHub/Openloong-hardware",
+    "commit": "3aeb3759661602092b74c33c271d3052e1a94280",
+    "path": "QingLoong V2.5/zh/青龙V2.5 - 二维图纸/TA00-12-00-腿足系统-二维图纸/TA00-12-00-0006脚踝俯仰轴.pdf",
+    "license": "NOASSERTION",
+    "url": "https://raw.githubusercontent.com/CloudEngineHub/Openloong-hardware/3aeb3759661602092b74c33c271d3052e1a94280/QingLoong%20V2.5/zh/%E9%9D%92%E9%BE%99V2.5%20-%20%E4%BA%8C%E7%BB%B4%E5%9B%BE%E7%BA%B8/TA00-12-00-%E8%85%BF%E8%B6%B3%E7%B3%BB%E7%BB%9F-%E4%BA%8C%E7%BB%B4%E5%9B%BE%E7%BA%B8/TA00-12-00-0006%E8%84%9A%E8%B8%9D%E4%BF%AF%E4%BB%B0%E8%BD%B4.pdf",
+    "view": "https://github.com/CloudEngineHub/Openloong-hardware/blob/3aeb3759661602092b74c33c271d3052e1a94280/QingLoong%20V2.5/zh/%E9%9D%92%E9%BE%99V2.5%20-%20%E4%BA%8C%E7%BB%B4%E5%9B%BE%E7%BA%B8/TA00-12-00-%E8%85%BF%E8%B6%B3%E7%B3%BB%E7%BB%9F-%E4%BA%8C%E7%BB%B4%E5%9B%BE%E7%BA%B8/TA00-12-00-0006%E8%84%9A%E8%B8%9D%E4%BF%AF%E4%BB%B0%E8%BD%B4.pdf",
+    "idx": 15,
+    "id": "old_cn_15",
+    "sha256": "af8f8863d8d643595f2ece88dfe7d3d5de23dd36116750a275cb584877e02178",
+    "pages": 1,
+    "page_stats": [
+      {
+        "cjk": 156,
+        "unique_cjk": 111,
+        "paths": 63,
+        "images": 0,
+        "fonts": [
+          "DDKPYX+HYSWLongFangSong",
+          "NKMCID+SimSun",
+          "YQZLGH+SimSun",
+          "QHWPYX+HYSWLongFangSong"
+        ]
+      }
+    ],
+    "cjk": 156,
+    "paths": 63,
+    "ok": true,
+    "kind": "prior control"
+  },
+  {
+    "repo": "guansk/ArcBlue-HMT-Lite",
+    "commit": "8b5ed9b6e23af8c16be793d1557407da5425781e",
+    "path": "fabrication_drawings/clamping_block.pdf",
+    "license": "NOASSERTION",
+    "url": "https://raw.githubusercontent.com/guansk/ArcBlue-HMT-Lite/8b5ed9b6e23af8c16be793d1557407da5425781e/fabrication_drawings/clamping_block.pdf",
+    "view": "https://github.com/guansk/ArcBlue-HMT-Lite/blob/8b5ed9b6e23af8c16be793d1557407da5425781e/fabrication_drawings/clamping_block.pdf",
+    "idx": 16,
+    "id": "old_cn_16",
+    "sha256": "25c36213fb3a6d86fabf0e72f28c06973b40d0fe6fe237363d390118430126b5",
+    "pages": 1,
+    "page_stats": [
+      {
+        "cjk": 96,
+        "unique_cjk": 74,
+        "paths": 96,
+        "images": 0,
+        "fonts": [
+          "XWIBIO+HYSWLongFangSong",
+          "IPXPGS+CenturyGothic",
+          "TYIDEW+ArialUnicodeMS"
+        ]
+      }
+    ],
+    "cjk": 96,
+    "paths": 96,
+    "ok": true,
+    "kind": "prior control"
+  },
+  {
+    "repo": "public planning disclosure",
+    "commit": "",
+    "path": "gov_architecture.pdf",
+    "license": "public-access; reuse not confirmed",
+    "url": "https://pnr.sz.gov.cn/attachment/1/1614/1614169/12321810.pdf",
+    "view": "https://pnr.sz.gov.cn/attachment/1/1614/1614169/12321810.pdf",
+    "idx": 22,
+    "id": "old_cn_22",
+    "sha256": "ddc0cfb7519f3afcd0e00ae8eecb095dfef952464a2b46e66afc94d8d4f80b37",
+    "pages": 1,
+    "page_stats": [
+      {
+        "cjk": 327,
+        "unique_cjk": 141,
+        "paths": 85729,
+        "images": 1,
+        "fonts": [
+          "SimHei",
+          "SimHei",
+          "SimSun",
+          "SimSun"
+        ]
+      }
+    ],
+    "cjk": 327,
+    "paths": 85729,
+    "ok": true,
+    "kind": "prior control"
+  },
+  {
+    "repo": "public planning disclosure",
+    "commit": "",
+    "path": "gov_residential.pdf",
+    "license": "public-access; reuse not confirmed",
+    "url": "https://www.sz.gov.cn/attachment/1/1615/1615635/12329864.pdf",
+    "view": "https://www.sz.gov.cn/attachment/1/1615/1615635/12329864.pdf",
+    "idx": 23,
+    "id": "old_cn_23",
+    "sha256": "8a13bc7237a219032b5573cc41d7e2bc450a2d0d6f019d020ab811adb615be51",
+    "pages": 1,
+    "page_stats": [
+      {
+        "cjk": 1558,
+        "unique_cjk": 355,
+        "paths": 40982,
+        "images": 1,
+        "fonts": [
+          "SimSun",
+          "SimHei",
+          "MicrosoftYaHei",
+          "STFangsong"
+        ]
+      }
+    ],
+    "cjk": 1558,
+    "paths": 40982,
+    "ok": true,
+    "kind": "prior control"
+  },
+  {
+    "repo": "CloudEngineHub/Openloong-hardware",
+    "commit": "3aeb3759661602092b74c33c271d3052e1a94280",
+    "path": "QingLoong V2.5/zh/青龙V2.5 - 二维图纸/TA00-03-00-腰部组件-二维图纸/TA00-03-0003-侧摆电机支架.PDF",
+    "license": "public access; custom terms; image reuse not confirmed",
+    "url": "https://raw.githubusercontent.com/CloudEngineHub/Openloong-hardware/3aeb3759661602092b74c33c271d3052e1a94280/QingLoong%20V2.5/zh/%E9%9D%92%E9%BE%99V2.5%20-%20%E4%BA%8C%E7%BB%B4%E5%9B%BE%E7%BA%B8/TA00-03-00-%E8%85%B0%E9%83%A8%E7%BB%84%E4%BB%B6-%E4%BA%8C%E7%BB%B4%E5%9B%BE%E7%BA%B8/TA00-03-0003-%E4%BE%A7%E6%91%86%E7%94%B5%E6%9C%BA%E6%94%AF%E6%9E%B6.PDF",
+    "view": "https://github.com/CloudEngineHub/Openloong-hardware/blob/3aeb3759661602092b74c33c271d3052e1a94280/QingLoong%20V2.5/zh/%E9%9D%92%E9%BE%99V2.5%20-%20%E4%BA%8C%E7%BB%B4%E5%9B%BE%E7%BA%B8/TA00-03-00-%E8%85%B0%E9%83%A8%E7%BB%84%E4%BB%B6-%E4%BA%8C%E7%BB%B4%E5%9B%BE%E7%BA%B8/TA00-03-0003-%E4%BE%A7%E6%91%86%E7%94%B5%E6%9C%BA%E6%94%AF%E6%9E%B6.PDF",
+    "kind": "new",
+    "id": "new_01",
+    "sha256": "a8512e72de4367dded57da63488a56810cd5b2260443cf7b585a33945c791354",
+    "pages": 1,
+    "page_stats": [
+      {
+        "cjk": 147,
+        "unique_cjk": 100,
+        "paths": 596,
+        "images": 0,
+        "fonts": [
+          "SWKMII+HYSWLongFangSong",
+          "YXJWOW+SimSun",
+          "DXXVGM+HYSWLongFangSong",
+          "IZMEYC+SimSun"
+        ]
+      }
+    ],
+    "cjk": 147,
+    "paths": 596,
+    "ok": true
+  },
+  {
+    "repo": "CloudEngineHub/Openloong-hardware",
+    "commit": "3aeb3759661602092b74c33c271d3052e1a94280",
+    "path": "QingLoong V2.5/zh/青龙V2.5 - 二维图纸/TA00-03-00-腰部组件-二维图纸/TA00-03-0004-前摆电机支架.PDF",
+    "license": "public access; custom terms; image reuse not confirmed",
+    "url": "https://raw.githubusercontent.com/CloudEngineHub/Openloong-hardware/3aeb3759661602092b74c33c271d3052e1a94280/QingLoong%20V2.5/zh/%E9%9D%92%E9%BE%99V2.5%20-%20%E4%BA%8C%E7%BB%B4%E5%9B%BE%E7%BA%B8/TA00-03-00-%E8%85%B0%E9%83%A8%E7%BB%84%E4%BB%B6-%E4%BA%8C%E7%BB%B4%E5%9B%BE%E7%BA%B8/TA00-03-0004-%E5%89%8D%E6%91%86%E7%94%B5%E6%9C%BA%E6%94%AF%E6%9E%B6.PDF",
+    "view": "https://github.com/CloudEngineHub/Openloong-hardware/blob/3aeb3759661602092b74c33c271d3052e1a94280/QingLoong%20V2.5/zh/%E9%9D%92%E9%BE%99V2.5%20-%20%E4%BA%8C%E7%BB%B4%E5%9B%BE%E7%BA%B8/TA00-03-00-%E8%85%B0%E9%83%A8%E7%BB%84%E4%BB%B6-%E4%BA%8C%E7%BB%B4%E5%9B%BE%E7%BA%B8/TA00-03-0004-%E5%89%8D%E6%91%86%E7%94%B5%E6%9C%BA%E6%94%AF%E6%9E%B6.PDF",
+    "kind": "new",
+    "id": "new_02",
+    "sha256": "a57435384e50f121037fb304c1d9648db12b7d9971faa593ac88237b3fbf7b4f",
+    "pages": 1,
+    "page_stats": [
+      {
+        "cjk": 166,
+        "unique_cjk": 105,
+        "paths": 689,
+        "images": 0,
+        "fonts": [
+          "IKTFEN+HYSWLongFangSong",
+          "OLSPKB+SimSun",
+          "TDDTCR+SimSun",
+          "SMRIOT+HYSWLongFangSong"
+        ]
+      }
+    ],
+    "cjk": 166,
+    "paths": 689,
+    "ok": true
+  },
+  {
+    "repo": "CloudEngineHub/Openloong-hardware",
+    "commit": "3aeb3759661602092b74c33c271d3052e1a94280",
+    "path": "QingLoong V2.5/zh/青龙V2.5 - 二维图纸/TA00-03-00-腰部组件-二维图纸/TA00-03-0006-定位销.PDF",
+    "license": "public access; custom terms; image reuse not confirmed",
+    "url": "https://raw.githubusercontent.com/CloudEngineHub/Openloong-hardware/3aeb3759661602092b74c33c271d3052e1a94280/QingLoong%20V2.5/zh/%E9%9D%92%E9%BE%99V2.5%20-%20%E4%BA%8C%E7%BB%B4%E5%9B%BE%E7%BA%B8/TA00-03-00-%E8%85%B0%E9%83%A8%E7%BB%84%E4%BB%B6-%E4%BA%8C%E7%BB%B4%E5%9B%BE%E7%BA%B8/TA00-03-0006-%E5%AE%9A%E4%BD%8D%E9%94%80.PDF",
+    "view": "https://github.com/CloudEngineHub/Openloong-hardware/blob/3aeb3759661602092b74c33c271d3052e1a94280/QingLoong%20V2.5/zh/%E9%9D%92%E9%BE%99V2.5%20-%20%E4%BA%8C%E7%BB%B4%E5%9B%BE%E7%BA%B8/TA00-03-00-%E8%85%B0%E9%83%A8%E7%BB%84%E4%BB%B6-%E4%BA%8C%E7%BB%B4%E5%9B%BE%E7%BA%B8/TA00-03-0006-%E5%AE%9A%E4%BD%8D%E9%94%80.PDF",
+    "kind": "new",
+    "id": "new_03",
+    "sha256": "470edaa2eeb0a1d1196c1d9555726e3d911910341480a0dada9a719518c58d6c",
+    "pages": 1,
+    "page_stats": [
+      {
+        "cjk": 107,
+        "unique_cjk": 81,
+        "paths": 19,
+        "images": 0,
+        "fonts": [
+          "HZVZTU+HYSWLongFangSong",
+          "UNLETU+SimSun",
+          "FOYSRY+SimSun",
+          "FOYSRY+SimSun"
+        ]
+      }
+    ],
+    "cjk": 107,
+    "paths": 19,
+    "ok": true
+  },
+  {
+    "repo": "CloudEngineHub/Openloong-hardware",
+    "commit": "3aeb3759661602092b74c33c271d3052e1a94280",
+    "path": "QingLoong V2.5/zh/青龙V2.5 - 二维图纸/TA00-04-00-胸腔系统-二维图纸/TA00-04-0008 主控固定件（副） - 图纸1.pdf",
+    "license": "public access; custom terms; image reuse not confirmed",
+    "url": "https://raw.githubusercontent.com/CloudEngineHub/Openloong-hardware/3aeb3759661602092b74c33c271d3052e1a94280/QingLoong%20V2.5/zh/%E9%9D%92%E9%BE%99V2.5%20-%20%E4%BA%8C%E7%BB%B4%E5%9B%BE%E7%BA%B8/TA00-04-00-%E8%83%B8%E8%85%94%E7%B3%BB%E7%BB%9F-%E4%BA%8C%E7%BB%B4%E5%9B%BE%E7%BA%B8/TA00-04-0008%20%E4%B8%BB%E6%8E%A7%E5%9B%BA%E5%AE%9A%E4%BB%B6%EF%BC%88%E5%89%AF%EF%BC%89%20-%20%E5%9B%BE%E7%BA%B81.pdf",
+    "view": "https://github.com/CloudEngineHub/Openloong-hardware/blob/3aeb3759661602092b74c33c271d3052e1a94280/QingLoong%20V2.5/zh/%E9%9D%92%E9%BE%99V2.5%20-%20%E4%BA%8C%E7%BB%B4%E5%9B%BE%E7%BA%B8/TA00-04-00-%E8%83%B8%E8%85%94%E7%B3%BB%E7%BB%9F-%E4%BA%8C%E7%BB%B4%E5%9B%BE%E7%BA%B8/TA00-04-0008%20%E4%B8%BB%E6%8E%A7%E5%9B%BA%E5%AE%9A%E4%BB%B6%EF%BC%88%E5%89%AF%EF%BC%89%20-%20%E5%9B%BE%E7%BA%B81.pdf",
+    "kind": "new",
+    "id": "new_04",
+    "sha256": "006376c8405de60f94b12f4e32839a74d976804dd18c039f4d6a89d7771d87c2",
+    "pages": 1,
+    "page_stats": [
+      {
+        "cjk": 137,
+        "unique_cjk": 99,
+        "paths": 277,
+        "images": 1,
+        "fonts": [
+          "KKJIEN+SimSun",
+          "KKJIEO+HYSWLongFangSong"
+        ]
+      }
+    ],
+    "cjk": 137,
+    "paths": 277,
+    "ok": true
+  },
+  {
+    "repo": "CloudEngineHub/Openloong-hardware",
+    "commit": "3aeb3759661602092b74c33c271d3052e1a94280",
+    "path": "QingLoong V2.5/zh/青龙V2.5 - 二维图纸/TA00-04-00-胸腔系统-二维图纸/TA00-04-0009 云盒支撑板 - 图纸1.pdf",
+    "license": "public access; custom terms; image reuse not confirmed",
+    "url": "https://raw.githubusercontent.com/CloudEngineHub/Openloong-hardware/3aeb3759661602092b74c33c271d3052e1a94280/QingLoong%20V2.5/zh/%E9%9D%92%E9%BE%99V2.5%20-%20%E4%BA%8C%E7%BB%B4%E5%9B%BE%E7%BA%B8/TA00-04-00-%E8%83%B8%E8%85%94%E7%B3%BB%E7%BB%9F-%E4%BA%8C%E7%BB%B4%E5%9B%BE%E7%BA%B8/TA00-04-0009%20%E4%BA%91%E7%9B%92%E6%94%AF%E6%92%91%E6%9D%BF%20-%20%E5%9B%BE%E7%BA%B81.pdf",
+    "view": "https://github.com/CloudEngineHub/Openloong-hardware/blob/3aeb3759661602092b74c33c271d3052e1a94280/QingLoong%20V2.5/zh/%E9%9D%92%E9%BE%99V2.5%20-%20%E4%BA%8C%E7%BB%B4%E5%9B%BE%E7%BA%B8/TA00-04-00-%E8%83%B8%E8%85%94%E7%B3%BB%E7%BB%9F-%E4%BA%8C%E7%BB%B4%E5%9B%BE%E7%BA%B8/TA00-04-0009%20%E4%BA%91%E7%9B%92%E6%94%AF%E6%92%91%E6%9D%BF%20-%20%E5%9B%BE%E7%BA%B81.pdf",
+    "kind": "new",
+    "id": "new_05",
+    "sha256": "04ec9a076b5cf13b45b84ca2839264d73ed9c60573c45ed85d96d72912dbfc58",
+    "pages": 1,
+    "page_stats": [
+      {
+        "cjk": 130,
+        "unique_cjk": 99,
+        "paths": 649,
+        "images": 1,
+        "fonts": [
+          "LBDNEH+HYSWLongFangSong",
+          "LBDNFH+SimSun"
+        ]
+      }
+    ],
+    "cjk": 130,
+    "paths": 649,
+    "ok": true
+  },
+  {
+    "repo": "CloudEngineHub/Openloong-hardware",
+    "commit": "3aeb3759661602092b74c33c271d3052e1a94280",
+    "path": "QingLoong V2.5/zh/青龙V2.5 - 二维图纸/TA00-12-00-腿足系统-二维图纸/TA00-12-00-0013十字俯仰轴.pdf",
+    "license": "public access; custom terms; image reuse not confirmed",
+    "url": "https://raw.githubusercontent.com/CloudEngineHub/Openloong-hardware/3aeb3759661602092b74c33c271d3052e1a94280/QingLoong%20V2.5/zh/%E9%9D%92%E9%BE%99V2.5%20-%20%E4%BA%8C%E7%BB%B4%E5%9B%BE%E7%BA%B8/TA00-12-00-%E8%85%BF%E8%B6%B3%E7%B3%BB%E7%BB%9F-%E4%BA%8C%E7%BB%B4%E5%9B%BE%E7%BA%B8/TA00-12-00-0013%E5%8D%81%E5%AD%97%E4%BF%AF%E4%BB%B0%E8%BD%B4.pdf",
+    "view": "https://github.com/CloudEngineHub/Openloong-hardware/blob/3aeb3759661602092b74c33c271d3052e1a94280/QingLoong%20V2.5/zh/%E9%9D%92%E9%BE%99V2.5%20-%20%E4%BA%8C%E7%BB%B4%E5%9B%BE%E7%BA%B8/TA00-12-00-%E8%85%BF%E8%B6%B3%E7%B3%BB%E7%BB%9F-%E4%BA%8C%E7%BB%B4%E5%9B%BE%E7%BA%B8/TA00-12-00-0013%E5%8D%81%E5%AD%97%E4%BF%AF%E4%BB%B0%E8%BD%B4.pdf",
+    "kind": "new",
+    "id": "new_06",
+    "sha256": "e221f7e8886b7ddef24ceb56d69317abdbe347649a86a6c3411105a3ab902921",
+    "pages": 1,
+    "page_stats": [
+      {
+        "cjk": 150,
+        "unique_cjk": 111,
+        "paths": 72,
+        "images": 0,
+        "fonts": [
+          "YKFVDM+HYSWLongFangSong",
+          "FKTLXY+SimSun",
+          "OIHNTG+SimSun",
+          "KKHPPO+HYSWLongFangSong"
+        ]
+      }
+    ],
+    "cjk": 150,
+    "paths": 72,
+    "ok": true
+  },
+  {
+    "repo": "CloudEngineHub/Openloong-hardware",
+    "commit": "3aeb3759661602092b74c33c271d3052e1a94280",
+    "path": "QingLoong V2.5/zh/青龙V2.5 - 二维图纸/TA00-12-00-腿足系统-二维图纸/TA00-12-00-0015十字侧摆轴衬套.pdf",
+    "license": "public access; custom terms; image reuse not confirmed",
+    "url": "https://raw.githubusercontent.com/CloudEngineHub/Openloong-hardware/3aeb3759661602092b74c33c271d3052e1a94280/QingLoong%20V2.5/zh/%E9%9D%92%E9%BE%99V2.5%20-%20%E4%BA%8C%E7%BB%B4%E5%9B%BE%E7%BA%B8/TA00-12-00-%E8%85%BF%E8%B6%B3%E7%B3%BB%E7%BB%9F-%E4%BA%8C%E7%BB%B4%E5%9B%BE%E7%BA%B8/TA00-12-00-0015%E5%8D%81%E5%AD%97%E4%BE%A7%E6%91%86%E8%BD%B4%E8%A1%AC%E5%A5%97.pdf",
+    "view": "https://github.com/CloudEngineHub/Openloong-hardware/blob/3aeb3759661602092b74c33c271d3052e1a94280/QingLoong%20V2.5/zh/%E9%9D%92%E9%BE%99V2.5%20-%20%E4%BA%8C%E7%BB%B4%E5%9B%BE%E7%BA%B8/TA00-12-00-%E8%85%BF%E8%B6%B3%E7%B3%BB%E7%BB%9F-%E4%BA%8C%E7%BB%B4%E5%9B%BE%E7%BA%B8/TA00-12-00-0015%E5%8D%81%E5%AD%97%E4%BE%A7%E6%91%86%E8%BD%B4%E8%A1%AC%E5%A5%97.pdf",
+    "kind": "new",
+    "id": "new_07",
+    "sha256": "ba22f3a26ef8e448d7d6936ed56b6af4b4df6e1766c382a6f24c8ca108cfc84b",
+    "pages": 1,
+    "page_stats": [
+      {
+        "cjk": 122,
+        "unique_cjk": 87,
+        "paths": 19,
+        "images": 0,
+        "fonts": [
+          "RIYEWL+HYSWLongFangSong",
+          "WKNNOB+SimSun",
+          "FIWPKJ+SimSun",
+          "HTYWMF+HYSWLongFangSong"
+        ]
+      }
+    ],
+    "cjk": 122,
+    "paths": 19,
+    "ok": true
+  },
+  {
+    "repo": "Roboparty/rp1_hardware",
+    "commit": "69d03044283d72c5684c0963823eee5213069b10",
+    "path": "03_Harness/Drawings/Back-GPIO线材.pdf",
+    "license": "CERN-OHL-W-2.0",
+    "url": "https://raw.githubusercontent.com/Roboparty/rp1_hardware/69d03044283d72c5684c0963823eee5213069b10/03_Harness/Drawings/Back-GPIO%E7%BA%BF%E6%9D%90.pdf",
+    "view": "https://github.com/Roboparty/rp1_hardware/blob/69d03044283d72c5684c0963823eee5213069b10/03_Harness/Drawings/Back-GPIO%E7%BA%BF%E6%9D%90.pdf",
+    "kind": "new",
+    "id": "new_08",
+    "sha256": "2127ae071ca751139649731599ef3c03ceabd6621acf2903ea3943847254728e",
+    "pages": 1,
+    "page_stats": [
+      {
+        "cjk": 192,
+        "unique_cjk": 97,
+        "paths": 155,
+        "images": 0,
+        "fonts": [
+          "SimSun",
+          "ArialMT"
+        ]
+      }
+    ],
+    "cjk": 192,
+    "paths": 155,
+    "ok": true
+  },
+  {
+    "repo": "Roboparty/rp1_hardware",
+    "commit": "69d03044283d72c5684c0963823eee5213069b10",
+    "path": "03_Harness/Drawings/Body-485线材.pdf",
+    "license": "CERN-OHL-W-2.0",
+    "url": "https://raw.githubusercontent.com/Roboparty/rp1_hardware/69d03044283d72c5684c0963823eee5213069b10/03_Harness/Drawings/Body-485%E7%BA%BF%E6%9D%90.pdf",
+    "view": "https://github.com/Roboparty/rp1_hardware/blob/69d03044283d72c5684c0963823eee5213069b10/03_Harness/Drawings/Body-485%E7%BA%BF%E6%9D%90.pdf",
+    "kind": "new",
+    "id": "new_09",
+    "sha256": "762ba39bcbf0e38dce14697ec6b3c340e833348fee0ab9a27fa19587fe14f0fe",
+    "pages": 1,
+    "page_stats": [
+      {
+        "cjk": 141,
+        "unique_cjk": 89,
+        "paths": 163,
+        "images": 0,
+        "fonts": [
+          "SimSun",
+          "ArialMT"
+        ]
+      }
+    ],
+    "cjk": 141,
+    "paths": 163,
+    "ok": true
+  },
+  {
+    "repo": "Roboparty/rp1_hardware",
+    "commit": "69d03044283d72c5684c0963823eee5213069b10",
+    "path": "03_Harness/Drawings/主控供电线.pdf",
+    "license": "CERN-OHL-W-2.0",
+    "url": "https://raw.githubusercontent.com/Roboparty/rp1_hardware/69d03044283d72c5684c0963823eee5213069b10/03_Harness/Drawings/%E4%B8%BB%E6%8E%A7%E4%BE%9B%E7%94%B5%E7%BA%BF.pdf",
+    "view": "https://github.com/Roboparty/rp1_hardware/blob/69d03044283d72c5684c0963823eee5213069b10/03_Harness/Drawings/%E4%B8%BB%E6%8E%A7%E4%BE%9B%E7%94%B5%E7%BA%BF.pdf",
+    "kind": "new",
+    "id": "new_10",
+    "sha256": "3098e76994a641855a9352fb234e6ad15a0031f3d4aad09ac260d5a1ec63aa0a",
+    "pages": 1,
+    "page_stats": [
+      {
+        "cjk": 116,
+        "unique_cjk": 76,
+        "paths": 164,
+        "images": 0,
+        "fonts": [
+          "SimSun",
+          "ArialMT"
+        ]
+      }
+    ],
+    "cjk": 116,
+    "paths": 164,
+    "ok": true
+  },
+  {
+    "repo": "Roboparty/rp1_hardware",
+    "commit": "69d03044283d72c5684c0963823eee5213069b10",
+    "path": "03_Harness/Drawings/小电池保护板长线.pdf",
+    "license": "CERN-OHL-W-2.0",
+    "url": "https://raw.githubusercontent.com/Roboparty/rp1_hardware/69d03044283d72c5684c0963823eee5213069b10/03_Harness/Drawings/%E5%B0%8F%E7%94%B5%E6%B1%A0%E4%BF%9D%E6%8A%A4%E6%9D%BF%E9%95%BF%E7%BA%BF.pdf",
+    "view": "https://github.com/Roboparty/rp1_hardware/blob/69d03044283d72c5684c0963823eee5213069b10/03_Harness/Drawings/%E5%B0%8F%E7%94%B5%E6%B1%A0%E4%BF%9D%E6%8A%A4%E6%9D%BF%E9%95%BF%E7%BA%BF.pdf",
+    "kind": "new",
+    "id": "new_11",
+    "sha256": "664279285c134b286fea7c8e80e27b129245936f2bbbec3ae555b39c58c06697",
+    "pages": 1,
+    "page_stats": [
+      {
+        "cjk": 112,
+        "unique_cjk": 75,
+        "paths": 163,
+        "images": 0,
+        "fonts": [
+          "SimSun",
+          "ArialMT"
+        ]
+      }
+    ],
+    "cjk": 112,
+    "paths": 163,
+    "ok": true
+  },
+  {
+    "repo": "Roboparty/rp1_hardware",
+    "commit": "69d03044283d72c5684c0963823eee5213069b10",
+    "path": "03_Harness/Drawings/RP1-ARM07-0线材.pdf",
+    "license": "CERN-OHL-W-2.0",
+    "url": "https://raw.githubusercontent.com/Roboparty/rp1_hardware/69d03044283d72c5684c0963823eee5213069b10/03_Harness/Drawings/RP1-ARM07-0%E7%BA%BF%E6%9D%90.pdf",
+    "view": "https://github.com/Roboparty/rp1_hardware/blob/69d03044283d72c5684c0963823eee5213069b10/03_Harness/Drawings/RP1-ARM07-0%E7%BA%BF%E6%9D%90.pdf",
+    "kind": "new",
+    "id": "new_12",
+    "sha256": "d95a9c1b514899798a5166d1194649f912695f73de4e657609406fe7160d6263",
+    "pages": 1,
+    "page_stats": [
+      {
+        "cjk": 219,
+        "unique_cjk": 125,
+        "paths": 266,
+        "images": 0,
+        "fonts": [
+          "MSOYSO+SimSun",
+          "QCXNHR+ArialMT",
+          "UGLGIT+NSimSun"
+        ]
+      }
+    ],
+    "cjk": 219,
+    "paths": 266,
+    "ok": true
+  },
+  {
+    "repo": "Roboparty/rp1_hardware",
+    "commit": "69d03044283d72c5684c0963823eee5213069b10",
+    "path": "02_PCB/10_RBE-SENS-IMU/06_PCB_PDF_IMU_2026-09-16.pdf",
+    "license": "CERN-OHL-W-2.0",
+    "url": "https://raw.githubusercontent.com/Roboparty/rp1_hardware/69d03044283d72c5684c0963823eee5213069b10/02_PCB/10_RBE-SENS-IMU/06_PCB_PDF_IMU_2026-09-16.pdf",
+    "view": "https://github.com/Roboparty/rp1_hardware/blob/69d03044283d72c5684c0963823eee5213069b10/02_PCB/10_RBE-SENS-IMU/06_PCB_PDF_IMU_2026-09-16.pdf",
+    "kind": "new",
+    "id": "new_13",
+    "sha256": "71250b8821a5f75e386a86ed2de4c06df3027780da17997a4841132aa6317c35",
+    "pages": 6,
+    "page_stats": [
+      {
+        "cjk": 0,
+        "unique_cjk": 0,
+        "paths": 199,
+        "images": 0,
+        "fonts": [
+          "Arial",
+          "Arial,Bold",
+          "SimHei",
+          "SimSun"
+        ]
+      },
+      {
+        "cjk": 0,
+        "unique_cjk": 0,
+        "paths": 9,
+        "images": 0,
+        "fonts": [
+          "Arial",
+          "Arial,Bold",
+          "SimHei",
+          "SimSun"
+        ]
+      },
+      {
+        "cjk": 37,
+        "unique_cjk": 22,
+        "paths": 181,
+        "images": 0,
+        "fonts": [
+          "Arial",
+          "Arial,Bold",
+          "SimHei",
+          "SimSun"
+        ]
+      },
+      {
+        "cjk": 0,
+        "unique_cjk": 0,
+        "paths": 526,
+        "images": 0,
+        "fonts": [
+          "Arial",
+          "Arial,Bold",
+          "SimHei",
+          "SimSun"
+        ]
+      },
+      {
+        "cjk": 0,
+        "unique_cjk": 0,
+        "paths": 167,
+        "images": 0,
+        "fonts": [
+          "Arial",
+          "Arial,Bold",
+          "SimHei",
+          "SimSun"
+        ]
+      },
+      {
+        "cjk": 0,
+        "unique_cjk": 0,
+        "paths": 46,
+        "images": 0,
+        "fonts": [
+          "Arial",
+          "Arial,Bold",
+          "SimHei",
+          "SimSun"
+        ]
+      }
+    ],
+    "cjk": 37,
+    "paths": 1128,
+    "ok": true
+  },
+  {
+    "repo": "guansk/ArcBlue-HMT-Lite",
+    "commit": "8b5ed9b6e23af8c16be793d1557407da5425781e",
+    "path": "fabrication_drawings/focuser_drawtube.pdf",
+    "license": "CERN-OHL-S-2.0",
+    "url": "https://raw.githubusercontent.com/guansk/ArcBlue-HMT-Lite/8b5ed9b6e23af8c16be793d1557407da5425781e/fabrication_drawings/focuser_drawtube.pdf",
+    "view": "https://github.com/guansk/ArcBlue-HMT-Lite/blob/8b5ed9b6e23af8c16be793d1557407da5425781e/fabrication_drawings/focuser_drawtube.pdf",
+    "kind": "new",
+    "id": "new_14",
+    "sha256": "3610e594b2d86cdfc53cb45526098b5d020c916d48456f6c14e47cdd1e5d2b18",
+    "pages": 1,
+    "page_stats": [
+      {
+        "cjk": 105,
+        "unique_cjk": 83,
+        "paths": 61,
+        "images": 0,
+        "fonts": [
+          "VVHBNI+CenturyGothic",
+          "LEGODC+ArialUnicodeMS",
+          "HIHVZK+SimSun"
+        ]
+      }
+    ],
+    "cjk": 105,
+    "paths": 61,
+    "ok": true
+  },
+  {
+    "repo": "guansk/ArcBlue-HMT-Lite",
+    "commit": "8b5ed9b6e23af8c16be793d1557407da5425781e",
+    "path": "fabrication_drawings/middle_diagonal_tube.pdf",
+    "license": "CERN-OHL-S-2.0",
+    "url": "https://raw.githubusercontent.com/guansk/ArcBlue-HMT-Lite/8b5ed9b6e23af8c16be793d1557407da5425781e/fabrication_drawings/middle_diagonal_tube.pdf",
+    "view": "https://github.com/guansk/ArcBlue-HMT-Lite/blob/8b5ed9b6e23af8c16be793d1557407da5425781e/fabrication_drawings/middle_diagonal_tube.pdf",
+    "kind": "new",
+    "id": "new_15",
+    "sha256": "7fff794408f29a7e224edd142a9eb04cb367af03fec8eeb666490ebb3c97cf5a",
+    "pages": 1,
+    "page_stats": [
+      {
+        "cjk": 91,
+        "unique_cjk": 72,
+        "paths": 12,
+        "images": 0,
+        "fonts": [
+          "OYNURV+CenturyGothic",
+          "EJNMHP+HYSWLongFangSong",
+          "YIJXBB+ArialUnicodeMS"
+        ]
+      }
+    ],
+    "cjk": 91,
+    "paths": 12,
+    "ok": true
+  },
+  {
+    "repo": "guansk/ArcBlue-HMT-Lite",
+    "commit": "8b5ed9b6e23af8c16be793d1557407da5425781e",
+    "path": "fabrication_drawings/upper_frame_triangular_mount_tab.pdf",
+    "license": "CERN-OHL-S-2.0",
+    "url": "https://raw.githubusercontent.com/guansk/ArcBlue-HMT-Lite/8b5ed9b6e23af8c16be793d1557407da5425781e/fabrication_drawings/upper_frame_triangular_mount_tab.pdf",
+    "view": "https://github.com/guansk/ArcBlue-HMT-Lite/blob/8b5ed9b6e23af8c16be793d1557407da5425781e/fabrication_drawings/upper_frame_triangular_mount_tab.pdf",
+    "kind": "new",
+    "id": "new_16",
+    "sha256": "2463069239ca0304f6ed40be4a945738d2b4b627d54453d5d4938118693a4f2d",
+    "pages": 1,
+    "page_stats": [
+      {
+        "cjk": 90,
+        "unique_cjk": 72,
+        "paths": 72,
+        "images": 0,
+        "fonts": [
+          "PMCTZP+HYSWLongFangSong",
+          "ELUFBL+CenturyGothic",
+          "TIBMDH+ArialUnicodeMS"
+        ]
+      }
+    ],
+    "cjk": 90,
+    "paths": 72,
+    "ok": true
+  },
+  {
+    "repo": "guansk/ArcBlue-HMT-Lite",
+    "commit": "8b5ed9b6e23af8c16be793d1557407da5425781e",
+    "path": "fabrication_drawings/carbon_vane_plate.pdf",
+    "license": "CERN-OHL-S-2.0",
+    "url": "https://raw.githubusercontent.com/guansk/ArcBlue-HMT-Lite/8b5ed9b6e23af8c16be793d1557407da5425781e/fabrication_drawings/carbon_vane_plate.pdf",
+    "view": "https://github.com/guansk/ArcBlue-HMT-Lite/blob/8b5ed9b6e23af8c16be793d1557407da5425781e/fabrication_drawings/carbon_vane_plate.pdf",
+    "kind": "new",
+    "id": "new_17",
+    "sha256": "c968b80e4889c9ec4c614b263d4369e777bdb36c91f4ba2fd1d6ad6f5587b896",
+    "pages": 1,
+    "page_stats": [
+      {
+        "cjk": 89,
+        "unique_cjk": 68,
+        "paths": 56,
+        "images": 0,
+        "fonts": [
+          "NLIVUN+CenturyGothic",
+          "WRPSQV+ArialUnicodeMS"
+        ]
+      }
+    ],
+    "cjk": 89,
+    "paths": 56,
+    "ok": true
+  },
+  {
+    "repo": "guansk/ArcBlue-HMT-Lite",
+    "commit": "8b5ed9b6e23af8c16be793d1557407da5425781e",
+    "path": "fabrication_drawings/ptfe_pad_block.pdf",
+    "license": "CERN-OHL-S-2.0",
+    "url": "https://raw.githubusercontent.com/guansk/ArcBlue-HMT-Lite/8b5ed9b6e23af8c16be793d1557407da5425781e/fabrication_drawings/ptfe_pad_block.pdf",
+    "view": "https://github.com/guansk/ArcBlue-HMT-Lite/blob/8b5ed9b6e23af8c16be793d1557407da5425781e/fabrication_drawings/ptfe_pad_block.pdf",
+    "kind": "new",
+    "id": "new_18",
+    "sha256": "caa515c99c8522daed65e3f4aec40cc001af1922b1333e393b9c7d831fdc89c1",
+    "pages": 1,
+    "page_stats": [
+      {
+        "cjk": 83,
+        "unique_cjk": 67,
+        "paths": 40,
+        "images": 0,
+        "fonts": [
+          "QSRGVH+HYSWLongFangSong",
+          "ESPMJF+CenturyGothic",
+          "WWPLBV+ArialUnicodeMS"
+        ]
+      }
+    ],
+    "cjk": 83,
+    "paths": 40,
+    "ok": true
+  }
+]

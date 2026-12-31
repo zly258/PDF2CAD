@@ -1505,6 +1505,12 @@ def _finalize_and_write_dxf(
         hatches_out=hatches_out, ltscale=global_ltscale, dimlfac=dimlfac
     )
 
+    # A zero unknown-text counter in exact mode does not mean every SHX
+    # glyph is editable. Surface the distinction in the result and warnings.
+    warnings = list(warnings or [])
+    if exact_shx_stroke_cnt:
+        warnings.append(f"{exact_shx_stroke_cnt} 条疑似轮廓文字笔画以矢量保留（{shx_blocks_cnt} 个块引用）；不是已识别的可编辑文字，请按原图核对。")
+
     leaders_cnt = sum(1 for sb in sym_blocks_out if sb["block_name"].startswith(("LEADER_MARK", "CALLOUT_MARK", "WELD_MARK")))
     tables_cnt = sum(1 for sb in sym_blocks_out if sb["block_name"].startswith(("TABLE_BLOCK", "TITLE_TABLE")))
     hatches_cnt = sum(1 for sb in sym_blocks_out if sb["block_name"].startswith("HATCH_REGION"))
@@ -1573,6 +1579,13 @@ def _finalize_and_write_dxf(
             ),
             "dimensions": len(dimensions_out),
             "texts": len(texts_out),
+            "text_representation": {
+                "standalone_editable_runs": len(texts_out),
+                "candidate_outline_strokes_preserved": exact_shx_stroke_cnt,
+                "outline_block_references": shx_blocks_cnt,
+                "cid_groups_skipped": corrupted_cid_groups_skipped,
+                "outline_is_not_recognized_text": bool(exact_shx_stroke_cnt),
+            },
             "scale_mm_per_pt": round(scale_from_pt, 4),
             "scale_source": (scale_info or {}).get("scale_source"),
             "scale_confidence": (scale_info or {}).get("scale_confidence"),

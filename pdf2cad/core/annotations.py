@@ -1515,6 +1515,7 @@ def assemble_all_annotations(
     # original path/text; do not create measurements from map symbols.
     source_site_plan = _dense_chinese_site_plan(source_title_text, len(all_strokes_pt), fidelity_mode)
     site_rejected = 0
+    outline_scale_rejected = 0
     arrows = []
     for idx, (layer, aci, pts, stream_pos) in enumerate([] if source_schematic else solids_pt):
         if is_title_or_frame_layer(layer):
@@ -2369,16 +2370,20 @@ def assemble_all_annotations(
                     or len(ext_segs) < 2):
                 site_rejected += 1
                 continue
-        # An outline-only number without matching native text is not
-        # credible when it differs by a factor of two or more from the
-        # independently declared single sheet scale. Keep its actual
-        # strokes rather than emitting a hallucinated model measurement.
-        # This deliberately does not handle local/multi-scale labels or
-        # replace a real source numeric label.
+        # An inferred outline-only number needs the *actual definition
+        # points*, not merely the arrow-tip span, to agree with an
+        # independent single sheet scale. Preserve mismatching source
+        # strokes, rather than manufacturing a plausible-looking number.
+        # Native text and true multi/local-scale labels are not changed.
         if (not source_site_plan and fidelity_mode == 'exact' and not matched_pdf_texts
                 and len(explicit_scales) == 1 and num_val is not None and num_val > 0):
-            expected = dist_pt * float(explicit_scales[0]['factor']) * (25.4 / 72.0)
-            if expected > 0 and (num_val / expected > 2.0 or num_val / expected < 0.5):
+            measured = _linear_definition_span_pt({
+                'kind': 'ALIGNED' if is_tick_pair else 'LINEAR',
+                'defpoint1': defpoint1, 'defpoint2': defpoint2, 'dim_angle_deg': dim_angle,
+            })
+            declared = float(explicit_scales[0]['factor']) * (25.4 / 72.0)
+            if not _metric_value_matches(num_val, measured, declared):
+                outline_scale_rejected += 1
                 continue
         # A declared single mechanical-scale sheet supports numeric
         # measurements, not converting section letters, unknown OCR glyphs
@@ -2564,6 +2569,8 @@ def assemble_all_annotations(
         scale_warnings.append("检测到具有明确原理图标题和电气位号/网络的图纸，按纸面保留文字和矢量，不将管脚编号重建为尺寸。")
     if source_site_plan and site_rejected:
         scale_warnings.append(f"总平面图中 {site_rejected} 个无可信原始数字/比例/界线证据的候选标注保留源文字与矢量，不重建为原生尺寸。")
+    if outline_scale_rejected:
+        scale_warnings.append(f"{outline_scale_rejected} 个轮廓数字未与独立单一比例和实际尺寸定义点一致，保留源笔画，不重建为原生尺寸。")
     scale_multi = len(scale_labels) > 1
     valid_ratios = [float(r) for r in (scale_ratios or ()) if r and math.isfinite(r) and r > 1e-4]
     if arch_true_enabled and scale_labels:

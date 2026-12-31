@@ -123,6 +123,11 @@ class TestBatch3ExactShxBlocks(unittest.TestCase):
             self.assertTrue(stats_blk["shx_block_exact"])
             self.assertEqual(stats_blk["exact_shx_strokes"], 18)
             self.assertEqual(stats_blk["exact_shx_blocks"], 3)
+            rep = stats_blk["quality"]["text_representation"]
+            self.assertEqual(rep["candidate_outline_strokes_preserved"], 18)
+            self.assertEqual(rep["outline_block_references"], 3)
+            self.assertTrue(rep["outline_is_not_recognized_text"])
+            self.assertTrue(any("不是已识别的可编辑文字" in w for w in stats_blk["warnings"]))
 
             doc_blk = ezdxf.readfile(dxf_blk)
             aud_blk = doc_blk.audit()

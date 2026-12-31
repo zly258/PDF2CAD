@@ -1,6 +1,6 @@
 # 真实工程 PDF → DXF：尺寸关联与多页比例验证
 
-[English](METRIC_VALIDATION.en.md) · [源数据、许可与 SHA256](validation/metric-sources.json) · [独立 DXF 读回数据](validation/metric-results.json) · [色彩与密集图保真](FIDELITY_VALIDATION.md) · [跨行业测试](INDUSTRY_VALIDATION.md)
+[English](METRIC_VALIDATION.en.md) · [中文工程图专项](CHINESE_VALIDATION.md) · [源数据、许可与 SHA256](validation/metric-sources.json) · [独立 DXF 读回数据](validation/metric-results.json) · [色彩与密集图保真](FIDELITY_VALIDATION.md) · [跨行业测试](INDUSTRY_VALIDATION.md)
 
 ## 实测结论
 

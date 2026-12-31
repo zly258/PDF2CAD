@@ -777,7 +777,9 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
     if corrupted_cid_groups_skipped:
         page_warnings.append(
             f"{corrupted_cid_groups_skipped} 组 CID 文字因 ToUnicode 损坏/错位且内嵌字形不可用被跳过"
-            "（原生中文未恢复，非静默丢失）：已尝试 OCR 兜底（见下），仍建议索取源 DWG/正常导出 PDF 核对。"
+            "（原生中文未恢复，非静默丢失）："
+            + ("将尝试 OCR 兜底（见下）。" if bool(getattr(cfg, "cid_ocr_fallback", True)) else "当前配置已关闭 CID OCR。")
+            + "仍建议索取源 DWG/正常导出 PDF 核对。"
         )
     recognizer = recognizer if recognizer is not None else UniversalTextRecognizer.get_shared(cfg)
 

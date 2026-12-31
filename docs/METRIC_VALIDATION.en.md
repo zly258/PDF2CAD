@@ -1,6 +1,6 @@
 # Engineering PDF → DXF: Native dimension association and multi-page scaling
 
-[中文](METRIC_VALIDATION.md) · [Sources, licenses and SHA256](validation/metric-sources.json) · [Independent DXF read-back](validation/metric-results.json) · [Color and dense drawing fidelity](FIDELITY_VALIDATION.en.md) · [Industry validation](INDUSTRY_VALIDATION.en.md)
+[中文](METRIC_VALIDATION.md) · [Chinese engineering drawing validation](CHINESE_VALIDATION.en.md) · [Sources, licenses and SHA256](validation/metric-sources.json) · [Independent DXF read-back](validation/metric-results.json) · [Color and dense drawing fidelity](FIDELITY_VALIDATION.en.md) · [Industry validation](INDUSTRY_VALIDATION.en.md)
 
 ## Results from real source files
 

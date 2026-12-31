@@ -1468,6 +1468,20 @@ def _repair_or_reject_metric_sources(dims, texts, check_scale, used_text_indices
     return kept, rejected, repaired
 
 
+def _dense_chinese_site_plan(source_text, stroke_count, fidelity_mode):
+    """Identify dense planning overviews without affecting ordinary part drawings."""
+    return (fidelity_mode == "exact" and stroke_count >= 1000
+            and "总平面图" in source_text
+            and sum(word in source_text for word in (
+                "规划", "建筑", "用地", "红线", "停车位", "道路", "绿化", "图例")) >= 2)
+
+
+def _site_plan_value_mm(text):
+    """A trailing M on a planning drawing denotes metres, unlike thread M8."""
+    metre = re.fullmatch(r"\s*(\d+(?:\.\d+)?)\s*[mM]\s*", text or "")
+    return float(metre.group(1)) * 1000.0 if metre else parse_dimension_numeric_value(text)
+
+
 def assemble_all_annotations(
     solids_pt,
     all_strokes_pt,
@@ -1495,6 +1509,12 @@ def assemble_all_annotations(
         and len(designators) >= 8 and len(circuit_nets) >= 2 and not explicit_scales and not metric_title
         and not any(_has_explicit_dim_keyword(st['layer']) for st in all_strokes_pt)
     )
+    # Dense Chinese site-plan overview: contours, symbols and plot marks
+    # can look exactly like SHX dimension digits. Require both an actual
+    # source label and a compatible explicit page scale for native dimensions even if a layer name looks like a dimension layer. Keep every rejected
+    # original path/text; do not create measurements from map symbols.
+    source_site_plan = _dense_chinese_site_plan(source_title_text, len(all_strokes_pt), fidelity_mode)
+    site_rejected = 0
     arrows = []
     for idx, (layer, aci, pts, stream_pos) in enumerate([] if source_schematic else solids_pt):
         if is_title_or_frame_layer(layer):
@@ -2123,6 +2143,9 @@ def assemble_all_annotations(
         # and leave the original marks available for geometry output.
         if is_tick_pair and mechanical_tick_scale is not None and not matched_pdf_texts:
             continue
+        if source_site_plan and not matched_pdf_texts:
+            site_rejected += 1
+            continue
 
         txt = ""
         text_bbox = (mx - alen, my + 0.2 * alen, mx + alen, my + 1.2 * alen)
@@ -2328,6 +2351,35 @@ def assemble_all_annotations(
                     txt, _uncertain = recognizer.recognize_cluster(strokes_pt, angle_deg=text_angle)
 
         num_val = parse_dimension_numeric_value(txt)
+        if source_site_plan:
+            # Labels on the plan may be elevation levels, floor counts or
+            # lengths in metres, not dimensions in the inferred mm model.
+            # A suffix M belongs to a site-plan metre unit, not a threaded M
+            # prefix; use its mm equivalent only for evidence, keep text.
+            num_val = _site_plan_value_mm(txt)
+            # Without explicit consistent mm scale evidence, retain literal
+            # label and geometry instead of guessing or reusing the ratio.
+            declared = float(explicit_scales[0]['factor']) * (25.4 / 72.0) if len(explicit_scales) == 1 else 0.0
+            measured = _linear_definition_span_pt({
+                'kind': 'ALIGNED' if is_tick_pair else 'LINEAR',
+                'defpoint1': defpoint1, 'defpoint2': defpoint2, 'dim_angle_deg': dim_angle,
+            }) or 0.0
+            if (num_val is None or num_val <= 0 or declared <= 0 or measured <= 0
+                    or abs(num_val - measured * declared) > max(0.05, num_val * 0.025)
+                    or len(ext_segs) < 2):
+                site_rejected += 1
+                continue
+        # An outline-only number without matching native text is not
+        # credible when it differs by a factor of two or more from the
+        # independently declared single sheet scale. Keep its actual
+        # strokes rather than emitting a hallucinated model measurement.
+        # This deliberately does not handle local/multi-scale labels or
+        # replace a real source numeric label.
+        if (not source_site_plan and fidelity_mode == 'exact' and not matched_pdf_texts
+                and len(explicit_scales) == 1 and num_val is not None and num_val > 0):
+            expected = dist_pt * float(explicit_scales[0]['factor']) * (25.4 / 72.0)
+            if expected > 0 and (num_val / expected > 2.0 or num_val / expected < 0.5):
+                continue
         # A declared single mechanical-scale sheet supports numeric
         # measurements, not converting section letters, unknown OCR glyphs
         # or unsupported symbolic dimensions into misleading native DIMENSIONs.
@@ -2510,6 +2562,8 @@ def assemble_all_annotations(
     scale_warnings = []
     if source_schematic:
         scale_warnings.append("检测到具有明确原理图标题和电气位号/网络的图纸，按纸面保留文字和矢量，不将管脚编号重建为尺寸。")
+    if source_site_plan and site_rejected:
+        scale_warnings.append(f"总平面图中 {site_rejected} 个无可信原始数字/比例/界线证据的候选标注保留源文字与矢量，不重建为原生尺寸。")
     scale_multi = len(scale_labels) > 1
     valid_ratios = [float(r) for r in (scale_ratios or ()) if r and math.isfinite(r) and r > 1e-4]
     if arch_true_enabled and scale_labels:

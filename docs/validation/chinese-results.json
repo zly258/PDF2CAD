@@ -1,0 +1,2076 @@
+{
+  "baseline_commit": "18e1405f0ecadbdfa9945b630f915439ba4a567a",
+  "configuration": {
+    "shx_text_fidelity": "exact",
+    "cid_ocr_fallback": false,
+    "dxf_version": "AC1032"
+  },
+  "metrics_limits": "Unique CJK per file, multiset overlap and whitespace/NFKC normalized source lines of >=2 CJK chars found as substrings of flattened independently read-back DXF text. Not OCR accuracy/position proof. Native numeric linear checks exclude unparseable labels and non-linear kinds. Mismatches: absolute effective measured-minus-source label > max(0.05 mm,2.5% of label). Paper shape and local view scale may remain uncertain.",
+  "full_regression": {
+    "tests": 227,
+    "passed": 225,
+    "skipped": 2,
+    "failed": 0
+  },
+  "samples": [
+    {
+      "id": "cn_01",
+      "source": "YCL.M000234_髋关节限位环_CMF说明.pdf",
+      "before": {
+        "version": "AC1032",
+        "sha": "42cf98b4329ff85854b6da778e69d140f6f999aa2c22366347a7ad665c682f83",
+        "seconds": 1.0964,
+        "entities": 52,
+        "types": {
+          "INSERT": 7,
+          "LINE": 16,
+          "CIRCLE": 3,
+          "ARC": 16,
+          "HATCH": 7,
+          "TEXT": 3
+        },
+        "errors": 0,
+        "fixes": 0,
+        "source_cjk": 127,
+        "source_unique": 76,
+        "matched_unique": 7,
+        "cjk_multiset_covered": 8,
+        "dxfcjk": 8,
+        "source_phrases": 14,
+        "matched_phrases": 2,
+        "native_dims": 0,
+        "numeric_dims": 0,
+        "mismatches": 0,
+        "reported_warnings": [
+          "位图覆盖率约 36% 且矢量笔画仅 34 条：位图内容不会被转换，输出可能近乎空图，请确认图纸来源。",
+          "7 组 CID 文字因 ToUnicode 损坏/错位且内嵌字形不可用被跳过（原生中文未恢复，非静默丢失）：已尝试 OCR 兜底（见下），仍建议索取源 DWG/正常导出 PDF 核对。"
+        ],
+        "page_measurement_factors": [
+          {
+            "page": 1,
+            "geometry_mm_per_pt": 0.35277778,
+            "default_dimlfac": 1.0,
+            "local_scale_dimensions": 0
+          }
+        ]
+      },
+      "after": {
+        "version": "AC1032",
+        "sha": "42cf98b4329ff85854b6da778e69d140f6f999aa2c22366347a7ad665c682f83",
+        "seconds": 0.5015,
+        "entities": 59,
+        "types": {
+          "INSERT": 1,
+          "LINE": 16,
+          "CIRCLE": 3,
+          "ARC": 16,
+          "HATCH": 7,
+          "TEXT": 16
+        },
+        "errors": 0,
+        "fixes": 0,
+        "source_cjk": 127,
+        "source_unique": 76,
+        "matched_unique": 76,
+        "cjk_multiset_covered": 127,
+        "dxfcjk": 127,
+        "source_phrases": 14,
+        "matched_phrases": 14,
+        "native_dims": 0,
+        "numeric_dims": 0,
+        "mismatches": 0,
+        "reported_warnings": [
+          "位图覆盖率约 36% 且矢量笔画仅 34 条：位图内容不会被转换，输出可能近乎空图，请确认图纸来源。"
+        ],
+        "page_measurement_factors": [
+          {
+            "page": 1,
+            "geometry_mm_per_pt": 0.35277778,
+            "default_dimlfac": 1.0,
+            "local_scale_dimensions": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "cn_02",
+      "source": "YCL.M000312_小臂下本体_CMF说明.pdf",
+      "before": {
+        "version": "AC1032",
+        "sha": "0bd22230bcf581636b82cb3a12692196eb4b0b6428c14da16c9306b9cef2dd8c",
+        "seconds": 1.1633,
+        "entities": 52,
+        "types": {
+          "INSERT": 7,
+          "LINE": 16,
+          "CIRCLE": 3,
+          "ARC": 16,
+          "HATCH": 7,
+          "TEXT": 3
+        },
+        "errors": 0,
+        "fixes": 0,
+        "source_cjk": 126,
+        "source_unique": 76,
+        "matched_unique": 7,
+        "cjk_multiset_covered": 8,
+        "dxfcjk": 8,
+        "source_phrases": 14,
+        "matched_phrases": 2,
+        "native_dims": 0,
+        "numeric_dims": 0,
+        "mismatches": 0,
+        "reported_warnings": [
+          "位图覆盖率约 36% 且矢量笔画仅 34 条：位图内容不会被转换，输出可能近乎空图，请确认图纸来源。",
+          "7 组 CID 文字因 ToUnicode 损坏/错位且内嵌字形不可用被跳过（原生中文未恢复，非静默丢失）：已尝试 OCR 兜底（见下），仍建议索取源 DWG/正常导出 PDF 核对。"
+        ],
+        "page_measurement_factors": [
+          {
+            "page": 1,
+            "geometry_mm_per_pt": 0.35277778,
+            "default_dimlfac": 1.0,
+            "local_scale_dimensions": 0
+          }
+        ]
+      },
+      "after": {
+        "version": "AC1032",
+        "sha": "0bd22230bcf581636b82cb3a12692196eb4b0b6428c14da16c9306b9cef2dd8c",
+        "seconds": 0.6435,
+        "entities": 59,
+        "types": {
+          "INSERT": 1,
+          "LINE": 16,
+          "CIRCLE": 3,
+          "ARC": 16,
+          "HATCH": 7,
+          "TEXT": 16
+        },
+        "errors": 0,
+        "fixes": 0,
+        "source_cjk": 126,
+        "source_unique": 76,
+        "matched_unique": 76,
+        "cjk_multiset_covered": 126,
+        "dxfcjk": 126,
+        "source_phrases": 14,
+        "matched_phrases": 14,
+        "native_dims": 0,
+        "numeric_dims": 0,
+        "mismatches": 0,
+        "reported_warnings": [
+          "位图覆盖率约 36% 且矢量笔画仅 34 条：位图内容不会被转换，输出可能近乎空图，请确认图纸来源。"
+        ],
+        "page_measurement_factors": [
+          {
+            "page": 1,
+            "geometry_mm_per_pt": 0.35277778,
+            "default_dimlfac": 1.0,
+            "local_scale_dimensions": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "cn_03",
+      "source": "05_PCBA加工要求_BACKHUB.pdf",
+      "before": {
+        "version": "AC1032",
+        "sha": "7748421f30cad1531cc4b1f9599bfb23d3130a2c419b681e2dee0096843e08af",
+        "seconds": 0.1682,
+        "entities": 55,
+        "types": {
+          "INSERT": 1,
+          "TEXT": 54
+        },
+        "errors": 0,
+        "fixes": 0,
+        "source_cjk": 169,
+        "source_unique": 115,
+        "matched_unique": 115,
+        "cjk_multiset_covered": 169,
+        "dxfcjk": 169,
+        "source_phrases": 39,
+        "matched_phrases": 39,
+        "native_dims": 0,
+        "numeric_dims": 0,
+        "mismatches": 0,
+        "reported_warnings": [],
+        "page_measurement_factors": [
+          {
+            "page": 1,
+            "geometry_mm_per_pt": 0.35277778,
+            "default_dimlfac": 1.0,
+            "local_scale_dimensions": 0
+          }
+        ]
+      },
+      "after": {
+        "version": "AC1032",
+        "sha": "7748421f30cad1531cc4b1f9599bfb23d3130a2c419b681e2dee0096843e08af",
+        "seconds": 0.1659,
+        "entities": 55,
+        "types": {
+          "INSERT": 1,
+          "TEXT": 54
+        },
+        "errors": 0,
+        "fixes": 0,
+        "source_cjk": 169,
+        "source_unique": 115,
+        "matched_unique": 115,
+        "cjk_multiset_covered": 169,
+        "dxfcjk": 169,
+        "source_phrases": 39,
+        "matched_phrases": 39,
+        "native_dims": 0,
+        "numeric_dims": 0,
+        "mismatches": 0,
+        "reported_warnings": [],
+        "page_measurement_factors": [
+          {
+            "page": 1,
+            "geometry_mm_per_pt": 0.35277778,
+            "default_dimlfac": 1.0,
+            "local_scale_dimensions": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "cn_04",
+      "source": "ARM_10_信号线.pdf",
+      "before": {
+        "version": "AC1032",
+        "sha": "f4031a18d624fac913cd94b534bd0d809ca4a365876ecabadcd9ea1b2a402be2",
+        "seconds": 0.3787,
+        "entities": 154,
+        "types": {
+          "INSERT": 12,
+          "LINE": 41,
+          "CIRCLE": 2,
+          "LWPOLYLINE": 31,
+          "TEXT": 68
+        },
+        "errors": 0,
+        "fixes": 0,
+        "source_cjk": 135,
+        "source_unique": 77,
+        "matched_unique": 75,
+        "cjk_multiset_covered": 131,
+        "dxfcjk": 131,
+        "source_phrases": 35,
+        "matched_phrases": 34,
+        "native_dims": 0,
+        "numeric_dims": 0,
+        "mismatches": 0,
+        "reported_warnings": [
+          "检测到公制比例标注 1:1（1 处）。"
+        ],
+        "page_measurement_factors": [
+          {
+            "page": 1,
+            "geometry_mm_per_pt": 0.35277778,
+            "default_dimlfac": 1.0,
+            "local_scale_dimensions": 0
+          }
+        ]
+      },
+      "after": {
+        "version": "AC1032",
+        "sha": "f4031a18d624fac913cd94b534bd0d809ca4a365876ecabadcd9ea1b2a402be2",
+        "seconds": 0.2152,
+        "entities": 154,
+        "types": {
+          "INSERT": 11,
+          "LINE": 41,
+          "CIRCLE": 2,
+          "LWPOLYLINE": 31,
+          "TEXT": 69
+        },
+        "errors": 0,
+        "fixes": 0,
+        "source_cjk": 135,
+        "source_unique": 77,
+        "matched_unique": 77,
+        "cjk_multiset_covered": 133,
+        "dxfcjk": 133,
+        "source_phrases": 35,
+        "matched_phrases": 35,
+        "native_dims": 0,
+        "numeric_dims": 0,
+        "mismatches": 0,
+        "reported_warnings": [
+          "检测到公制比例标注 1:1（1 处）。"
+        ],
+        "page_measurement_factors": [
+          {
+            "page": 1,
+            "geometry_mm_per_pt": 0.35277778,
+            "default_dimlfac": 1.0,
+            "local_scale_dimensions": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "cn_05",
+      "source": "LED灯板线.pdf",
+      "before": {
+        "version": "AC1032",
+        "sha": "eb83efcb40da3d3a0b076e3020ecbe1088a556f455127d70b935891f4e66e45c",
+        "seconds": 0.5434,
+        "entities": 102,
+        "types": {
+          "INSERT": 4,
+          "LINE": 25,
+          "CIRCLE": 2,
+          "LWPOLYLINE": 22,
+          "TEXT": 49
+        },
+        "errors": 0,
+        "fixes": 0,
+        "source_cjk": 144,
+        "source_unique": 87,
+        "matched_unique": 85,
+        "cjk_multiset_covered": 140,
+        "dxfcjk": 140,
+        "source_phrases": 34,
+        "matched_phrases": 33,
+        "native_dims": 0,
+        "numeric_dims": 0,
+        "mismatches": 0,
+        "reported_warnings": [
+          "检测到公制比例标注 1:1（1 处）。"
+        ],
+        "page_measurement_factors": [
+          {
+            "page": 1,
+            "geometry_mm_per_pt": 0.35277778,
+            "default_dimlfac": 1.0,
+            "local_scale_dimensions": 0
+          }
+        ]
+      },
+      "after": {
+        "version": "AC1032",
+        "sha": "eb83efcb40da3d3a0b076e3020ecbe1088a556f455127d70b935891f4e66e45c",
+        "seconds": 0.1477,
+        "entities": 102,
+        "types": {
+          "INSERT": 3,
+          "LINE": 25,
+          "CIRCLE": 2,
+          "LWPOLYLINE": 22,
+          "TEXT": 50
+        },
+        "errors": 0,
+        "fixes": 0,
+        "source_cjk": 144,
+        "source_unique": 87,
+        "matched_unique": 87,
+        "cjk_multiset_covered": 142,
+        "dxfcjk": 142,
+        "source_phrases": 34,
+        "matched_phrases": 34,
+        "native_dims": 0,
+        "numeric_dims": 0,
+        "mismatches": 0,
+        "reported_warnings": [
+          "检测到公制比例标注 1:1（1 处）。"
+        ],
+        "page_measurement_factors": [
+          {
+            "page": 1,
+            "geometry_mm_per_pt": 0.35277778,
+            "default_dimlfac": 1.0,
+            "local_scale_dimensions": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "cn_06",
+      "source": "RP1-BODY06-0线材.pdf",
+      "before": {
+        "version": "AC1032",
+        "sha": "b2c80379f7a96c3a1705240d1b23e0ae56f06765d9029b0cec5fc4e75ef59df1",
+        "seconds": 19.3292,
+        "entities": 2139,
+        "types": {
+          "INSERT": 118,
+          "LINE": 399,
+          "ARC": 3,
+          "LWPOLYLINE": 144,
+          "HATCH": 1466,
+          "TEXT": 9
+        },
+        "errors": 0,
+        "fixes": 0,
+        "source_cjk": 0,
+        "source_unique": 0,
+        "matched_unique": 0,
+        "cjk_multiset_covered": 0,
+        "dxfcjk": 0,
+        "source_phrases": 0,
+        "matched_phrases": 0,
+        "native_dims": 0,
+        "numeric_dims": 0,
+        "mismatches": 0,
+        "reported_warnings": [],
+        "page_measurement_factors": [
+          {
+            "page": 1,
+            "geometry_mm_per_pt": 0.35277778,
+            "default_dimlfac": 1.0,
+            "local_scale_dimensions": 0
+          }
+        ]
+      },
+      "after": {
+        "version": "AC1032",
+        "sha": "b2c80379f7a96c3a1705240d1b23e0ae56f06765d9029b0cec5fc4e75ef59df1",
+        "seconds": 14.0209,
+        "entities": 2139,
+        "types": {
+          "INSERT": 118,
+          "LINE": 399,
+          "ARC": 3,
+          "LWPOLYLINE": 144,
+          "HATCH": 1466,
+          "TEXT": 9
+        },
+        "errors": 0,
+        "fixes": 0,
+        "source_cjk": 0,
+        "source_unique": 0,
+        "matched_unique": 0,
+        "cjk_multiset_covered": 0,
+        "dxfcjk": 0,
+        "source_phrases": 0,
+        "matched_phrases": 0,
+        "native_dims": 0,
+        "numeric_dims": 0,
+        "mismatches": 0,
+        "reported_warnings": [],
+        "page_measurement_factors": [
+          {
+            "page": 1,
+            "geometry_mm_per_pt": 0.35277778,
+            "default_dimlfac": 1.0,
+            "local_scale_dimensions": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "cn_07",
+      "source": "SCH_双路TMC2209电机驱动_0xC0FFEE_ZY_Printer.pdf",
+      "before": {
+        "version": "AC1032",
+        "sha": "c3f88a5d0dda99d79ef181a18245768e0acd3713f2f539af8fec0ff809782b5a",
+        "seconds": 0.8385,
+        "entities": 994,
+        "types": {
+          "INSERT": 24,
+          "LINE": 439,
+          "CIRCLE": 12,
+          "LWPOLYLINE": 30,
+          "HATCH": 87,
+          "TEXT": 402
+        },
+        "errors": 0,
+        "fixes": 0,
+        "source_cjk": 210,
+        "source_unique": 114,
+        "matched_unique": 114,
+        "cjk_multiset_covered": 210,
+        "dxfcjk": 210,
+        "source_phrases": 24,
+        "matched_phrases": 24,
+        "native_dims": 0,
+        "numeric_dims": 0,
+        "mismatches": 0,
+        "reported_warnings": [],
+        "page_measurement_factors": [
+          {
+            "page": 1,
+            "geometry_mm_per_pt": 0.35277778,
+            "default_dimlfac": 1.0,
+            "local_scale_dimensions": 0
+          }
+        ]
+      },
+      "after": {
+        "version": "AC1032",
+        "sha": "c3f88a5d0dda99d79ef181a18245768e0acd3713f2f539af8fec0ff809782b5a",
+        "seconds": 0.9822,
+        "entities": 994,
+        "types": {
+          "INSERT": 24,
+          "LINE": 439,
+          "CIRCLE": 12,
+          "LWPOLYLINE": 30,
+          "HATCH": 87,
+          "TEXT": 402
+        },
+        "errors": 0,
+        "fixes": 0,
+        "source_cjk": 210,
+        "source_unique": 114,
+        "matched_unique": 114,
+        "cjk_multiset_covered": 210,
+        "dxfcjk": 210,
+        "source_phrases": 24,
+        "matched_phrases": 24,
+        "native_dims": 0,
+        "numeric_dims": 0,
+        "mismatches": 0,
+        "reported_warnings": [],
+        "page_measurement_factors": [
+          {
+            "page": 1,
+            "geometry_mm_per_pt": 0.35277778,
+            "default_dimlfac": 1.0,
+            "local_scale_dimensions": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "cn_08",
+      "source": "SCH_打印机主板_0xC0FFEE_ZY_Printer.pdf",
+      "before": {
+        "version": "AC1032",
+        "sha": "c4e40c73d65832afd8e5d4039a6eda9912ca4f70b1f33ed29f6aabf1b7bece80",
+        "seconds": 5.689,
+        "entities": 4386,
+        "types": {
+          "INSERT": 185,
+          "LINE": 1793,
+          "CIRCLE": 54,
+          "ARC": 12,
+          "LWPOLYLINE": 171,
+          "HATCH": 424,
+          "TEXT": 1747
+        },
+        "errors": 0,
+        "fixes": 0,
+        "source_cjk": 805,
+        "source_unique": 221,
+        "matched_unique": 213,
+        "cjk_multiset_covered": 780,
+        "dxfcjk": 780,
+        "source_phrases": 85,
+        "matched_phrases": 84,
+        "native_dims": 0,
+        "numeric_dims": 0,
+        "mismatches": 0,
+        "reported_warnings": [
+          "1 组 CID 文字因 ToUnicode 损坏/错位且内嵌字形不可用被跳过（原生中文未恢复，非静默丢失）：已尝试 OCR 兜底（见下），仍建议索取源 DWG/正常导出 PDF 核对。",
+          "检测到具有明确原理图标题和电气位号/网络的图纸，按纸面保留文字和矢量，不将管脚编号重建为尺寸。",
+          "检测到具有明确原理图标题和电气位号/网络的图纸，按纸面保留文字和矢量，不将管脚编号重建为尺寸。"
+        ],
+        "page_measurement_factors": [
+          {
+            "page": 1,
+            "geometry_mm_per_pt": 0.35277778,
+            "default_dimlfac": 1.0,
+            "local_scale_dimensions": 0
+          },
+          {
+            "page": 2,
+            "geometry_mm_per_pt": 0.35277778,
+            "default_dimlfac": 1.0,
+            "local_scale_dimensions": 0
+          },
+          {
+            "page": 3,
+            "geometry_mm_per_pt": 0.35277778,
+            "default_dimlfac": 1.0,
+            "local_scale_dimensions": 0
+          },
+          {
+            "page": 4,
+            "geometry_mm_per_pt": 0.35277778,
+            "default_dimlfac": 1.0,
+            "local_scale_dimensions": 0
+          },
+          {
+            "page": 5,
+            "geometry_mm_per_pt": 0.35277778,
+            "default_dimlfac": 1.0,
+            "local_scale_dimensions": 0
+          }
+        ]
+      },
+      "after": {
+        "version": "AC1032",
+        "sha": "c4e40c73d65832afd8e5d4039a6eda9912ca4f70b1f33ed29f6aabf1b7bece80",
+        "seconds": 3.8019,
+        "entities": 4387,
+        "types": {
+          "INSERT": 185,
+          "LINE": 1793,
+          "CIRCLE": 54,
+          "ARC": 12,
+          "LWPOLYLINE": 171,
+          "HATCH": 424,
+          "TEXT": 1748
+        },
+        "errors": 0,
+        "fixes": 0,
+        "source_cjk": 805,
+        "source_unique": 221,
+        "matched_unique": 221,
+        "cjk_multiset_covered": 805,
+        "dxfcjk": 805,
+        "source_phrases": 85,
+        "matched_phrases": 85,
+        "native_dims": 0,
+        "numeric_dims": 0,
+        "mismatches": 0,
+        "reported_warnings": [
+          "检测到具有明确原理图标题和电气位号/网络的图纸，按纸面保留文字和矢量，不将管脚编号重建为尺寸。",
+          "检测到具有明确原理图标题和电气位号/网络的图纸，按纸面保留文字和矢量，不将管脚编号重建为尺寸。"
+        ],
+        "page_measurement_factors": [
+          {
+            "page": 1,
+            "geometry_mm_per_pt": 0.35277778,
+            "default_dimlfac": 1.0,
+            "local_scale_dimensions": 0
+          },
+          {
+            "page": 2,
+            "geometry_mm_per_pt": 0.35277778,
+            "default_dimlfac": 1.0,
+            "local_scale_dimensions": 0
+          },
+          {
+            "page": 3,
+            "geometry_mm_per_pt": 0.35277778,
+            "default_dimlfac": 1.0,
+            "local_scale_dimensions": 0
+          },
+          {
+            "page": 4,
+            "geometry_mm_per_pt": 0.35277778,
+            "default_dimlfac": 1.0,
+            "local_scale_dimensions": 0
+          },
+          {
+            "page": 5,
+            "geometry_mm_per_pt": 0.35277778,
+            "default_dimlfac": 1.0,
+            "local_scale_dimensions": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "cn_09",
+      "source": "BOM and assembly drawing.pdf",
+      "before": {
+        "version": "AC1032",
+        "sha": "373cc781f9214fae243e777a90aad5e534dc157b8798b5a68d2a35a3780fdcaa",
+        "seconds": 3.5837,
+        "entities": 1893,
+        "types": {
+          "INSERT": 82,
+          "LINE": 1032,
+          "CIRCLE": 17,
+          "ARC": 83,
+          "LWPOLYLINE": 416,
+          "HATCH": 21,
+          "TEXT": 242
+        },
+        "errors": 0,
+        "fixes": 0,
+        "source_cjk": 380,
+        "source_unique": 166,
+        "matched_unique": 166,
+        "cjk_multiset_covered": 380,
+        "dxfcjk": 380,
+        "source_phrases": 57,
+        "matched_phrases": 56,
+        "native_dims": 0,
+        "numeric_dims": 0,
+        "mismatches": 0,
+        "reported_warnings": [
+          "检测到公制比例标注 1:1（1 处）。"
+        ],
+        "page_measurement_factors": [
+          {
+            "page": 1,
+            "geometry_mm_per_pt": 0.35277778,
+            "default_dimlfac": 1.0,
+            "local_scale_dimensions": 0
+          }
+        ]
+      },
+      "after": {
+        "version": "AC1032",
+        "sha": "373cc781f9214fae243e777a90aad5e534dc157b8798b5a68d2a35a3780fdcaa",
+        "seconds": 2.3378,
+        "entities": 1893,
+        "types": {
+          "INSERT": 82,
+          "LINE": 1032,
+          "CIRCLE": 17,
+          "ARC": 83,
+          "LWPOLYLINE": 416,
+          "HATCH": 21,
+          "TEXT": 242
+        },
+        "errors": 0,
+        "fixes": 0,
+        "source_cjk": 380,
+        "source_unique": 166,
+        "matched_unique": 166,
+        "cjk_multiset_covered": 380,
+        "dxfcjk": 380,
+        "source_phrases": 57,
+        "matched_phrases": 56,
+        "native_dims": 0,
+        "numeric_dims": 0,
+        "mismatches": 0,
+        "reported_warnings": [
+          "检测到公制比例标注 1:1（1 处）。"
+        ],
+        "page_measurement_factors": [
+          {
+            "page": 1,
+            "geometry_mm_per_pt": 0.35277778,
+            "default_dimlfac": 1.0,
+            "local_scale_dimensions": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "cn_10",
+      "source": "TA00-03-0001-腰部支架.PDF",
+      "before": {
+        "version": "AC1032",
+        "sha": "c803b138715f1820268853621df9168e6be5ca2a6e50494eae8d79873c4a8d81",
+        "seconds": 1.6081,
+        "entities": 2409,
+        "types": {
+          "INSERT": 173,
+          "LINE": 896,
+          "CIRCLE": 48,
+          "ARC": 794,
+          "LWPOLYLINE": 320,
+          "HATCH": 1,
+          "TEXT": 177
+        },
+        "errors": 0,
+        "fixes": 0,
+        "source_cjk": 162,
+        "source_unique": 97,
+        "matched_unique": 97,
+        "cjk_multiset_covered": 162,
+        "dxfcjk": 162,
+        "source_phrases": 42,
+        "matched_phrases": 41,
+        "native_dims": 0,
+        "numeric_dims": 0,
+        "mismatches": 0,
+        "reported_warnings": [
+          "检测到公制比例标注 1:1（1 处）。"
+        ],
+        "page_measurement_factors": [
+          {
+            "page": 1,
+            "geometry_mm_per_pt": 0.35277778,
+            "default_dimlfac": 1.0,
+            "local_scale_dimensions": 0
+          }
+        ]
+      },
+      "after": {
+        "version": "AC1032",
+        "sha": "c803b138715f1820268853621df9168e6be5ca2a6e50494eae8d79873c4a8d81",
+        "seconds": 1.7798,
+        "entities": 2409,
+        "types": {
+          "INSERT": 173,
+          "LINE": 896,
+          "CIRCLE": 48,
+          "ARC": 794,
+          "LWPOLYLINE": 320,
+          "HATCH": 1,
+          "TEXT": 177
+        },
+        "errors": 0,
+        "fixes": 0,
+        "source_cjk": 162,
+        "source_unique": 97,
+        "matched_unique": 97,
+        "cjk_multiset_covered": 162,
+        "dxfcjk": 162,
+        "source_phrases": 42,
+        "matched_phrases": 41,
+        "native_dims": 0,
+        "numeric_dims": 0,
+        "mismatches": 0,
+        "reported_warnings": [
+          "检测到公制比例标注 1:1（1 处）。"
+        ],
+        "page_measurement_factors": [
+          {
+            "page": 1,
+            "geometry_mm_per_pt": 0.35277778,
+            "default_dimlfac": 1.0,
+            "local_scale_dimensions": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "cn_11",
+      "source": "TA00-03-0005-腰部支撑转轴.PDF",
+      "before": {
+        "version": "AC1032",
+        "sha": "5a356426fb4089e235e9190b2300c252b3f699ba4936c92742c1e8d1d2b70304",
+        "seconds": 0.2228,
+        "entities": 281,
+        "types": {
+          "DIMENSION": 7,
+          "INSERT": 41,
+          "LINE": 114,
+          "CIRCLE": 10,
+          "ARC": 7,
+          "LWPOLYLINE": 38,
+          "TEXT": 64
+        },
+        "errors": 0,
+        "fixes": 0,
+        "source_cjk": 126,
+        "source_unique": 94,
+        "matched_unique": 94,
+        "cjk_multiset_covered": 126,
+        "dxfcjk": 126,
+        "source_phrases": 34,
+        "matched_phrases": 33,
+        "native_dims": 7,
+        "numeric_dims": 7,
+        "mismatches": 0,
+        "reported_warnings": [
+          "检测到公制比例标注 1:1（1 处）。"
+        ],
+        "page_measurement_factors": [
+          {
+            "page": 1,
+            "geometry_mm_per_pt": 0.35272277,
+            "default_dimlfac": 1.0,
+            "local_scale_dimensions": 0
+          }
+        ]
+      },
+      "after": {
+        "version": "AC1032",
+        "sha": "5a356426fb4089e235e9190b2300c252b3f699ba4936c92742c1e8d1d2b70304",
+        "seconds": 0.249,
+        "entities": 281,
+        "types": {
+          "DIMENSION": 7,
+          "INSERT": 41,
+          "LINE": 114,
+          "CIRCLE": 10,
+          "ARC": 7,
+          "LWPOLYLINE": 38,
+          "TEXT": 64
+        },
+        "errors": 0,
+        "fixes": 0,
+        "source_cjk": 126,
+        "source_unique": 94,
+        "matched_unique": 94,
+        "cjk_multiset_covered": 126,
+        "dxfcjk": 126,
+        "source_phrases": 34,
+        "matched_phrases": 33,
+        "native_dims": 7,
+        "numeric_dims": 7,
+        "mismatches": 0,
+        "reported_warnings": [
+          "检测到公制比例标注 1:1（1 处）。"
+        ],
+        "page_measurement_factors": [
+          {
+            "page": 1,
+            "geometry_mm_per_pt": 0.35272277,
+            "default_dimlfac": 1.0,
+            "local_scale_dimensions": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "cn_12",
+      "source": "TA00-04-0001 前胸机架 - 图纸1.pdf",
+      "before": {
+        "version": "AC1032",
+        "sha": "8a51fb132ef531b8f11b31a2b7af5bee4ce87cf667a2c3cdad2e968d021c423d",
+        "seconds": 2.6007,
+        "entities": 2634,
+        "types": {
+          "DIMENSION": 5,
+          "INSERT": 258,
+          "LINE": 901,
+          "CIRCLE": 185,
+          "ARC": 726,
+          "LWPOLYLINE": 310,
+          "HATCH": 1,
+          "TEXT": 248
+        },
+        "errors": 0,
+        "fixes": 0,
+        "source_cjk": 148,
+        "source_unique": 106,
+        "matched_unique": 106,
+        "cjk_multiset_covered": 148,
+        "dxfcjk": 148,
+        "source_phrases": 37,
+        "matched_phrases": 36,
+        "native_dims": 5,
+        "numeric_dims": 5,
+        "mismatches": 0,
+        "reported_warnings": [
+          "⚠ 多比例页：检测到多个公制比例标注（2:3×2、1:1×1），疑似多视口多比例；转换将按主导比例 2:3（标注字高面积占优（2:3×2，最大字高 12.4pt））整页输出，其余局部详图区域尺寸将偏离其标注比例，请逐视口复核。",
+          "⚠ 多比例页：检测到多个公制比例标注（2:3×2、1:1×1），疑似多视口多比例；已按主导比例 2:3（标注字高面积占优（2:3×2，最大字高 12.4pt））整页输出（0.5292 mm/pt），其余局部详图区域尺寸将偏离其标注比例，请逐视口复核尺寸。"
+        ],
+        "page_measurement_factors": [
+          {
+            "page": 1,
+            "geometry_mm_per_pt": 0.52916667,
+            "default_dimlfac": 1.0,
+            "local_scale_dimensions": 0
+          }
+        ]
+      },
+      "after": {
+        "version": "AC1032",
+        "sha": "8a51fb132ef531b8f11b31a2b7af5bee4ce87cf667a2c3cdad2e968d021c423d",
+        "seconds": 2.9852,
+        "entities": 2634,
+        "types": {
+          "DIMENSION": 5,
+          "INSERT": 258,
+          "LINE": 901,
+          "CIRCLE": 185,
+          "ARC": 726,
+          "LWPOLYLINE": 310,
+          "HATCH": 1,
+          "TEXT": 248
+        },
+        "errors": 0,
+        "fixes": 0,
+        "source_cjk": 148,
+        "source_unique": 106,
+        "matched_unique": 106,
+        "cjk_multiset_covered": 148,
+        "dxfcjk": 148,
+        "source_phrases": 37,
+        "matched_phrases": 36,
+        "native_dims": 5,
+        "numeric_dims": 5,
+        "mismatches": 0,
+        "reported_warnings": [
+          "⚠ 多比例页：检测到多个公制比例标注（2:3×2、1:1×1），疑似多视口多比例；转换将按主导比例 2:3（标注字高面积占优（2:3×2，最大字高 12.4pt））整页输出，其余局部详图区域尺寸将偏离其标注比例，请逐视口复核。",
+          "⚠ 多比例页：检测到多个公制比例标注（2:3×2、1:1×1），疑似多视口多比例；已按主导比例 2:3（标注字高面积占优（2:3×2，最大字高 12.4pt））整页输出（0.5292 mm/pt），其余局部详图区域尺寸将偏离其标注比例，请逐视口复核尺寸。"
+        ],
+        "page_measurement_factors": [
+          {
+            "page": 1,
+            "geometry_mm_per_pt": 0.52916667,
+            "default_dimlfac": 1.0,
+            "local_scale_dimensions": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "cn_13",
+      "source": "TA00-04-0005 WIFI散热板 - 图纸1.pdf",
+      "before": {
+        "version": "AC1032",
+        "sha": "89071e79f190780d359863b389b86192cce9891c9641dbbb27b0e177866cebf3",
+        "seconds": 0.6129,
+        "entities": 365,
+        "types": {
+          "DIMENSION": 5,
+          "INSERT": 24,
+          "LINE": 173,
+          "CIRCLE": 12,
+          "ARC": 44,
+          "LWPOLYLINE": 48,
+          "TEXT": 59
+        },
+        "errors": 0,
+        "fixes": 0,
+        "source_cjk": 112,
+        "source_unique": 85,
+        "matched_unique": 85,
+        "cjk_multiset_covered": 112,
+        "dxfcjk": 112,
+        "source_phrases": 29,
+        "matched_phrases": 29,
+        "native_dims": 5,
+        "numeric_dims": 5,
+        "mismatches": 0,
+        "reported_warnings": [
+          "检测到位图 1 个，覆盖率约 100%：位图部分不会被转换。",
+          "检测到公制比例标注 1:1（1 处）。",
+          "⚠ 多比例页：检测到多个公制比例标注（1:1×1、4:1×1），疑似多视口多比例；整页保留当前比例 0.1765 mm/pt（来源 dimension_ratios），局部详图区域尺寸可能偏离其标注比例，请逐视口复核尺寸。"
+        ],
+        "page_measurement_factors": [
+          {
+            "page": 1,
+            "geometry_mm_per_pt": 0.17648771,
+            "default_dimlfac": 1.0,
+            "local_scale_dimensions": 0
+          }
+        ]
+      },
+      "after": {
+        "version": "AC1032",
+        "sha": "89071e79f190780d359863b389b86192cce9891c9641dbbb27b0e177866cebf3",
+        "seconds": 0.4816,
+        "entities": 365,
+        "types": {
+          "DIMENSION": 5,
+          "INSERT": 24,
+          "LINE": 173,
+          "CIRCLE": 12,
+          "ARC": 44,
+          "LWPOLYLINE": 48,
+          "TEXT": 59
+        },
+        "errors": 0,
+        "fixes": 0,
+        "source_cjk": 112,
+        "source_unique": 85,
+        "matched_unique": 85,
+        "cjk_multiset_covered": 112,
+        "dxfcjk": 112,
+        "source_phrases": 29,
+        "matched_phrases": 29,
+        "native_dims": 5,
+        "numeric_dims": 5,
+        "mismatches": 0,
+        "reported_warnings": [
+          "检测到位图 1 个，覆盖率约 100%：位图部分不会被转换。",
+          "检测到公制比例标注 1:1（1 处）。",
+          "⚠ 多比例页：检测到多个公制比例标注（1:1×1、4:1×1），疑似多视口多比例；整页保留当前比例 0.1765 mm/pt（来源 dimension_ratios），局部详图区域尺寸可能偏离其标注比例，请逐视口复核尺寸。"
+        ],
+        "page_measurement_factors": [
+          {
+            "page": 1,
+            "geometry_mm_per_pt": 0.17648771,
+            "default_dimlfac": 1.0,
+            "local_scale_dimensions": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "cn_14",
+      "source": "TA00-12-00-0001 膝关节销轴.pdf",
+      "before": {
+        "version": "AC1032",
+        "sha": "939086dabd7d21c67e5bf3c7fe644cd4a29480db70c31700c44431500b11b25a",
+        "seconds": 0.2258,
+        "entities": 216,
+        "types": {
+          "DIMENSION": 6,
+          "INSERT": 10,
+          "LINE": 110,
+          "CIRCLE": 5,
+          "ARC": 19,
+          "LWPOLYLINE": 22,
+          "TEXT": 44
+        },
+        "errors": 0,
+        "fixes": 0,
+        "source_cjk": 120,
+        "source_unique": 86,
+        "matched_unique": 86,
+        "cjk_multiset_covered": 120,
+        "dxfcjk": 120,
+        "source_phrases": 29,
+        "matched_phrases": 28,
+        "native_dims": 6,
+        "numeric_dims": 6,
+        "mismatches": 0,
+        "reported_warnings": [
+          "检测到公制比例标注 2:1（1 处）。"
+        ],
+        "page_measurement_factors": [
+          {
+            "page": 1,
+            "geometry_mm_per_pt": 0.17636198,
+            "default_dimlfac": 1.0,
+            "local_scale_dimensions": 0
+          }
+        ]
+      },
+      "after": {
+        "version": "AC1032",
+        "sha": "939086dabd7d21c67e5bf3c7fe644cd4a29480db70c31700c44431500b11b25a",
+        "seconds": 0.2483,
+        "entities": 216,
+        "types": {
+          "DIMENSION": 6,
+          "INSERT": 10,
+          "LINE": 110,
+          "CIRCLE": 5,
+          "ARC": 19,
+          "LWPOLYLINE": 22,
+          "TEXT": 44
+        },
+        "errors": 0,
+        "fixes": 0,
+        "source_cjk": 120,
+        "source_unique": 86,
+        "matched_unique": 86,
+        "cjk_multiset_covered": 120,
+        "dxfcjk": 120,
+        "source_phrases": 29,
+        "matched_phrases": 28,
+        "native_dims": 6,
+        "numeric_dims": 6,
+        "mismatches": 0,
+        "reported_warnings": [
+          "检测到公制比例标注 2:1（1 处）。"
+        ],
+        "page_measurement_factors": [
+          {
+            "page": 1,
+            "geometry_mm_per_pt": 0.17636198,
+            "default_dimlfac": 1.0,
+            "local_scale_dimensions": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "cn_15",
+      "source": "TA00-12-00-0006脚踝俯仰轴.pdf",
+      "before": {
+        "version": "AC1032",
+        "sha": "af8f8863d8d643595f2ece88dfe7d3d5de23dd36116750a275cb584877e02178",
+        "seconds": 0.234,
+        "entities": 297,
+        "types": {
+          "DIMENSION": 15,
+          "INSERT": 26,
+          "LINE": 137,
+          "CIRCLE": 1,
+          "ARC": 13,
+          "LWPOLYLINE": 41,
+          "TEXT": 64
+        },
+        "errors": 0,
+        "fixes": 0,
+        "source_cjk": 156,
+        "source_unique": 111,
+        "matched_unique": 111,
+        "cjk_multiset_covered": 156,
+        "dxfcjk": 156,
+        "source_phrases": 35,
+        "matched_phrases": 34,
+        "native_dims": 15,
+        "numeric_dims": 15,
+        "mismatches": 0,
+        "reported_warnings": [
+          "检测到 CID 字体：若 ToUnicode 损坏将走字形回退，文字可能不可编辑。",
+          "检测到公制比例标注 3:2（1 处）。"
+        ],
+        "page_measurement_factors": [
+          {
+            "page": 1,
+            "geometry_mm_per_pt": 0.2352438,
+            "default_dimlfac": 1.0,
+            "local_scale_dimensions": 0
+          }
+        ]
+      },
+      "after": {
+        "version": "AC1032",
+        "sha": "af8f8863d8d643595f2ece88dfe7d3d5de23dd36116750a275cb584877e02178",
+        "seconds": 0.3681,
+        "entities": 297,
+        "types": {
+          "DIMENSION": 15,
+          "INSERT": 26,
+          "LINE": 137,
+          "CIRCLE": 1,
+          "ARC": 13,
+          "LWPOLYLINE": 41,
+          "TEXT": 64
+        },
+        "errors": 0,
+        "fixes": 0,
+        "source_cjk": 156,
+        "source_unique": 111,
+        "matched_unique": 111,
+        "cjk_multiset_covered": 156,
+        "dxfcjk": 156,
+        "source_phrases": 35,
+        "matched_phrases": 34,
+        "native_dims": 15,
+        "numeric_dims": 15,
+        "mismatches": 0,
+        "reported_warnings": [
+          "检测到 CID 字体：若 ToUnicode 损坏将走字形回退，文字可能不可编辑。",
+          "检测到公制比例标注 3:2（1 处）。"
+        ],
+        "page_measurement_factors": [
+          {
+            "page": 1,
+            "geometry_mm_per_pt": 0.2352438,
+            "default_dimlfac": 1.0,
+            "local_scale_dimensions": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "cn_16",
+      "source": "clamping_block.pdf",
+      "before": {
+        "version": "AC1032",
+        "sha": "25c36213fb3a6d86fabf0e72f28c06973b40d0fe6fe237363d390118430126b5",
+        "seconds": 0.2754,
+        "entities": 268,
+        "types": {
+          "DIMENSION": 8,
+          "INSERT": 16,
+          "LINE": 89,
+          "CIRCLE": 3,
+          "ARC": 29,
+          "LWPOLYLINE": 53,
+          "TEXT": 70
+        },
+        "errors": 0,
+        "fixes": 0,
+        "source_cjk": 96,
+        "source_unique": 74,
+        "matched_unique": 74,
+        "cjk_multiset_covered": 96,
+        "dxfcjk": 96,
+        "source_phrases": 30,
+        "matched_phrases": 30,
+        "native_dims": 8,
+        "numeric_dims": 8,
+        "mismatches": 0,
+        "reported_warnings": [
+          "检测到公制比例标注 2:1（1 处）。"
+        ],
+        "page_measurement_factors": [
+          {
+            "page": 1,
+            "geometry_mm_per_pt": 0.17641657,
+            "default_dimlfac": 1.0,
+            "local_scale_dimensions": 0
+          }
+        ]
+      },
+      "after": {
+        "version": "AC1032",
+        "sha": "25c36213fb3a6d86fabf0e72f28c06973b40d0fe6fe237363d390118430126b5",
+        "seconds": 0.2067,
+        "entities": 268,
+        "types": {
+          "DIMENSION": 8,
+          "INSERT": 16,
+          "LINE": 89,
+          "CIRCLE": 3,
+          "ARC": 29,
+          "LWPOLYLINE": 53,
+          "TEXT": 70
+        },
+        "errors": 0,
+        "fixes": 0,
+        "source_cjk": 96,
+        "source_unique": 74,
+        "matched_unique": 74,
+        "cjk_multiset_covered": 96,
+        "dxfcjk": 96,
+        "source_phrases": 30,
+        "matched_phrases": 30,
+        "native_dims": 8,
+        "numeric_dims": 8,
+        "mismatches": 0,
+        "reported_warnings": [
+          "检测到公制比例标注 2:1（1 处）。"
+        ],
+        "page_measurement_factors": [
+          {
+            "page": 1,
+            "geometry_mm_per_pt": 0.17641657,
+            "default_dimlfac": 1.0,
+            "local_scale_dimensions": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "cn_17",
+      "source": "equatorial_mount_adapter_plate.pdf",
+      "before": {
+        "version": "AC1032",
+        "sha": "9ebd4b099adfb9c53e5837f5900c8ff959706f4ecbde266b20f4063d141d2ac3",
+        "seconds": 0.2541,
+        "entities": 290,
+        "types": {
+          "DIMENSION": 11,
+          "INSERT": 59,
+          "LINE": 128,
+          "ARC": 4,
+          "LWPOLYLINE": 26,
+          "HATCH": 1,
+          "TEXT": 61
+        },
+        "errors": 0,
+        "fixes": 0,
+        "source_cjk": 91,
+        "source_unique": 73,
+        "matched_unique": 73,
+        "cjk_multiset_covered": 91,
+        "dxfcjk": 91,
+        "source_phrases": 27,
+        "matched_phrases": 27,
+        "native_dims": 11,
+        "numeric_dims": 11,
+        "mismatches": 0,
+        "reported_warnings": [
+          "检测到公制比例标注 1:3（1 处）。"
+        ],
+        "page_measurement_factors": [
+          {
+            "page": 1,
+            "geometry_mm_per_pt": 1.05833438,
+            "default_dimlfac": 1.0,
+            "local_scale_dimensions": 0
+          }
+        ]
+      },
+      "after": {
+        "version": "AC1032",
+        "sha": "9ebd4b099adfb9c53e5837f5900c8ff959706f4ecbde266b20f4063d141d2ac3",
+        "seconds": 0.2734,
+        "entities": 290,
+        "types": {
+          "DIMENSION": 11,
+          "INSERT": 59,
+          "LINE": 128,
+          "ARC": 4,
+          "LWPOLYLINE": 26,
+          "HATCH": 1,
+          "TEXT": 61
+        },
+        "errors": 0,
+        "fixes": 0,
+        "source_cjk": 91,
+        "source_unique": 73,
+        "matched_unique": 73,
+        "cjk_multiset_covered": 91,
+        "dxfcjk": 91,
+        "source_phrases": 27,
+        "matched_phrases": 27,
+        "native_dims": 11,
+        "numeric_dims": 11,
+        "mismatches": 0,
+        "reported_warnings": [
+          "检测到公制比例标注 1:3（1 处）。"
+        ],
+        "page_measurement_factors": [
+          {
+            "page": 1,
+            "geometry_mm_per_pt": 1.05833438,
+            "default_dimlfac": 1.0,
+            "local_scale_dimensions": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "cn_18",
+      "source": "lower_square_tube_straight.pdf",
+      "before": {
+        "version": "AC1032",
+        "sha": "143c9344ca4eecf648406c8bcd72cc1556b357605f7a031166d999daca838570",
+        "seconds": 0.1125,
+        "entities": 117,
+        "types": {
+          "DIMENSION": 1,
+          "LINE": 50,
+          "LWPOLYLINE": 6,
+          "HATCH": 1,
+          "TEXT": 59
+        },
+        "errors": 0,
+        "fixes": 0,
+        "source_cjk": 92,
+        "source_unique": 72,
+        "matched_unique": 72,
+        "cjk_multiset_covered": 92,
+        "dxfcjk": 92,
+        "source_phrases": 27,
+        "matched_phrases": 27,
+        "native_dims": 1,
+        "numeric_dims": 1,
+        "mismatches": 0,
+        "reported_warnings": [
+          "检测到公制比例标注 1:3（1 处）。"
+        ],
+        "page_measurement_factors": [
+          {
+            "page": 1,
+            "geometry_mm_per_pt": 1.05833333,
+            "default_dimlfac": 1.0,
+            "local_scale_dimensions": 0
+          }
+        ]
+      },
+      "after": {
+        "version": "AC1032",
+        "sha": "143c9344ca4eecf648406c8bcd72cc1556b357605f7a031166d999daca838570",
+        "seconds": 0.0954,
+        "entities": 117,
+        "types": {
+          "DIMENSION": 1,
+          "LINE": 50,
+          "LWPOLYLINE": 6,
+          "HATCH": 1,
+          "TEXT": 59
+        },
+        "errors": 0,
+        "fixes": 0,
+        "source_cjk": 92,
+        "source_unique": 72,
+        "matched_unique": 72,
+        "cjk_multiset_covered": 92,
+        "dxfcjk": 92,
+        "source_phrases": 27,
+        "matched_phrases": 27,
+        "native_dims": 1,
+        "numeric_dims": 1,
+        "mismatches": 0,
+        "reported_warnings": [
+          "检测到公制比例标注 1:3（1 处）。"
+        ],
+        "page_measurement_factors": [
+          {
+            "page": 1,
+            "geometry_mm_per_pt": 1.05833333,
+            "default_dimlfac": 1.0,
+            "local_scale_dimensions": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "cn_19",
+      "source": "m78_to_m56_adapter_ring.pdf",
+      "before": {
+        "version": "AC1032",
+        "sha": "785748de4369e58cddabfc718e2b814a54c738b4ca52571d82a3c5e8810902e2",
+        "seconds": 0.2079,
+        "entities": 262,
+        "types": {
+          "DIMENSION": 5,
+          "INSERT": 24,
+          "LINE": 122,
+          "CIRCLE": 5,
+          "ARC": 5,
+          "LWPOLYLINE": 32,
+          "TEXT": 69
+        },
+        "errors": 0,
+        "fixes": 0,
+        "source_cjk": 98,
+        "source_unique": 82,
+        "matched_unique": 82,
+        "cjk_multiset_covered": 98,
+        "dxfcjk": 98,
+        "source_phrases": 29,
+        "matched_phrases": 29,
+        "native_dims": 5,
+        "numeric_dims": 5,
+        "mismatches": 1,
+        "reported_warnings": [
+          "检测到公制比例标注 1:1（1 处）。"
+        ],
+        "page_measurement_factors": [
+          {
+            "page": 1,
+            "geometry_mm_per_pt": 0.35283743,
+            "default_dimlfac": 1.0,
+            "local_scale_dimensions": 0
+          }
+        ]
+      },
+      "after": {
+        "version": "AC1032",
+        "sha": "785748de4369e58cddabfc718e2b814a54c738b4ca52571d82a3c5e8810902e2",
+        "seconds": 0.1706,
+        "entities": 259,
+        "types": {
+          "DIMENSION": 4,
+          "INSERT": 24,
+          "LINE": 122,
+          "CIRCLE": 5,
+          "ARC": 5,
+          "LWPOLYLINE": 30,
+          "TEXT": 69
+        },
+        "errors": 0,
+        "fixes": 0,
+        "source_cjk": 98,
+        "source_unique": 82,
+        "matched_unique": 82,
+        "cjk_multiset_covered": 98,
+        "dxfcjk": 98,
+        "source_phrases": 29,
+        "matched_phrases": 29,
+        "native_dims": 4,
+        "numeric_dims": 4,
+        "mismatches": 0,
+        "reported_warnings": [
+          "检测到公制比例标注 1:1（1 处）。"
+        ],
+        "page_measurement_factors": [
+          {
+            "page": 1,
+            "geometry_mm_per_pt": 0.35283743,
+            "default_dimlfac": 1.0,
+            "local_scale_dimensions": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "cn_20",
+      "source": "steel_tube_mount_tab.pdf",
+      "before": {
+        "version": "AC1032",
+        "sha": "0381fe55d67101a5ea2f3d4dc8af4f23e2781a29ddb2be08c97effd0d30acf46",
+        "seconds": 0.1401,
+        "entities": 169,
+        "types": {
+          "DIMENSION": 7,
+          "INSERT": 11,
+          "LINE": 70,
+          "CIRCLE": 4,
+          "ARC": 2,
+          "LWPOLYLINE": 15,
+          "HATCH": 1,
+          "TEXT": 59
+        },
+        "errors": 0,
+        "fixes": 0,
+        "source_cjk": 94,
+        "source_unique": 72,
+        "matched_unique": 72,
+        "cjk_multiset_covered": 94,
+        "dxfcjk": 94,
+        "source_phrases": 28,
+        "matched_phrases": 28,
+        "native_dims": 7,
+        "numeric_dims": 7,
+        "mismatches": 0,
+        "reported_warnings": [
+          "检测到公制比例标注 1:1（1 处）。"
+        ],
+        "page_measurement_factors": [
+          {
+            "page": 1,
+            "geometry_mm_per_pt": 0.35299374,
+            "default_dimlfac": 1.0,
+            "local_scale_dimensions": 0
+          }
+        ]
+      },
+      "after": {
+        "version": "AC1032",
+        "sha": "0381fe55d67101a5ea2f3d4dc8af4f23e2781a29ddb2be08c97effd0d30acf46",
+        "seconds": 0.1084,
+        "entities": 169,
+        "types": {
+          "DIMENSION": 7,
+          "INSERT": 11,
+          "LINE": 70,
+          "CIRCLE": 4,
+          "ARC": 2,
+          "LWPOLYLINE": 15,
+          "HATCH": 1,
+          "TEXT": 59
+        },
+        "errors": 0,
+        "fixes": 0,
+        "source_cjk": 94,
+        "source_unique": 72,
+        "matched_unique": 72,
+        "cjk_multiset_covered": 94,
+        "dxfcjk": 94,
+        "source_phrases": 28,
+        "matched_phrases": 28,
+        "native_dims": 7,
+        "numeric_dims": 7,
+        "mismatches": 0,
+        "reported_warnings": [
+          "检测到公制比例标注 1:1（1 处）。"
+        ],
+        "page_measurement_factors": [
+          {
+            "page": 1,
+            "geometry_mm_per_pt": 0.35299374,
+            "default_dimlfac": 1.0,
+            "local_scale_dimensions": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "cn_21",
+      "source": "upper_square_frame.pdf",
+      "before": {
+        "version": "AC1032",
+        "sha": "aac11ce8d0a7fcd293a45279cde0f65d042498a8baddf97f675ba487dfcce595",
+        "seconds": 0.2132,
+        "entities": 185,
+        "types": {
+          "DIMENSION": 5,
+          "INSERT": 17,
+          "LINE": 72,
+          "LWPOLYLINE": 23,
+          "TEXT": 68
+        },
+        "errors": 0,
+        "fixes": 0,
+        "source_cjk": 119,
+        "source_unique": 87,
+        "matched_unique": 87,
+        "cjk_multiset_covered": 119,
+        "dxfcjk": 119,
+        "source_phrases": 30,
+        "matched_phrases": 30,
+        "native_dims": 5,
+        "numeric_dims": 5,
+        "mismatches": 0,
+        "reported_warnings": [
+          "检测到公制比例标注 1:5（1 处）。"
+        ],
+        "page_measurement_factors": [
+          {
+            "page": 1,
+            "geometry_mm_per_pt": 1.76388889,
+            "default_dimlfac": 1.0,
+            "local_scale_dimensions": 0
+          }
+        ]
+      },
+      "after": {
+        "version": "AC1032",
+        "sha": "aac11ce8d0a7fcd293a45279cde0f65d042498a8baddf97f675ba487dfcce595",
+        "seconds": 0.3188,
+        "entities": 185,
+        "types": {
+          "DIMENSION": 5,
+          "INSERT": 17,
+          "LINE": 72,
+          "LWPOLYLINE": 23,
+          "TEXT": 68
+        },
+        "errors": 0,
+        "fixes": 0,
+        "source_cjk": 119,
+        "source_unique": 87,
+        "matched_unique": 87,
+        "cjk_multiset_covered": 119,
+        "dxfcjk": 119,
+        "source_phrases": 30,
+        "matched_phrases": 30,
+        "native_dims": 5,
+        "numeric_dims": 5,
+        "mismatches": 0,
+        "reported_warnings": [
+          "检测到公制比例标注 1:5（1 处）。"
+        ],
+        "page_measurement_factors": [
+          {
+            "page": 1,
+            "geometry_mm_per_pt": 1.76388889,
+            "default_dimlfac": 1.0,
+            "local_scale_dimensions": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "cn_22",
+      "source": "gov_architecture.pdf",
+      "before": {
+        "version": "AC1032",
+        "sha": "ddc0cfb7519f3afcd0e00ae8eecb095dfef952464a2b46e66afc94d8d4f80b37",
+        "seconds": 96.2441,
+        "entities": 24951,
+        "types": {
+          "DIMENSION": 30,
+          "INSERT": 1754,
+          "LINE": 12888,
+          "CIRCLE": 129,
+          "ARC": 2910,
+          "LWPOLYLINE": 5124,
+          "HATCH": 2040,
+          "TEXT": 76
+        },
+        "errors": 0,
+        "fixes": 0,
+        "source_cjk": 327,
+        "source_unique": 141,
+        "matched_unique": 141,
+        "cjk_multiset_covered": 301,
+        "dxfcjk": 301,
+        "source_phrases": 56,
+        "matched_phrases": 53,
+        "native_dims": 30,
+        "numeric_dims": 30,
+        "mismatches": 25,
+        "reported_warnings": [
+          "检测到位图（复杂页轻量预检未精确计算覆盖率）：位图部分不会被转换。",
+          "检测到公制比例标注 1:500（1 处）。",
+          "比例冲突：图面标注 1:500（176.3889 mm/pt）与尺寸反推 0.4103 mm/pt 不一致，反推样本 30 个较充足，已保留尺寸反推比例，请复核图面标注是否为局部详图比例。"
+        ],
+        "page_measurement_factors": [
+          {
+            "page": 1,
+            "geometry_mm_per_pt": 0.4102999,
+            "default_dimlfac": 1.0,
+            "local_scale_dimensions": 0
+          }
+        ]
+      },
+      "after": {
+        "version": "AC1032",
+        "sha": "ddc0cfb7519f3afcd0e00ae8eecb095dfef952464a2b46e66afc94d8d4f80b37",
+        "seconds": 83.3358,
+        "entities": 26618,
+        "types": {
+          "INSERT": 1760,
+          "LINE": 14009,
+          "CIRCLE": 131,
+          "ARC": 3179,
+          "LWPOLYLINE": 5423,
+          "HATCH": 2040,
+          "TEXT": 76
+        },
+        "errors": 0,
+        "fixes": 0,
+        "source_cjk": 327,
+        "source_unique": 141,
+        "matched_unique": 141,
+        "cjk_multiset_covered": 301,
+        "dxfcjk": 301,
+        "source_phrases": 56,
+        "matched_phrases": 53,
+        "native_dims": 0,
+        "numeric_dims": 0,
+        "mismatches": 0,
+        "reported_warnings": [
+          "检测到位图（复杂页轻量预检未精确计算覆盖率）：位图部分不会被转换。",
+          "检测到公制比例标注 1:500（1 处）。",
+          "总平面图中 83 个无可信原始数字/比例/界线证据的候选标注保留源文字与矢量，不重建为原生尺寸。"
+        ],
+        "page_measurement_factors": [
+          {
+            "page": 1,
+            "geometry_mm_per_pt": 176.38888889,
+            "default_dimlfac": 1.0,
+            "local_scale_dimensions": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "cn_23",
+      "source": "gov_residential.pdf",
+      "before": {
+        "version": "AC1032",
+        "sha": "8a13bc7237a219032b5573cc41d7e2bc450a2d0d6f019d020ab811adb615be51",
+        "seconds": 45.5904,
+        "entities": 26498,
+        "types": {
+          "DIMENSION": 153,
+          "INSERT": 1613,
+          "LINE": 14618,
+          "CIRCLE": 29,
+          "ARC": 566,
+          "LWPOLYLINE": 7630,
+          "HATCH": 1623,
+          "TEXT": 266
+        },
+        "errors": 0,
+        "fixes": 0,
+        "source_cjk": 1558,
+        "source_unique": 355,
+        "matched_unique": 355,
+        "cjk_multiset_covered": 1558,
+        "dxfcjk": 1558,
+        "source_phrases": 138,
+        "matched_phrases": 130,
+        "native_dims": 153,
+        "numeric_dims": 100,
+        "mismatches": 70,
+        "reported_warnings": [
+          "检测到位图（复杂页轻量预检未精确计算覆盖率）：位图部分不会被转换。"
+        ],
+        "page_measurement_factors": [
+          {
+            "page": 1,
+            "geometry_mm_per_pt": 0.35277778,
+            "default_dimlfac": 4.6657,
+            "local_scale_dimensions": 0
+          }
+        ]
+      },
+      "after": {
+        "version": "AC1032",
+        "sha": "8a13bc7237a219032b5573cc41d7e2bc450a2d0d6f019d020ab811adb615be51",
+        "seconds": 42.1875,
+        "entities": 26558,
+        "types": {
+          "INSERT": 1658,
+          "LINE": 14736,
+          "CIRCLE": 29,
+          "ARC": 566,
+          "LWPOLYLINE": 7630,
+          "HATCH": 1623,
+          "TEXT": 316
+        },
+        "errors": 0,
+        "fixes": 0,
+        "source_cjk": 1558,
+        "source_unique": 355,
+        "matched_unique": 355,
+        "cjk_multiset_covered": 1558,
+        "dxfcjk": 1558,
+        "source_phrases": 138,
+        "matched_phrases": 130,
+        "native_dims": 0,
+        "numeric_dims": 0,
+        "mismatches": 0,
+        "reported_warnings": [
+          "检测到位图（复杂页轻量预检未精确计算覆盖率）：位图部分不会被转换。",
+          "总平面图中 431 个无可信原始数字/比例/界线证据的候选标注保留源文字与矢量，不重建为原生尺寸。"
+        ],
+        "page_measurement_factors": [
+          {
+            "page": 1,
+            "geometry_mm_per_pt": 0.35277778,
+            "default_dimlfac": 1.0,
+            "local_scale_dimensions": 0
+          }
+        ]
+      }
+    }
+  ],
+  "legacy_format_checks": [
+    {
+      "source": "cn_01.pdf",
+      "sha": "42cf98b4329ff85854b6da778e69d140f6f999aa2c22366347a7ad665c682f83",
+      "version": "AC1009",
+      "source_cjk": 127,
+      "source_unique": 76,
+      "matched_unique": 76,
+      "matched_phrases": 14,
+      "source_phrases": 14,
+      "errors": 0,
+      "fixes": 0
+    },
+    {
+      "source": "cn_01.pdf",
+      "sha": "42cf98b4329ff85854b6da778e69d140f6f999aa2c22366347a7ad665c682f83",
+      "version": "AC1015",
+      "source_cjk": 127,
+      "source_unique": 76,
+      "matched_unique": 76,
+      "matched_phrases": 14,
+      "source_phrases": 14,
+      "errors": 0,
+      "fixes": 0
+    },
+    {
+      "source": "cn_04.pdf",
+      "sha": "f4031a18d624fac913cd94b534bd0d809ca4a365876ecabadcd9ea1b2a402be2",
+      "version": "AC1009",
+      "source_cjk": 135,
+      "source_unique": 77,
+      "matched_unique": 77,
+      "matched_phrases": 35,
+      "source_phrases": 35,
+      "errors": 0,
+      "fixes": 0
+    },
+    {
+      "source": "cn_04.pdf",
+      "sha": "f4031a18d624fac913cd94b534bd0d809ca4a365876ecabadcd9ea1b2a402be2",
+      "version": "AC1015",
+      "source_cjk": 135,
+      "source_unique": 77,
+      "matched_unique": 77,
+      "matched_phrases": 35,
+      "source_phrases": 35,
+      "errors": 0,
+      "fixes": 0
+    },
+    {
+      "source": "cn_16.pdf",
+      "sha": "25c36213fb3a6d86fabf0e72f28c06973b40d0fe6fe237363d390118430126b5",
+      "version": "AC1009",
+      "source_cjk": 96,
+      "source_unique": 74,
+      "matched_unique": 74,
+      "matched_phrases": 30,
+      "source_phrases": 30,
+      "errors": 0,
+      "fixes": 0
+    },
+    {
+      "source": "cn_16.pdf",
+      "sha": "25c36213fb3a6d86fabf0e72f28c06973b40d0fe6fe237363d390118430126b5",
+      "version": "AC1015",
+      "source_cjk": 96,
+      "source_unique": 74,
+      "matched_unique": 74,
+      "matched_phrases": 30,
+      "source_phrases": 30,
+      "errors": 0,
+      "fixes": 0
+    }
+  ],
+  "prior_metric_controls": [
+    {
+      "source": "50mmTubeAdapterFlange",
+      "sha": "5d3142a85af620c41e22ac00e20cdfc12a8478430936f59f76038a538d89c522",
+      "before": 2,
+      "after": 2,
+      "label_measurements_equal_at_4_decimals": true,
+      "audit_errors": 0,
+      "audit_fixes": 0
+    },
+    {
+      "source": "BlowerOutlet",
+      "sha": "c8b07157f3b40ef8d2dc18ae915d4f7244479ea6219d4fe3e8bb6ef1fedea1bc",
+      "before": 8,
+      "after": 8,
+      "label_measurements_equal_at_4_decimals": true,
+      "audit_errors": 0,
+      "audit_fixes": 0
+    },
+    {
+      "source": "BuildCylinder_v2",
+      "sha": "1d83114c890b9fa3864d94108149aa117ac2286cb1a8d14ef5a9cc087064e29e",
+      "before": 9,
+      "after": 9,
+      "label_measurements_equal_at_4_decimals": true,
+      "audit_errors": 0,
+      "audit_fixes": 0
+    },
+    {
+      "source": "DispenserShaft_v6",
+      "sha": "e5d57d66cae6ca7bbb2956249e89c11db91d4ea3e258f48658af191e926870c9",
+      "before": 2,
+      "after": 2,
+      "label_measurements_equal_at_4_decimals": true,
+      "audit_errors": 0,
+      "audit_fixes": 0
+    },
+    {
+      "source": "InletBox",
+      "sha": "1ba3334cd127cf42e5047622d75d9a6af6e66f9b7ef03b60370a1a70312ae115",
+      "before": 6,
+      "after": 6,
+      "label_measurements_equal_at_4_decimals": true,
+      "audit_errors": 0,
+      "audit_fixes": 0
+    },
+    {
+      "source": "MainPlatform_Loop2",
+      "sha": "0c48f8b515b70fd843eac7053ccc82e3c8ee4c6413b837efbca4f4fde982bea7",
+      "before": 0,
+      "after": 0,
+      "label_measurements_equal_at_4_decimals": true,
+      "audit_errors": 0,
+      "audit_fixes": 0
+    },
+    {
+      "source": "MultiRecoater",
+      "sha": "79119d541fadeb1db6e829d4e2a80ce2e63eda02fd9b7ff10f05e51cb2b5b87d",
+      "before": 24,
+      "after": 24,
+      "label_measurements_equal_at_4_decimals": true,
+      "audit_errors": 0,
+      "audit_fixes": 0
+    },
+    {
+      "source": "PowderValveFitting_x2",
+      "sha": "243821e4bb9e173dc962f3d00d6a662eec09e8c1d7a21bd2e37f499c27f5f4e8",
+      "before": 5,
+      "after": 5,
+      "label_measurements_equal_at_4_decimals": true,
+      "audit_errors": 0,
+      "audit_fixes": 0
+    },
+    {
+      "source": "Z-axis_BottomPlate",
+      "sha": "066ed91474bb74b652451a34c6b9f5b719d23dba56043b8ba6aa8f5b7479cf15",
+      "before": 1,
+      "after": 1,
+      "label_measurements_equal_at_4_decimals": true,
+      "audit_errors": 0,
+      "audit_fixes": 0
+    },
+    {
+      "source": "optics_OF-AD-MCH-M45",
+      "sha": "b9d79423512d6de730185a5f94a6af97bae5cdbab0fc2b82484ee79a69a75539",
+      "before": 14,
+      "after": 14,
+      "label_measurements_equal_at_4_decimals": true,
+      "audit_errors": 0,
+      "audit_fixes": 0
+    },
+    {
+      "source": "optics_OF-AD-SM2-TL-OLYMPUS",
+      "sha": "4b80fbc4fa50c86ae35191371ad9a1f824fdebe2de664ee595d4f58670a9532a",
+      "before": 9,
+      "after": 9,
+      "label_measurements_equal_at_4_decimals": true,
+      "audit_errors": 0,
+      "audit_fixes": 0
+    },
+    {
+      "source": "optics_OF-LL-65",
+      "sha": "7225288bd15118f2f7024e7b89fc73f3f47d5cf67f4535e758d2a91ab77bdde1",
+      "before": 27,
+      "after": 27,
+      "label_measurements_equal_at_4_decimals": true,
+      "audit_errors": 0,
+      "audit_fixes": 0
+    },
+    {
+      "source": "optics_OF-PP-SM30",
+      "sha": "012d1577fba1ee235f948d5dc568233ce5e85163b6bbf999b7337a30fbeee1fe",
+      "before": 4,
+      "after": 4,
+      "label_measurements_equal_at_4_decimals": true,
+      "audit_errors": 0,
+      "audit_fixes": 0
+    }
+  ]
+}

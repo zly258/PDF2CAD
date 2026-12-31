@@ -86,8 +86,11 @@ def is_garbled_cid_text(text, fontname=""):
     max_run = 1
     curr_run = 1
     adj_pairs = 0
-    for i in range(1, n_cjk):
-        if cjk[i] == cjk[i - 1]:
+    # Keep separators: e.g. 双X双Y双Z is not a run of three 双;
+    # stripping Latin identifiers caused valid Chinese engineering notes to
+    # be flagged as corrupted CID text and discarded.
+    for i in range(1, len(s)):
+        if _is_cjk_ideograph(s[i]) and s[i] == s[i - 1]:
             curr_run += 1
             if curr_run > max_run:
                 max_run = curr_run
@@ -102,11 +105,22 @@ def is_garbled_cid_text(text, fontname=""):
         return True
 
     uniq_ratio = len(set(cjk)) / float(n_cjk)
-    if n_cjk >= 6 and uniq_ratio <= 0.45:
+    if n_cjk >= 6 and uniq_ratio <= 0.45 and adj_pairs >= 1:
         return True
     if is_subset_fontname(fontname) and n_cjk >= 4 and uniq_ratio <= 0.50 and adj_pairs >= 1:
         return True
     return False
+
+
+def _font_source_key(record):
+    """Resource identity, not a potentially shared display/BaseFont name."""
+    name = _normalize_font_key(record.get("fontname", ""))
+    identity = record.get("font_identity")
+    return name if identity is None else (name, identity)
+
+
+def _font_source_name(key):
+    return key[0] if isinstance(key, tuple) else key
 
 
 def detect_untrusted_cid_fonts(raw_chars, text_groups):
@@ -124,8 +138,8 @@ def detect_untrusted_cid_fonts(raw_chars, text_groups):
     font_uni_to_cids = defaultdict(lambda: defaultdict(set))
 
     for ch in (raw_chars or ()):
-        fn = _normalize_font_key(ch.get("fontname", ""))
-        if not fn:
+        fn = _font_source_key(ch)
+        if not _font_source_name(fn):
             continue
         txt = str(ch.get("text") or "")
         cid = ch.get("cid")
@@ -138,7 +152,7 @@ def detect_untrusted_cid_fonts(raw_chars, text_groups):
     for fn, total in font_char_total.items():
         if total <= 0:
             continue
-        is_sub = is_subset_fontname(fn)
+        is_sub = is_subset_fontname(_font_source_name(fn))
         if is_sub and (font_bad_chars[fn] / float(total)) >= 0.15:
             untrusted.add(fn)
             continue
@@ -153,18 +167,18 @@ def detect_untrusted_cid_fonts(raw_chars, text_groups):
     font_cjk_groups = defaultdict(int)
     font_garbled_groups = defaultdict(int)
     for g in (text_groups or ()):
-        fn = _normalize_font_key(g.get("fontname", ""))
+        fn = _font_source_key(g)
         txt = str(g.get("text") or "")
         has_cjk = any(_is_cjk_ideograph(c) for c in txt)
         if has_cjk and fn:
             font_cjk_groups[fn] += 1
-        if is_garbled_cid_text(txt, fontname=fn):
+        if is_garbled_cid_text(txt, fontname=_font_source_name(fn)):
             g["is_garbled_cid"] = True
             if fn:
                 font_garbled_groups[fn] += 1
 
     for fn, bad_g in font_garbled_groups.items():
-        if not is_subset_fontname(fn):
+        if not is_subset_fontname(_font_source_name(fn)):
             continue
         tot_g = max(font_cjk_groups.get(fn, 0), bad_g)
         if bad_g >= 2 or (tot_g <= 3 and bad_g >= 1) or (tot_g > 0 and bad_g / float(tot_g) >= 0.20):

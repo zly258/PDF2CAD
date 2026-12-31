@@ -19,7 +19,7 @@ import re
 import pdfplumber
 import numpy as np
 
-from .cid_font_fallback import _normalize_font_key, detect_untrusted_cid_fonts
+from .cid_font_fallback import _font_source_key, detect_untrusted_cid_fonts
 from .encoding import (
     GDT_SYMBOL_MAP,
     auto_fix_pdf_mojibake,
@@ -197,6 +197,7 @@ def _extract_page_chars_fast(pdf_path, page_index=0):
             def __init__(self, rsrcmgr, pageno=1, laparams=None):
                 super().__init__(rsrcmgr, pageno=pageno, laparams=laparams)
                 self._next_char_explicit_pos = True
+                self._font_refs = {}
 
             def render_string_horizontal(
                 self, seq, matrix, pos, font, fontsize, scaling,
@@ -241,6 +242,10 @@ def _extract_page_chars_fast(pdf_path, page_index=0):
                     item = objs[-1]
                     if isinstance(item, LTChar):
                         item._pdf_cid = cid
+                        # Multiple Type3/Type0 font resources can reuse one
+                        # display name but have independent character codes.
+                        self._font_refs[id(font)] = font
+                        item._pdf_font_identity = id(font)
                         item._pdf_fontsize = float(fontsize)
                         item._pdf_scaling = float(scaling)
                         item._pdf_rise = float(rise)
@@ -268,6 +273,7 @@ def _extract_page_chars_fast(pdf_path, page_index=0):
                     "height": obj.height,
                     "fontname": obj.fontname,
                     "cid": getattr(obj, "_pdf_cid", None),
+                    "font_identity": getattr(obj, "_pdf_font_identity", None),
                     "fontsize": getattr(obj, "_pdf_fontsize", None),
                     "scaling": getattr(obj, "_pdf_scaling", None),
                     "rise": getattr(obj, "_pdf_rise", None),
@@ -349,6 +355,7 @@ def extract_sorted_pdf_texts(pdf_path, bt_records, escaped_slashes=None, all_str
             raw_chars = p.chars
         char_items = []
         seen_char_pos = set()
+        cjk_overprints = defaultdict(list)
 
         # 预排序 bt_records 按 x 坐标，用二分 + 剪枝加速最近图层归属查询（从 O(G*B) 降至 O(G*log B)）
         bt_sorted = sorted(bt_records, key=lambda r: r[0]) if bt_records else []
@@ -427,6 +434,22 @@ def extract_sorted_pdf_texts(pdf_path, bt_records, escaped_slashes=None, all_str
             seen_char_pos.add(dedup_key)
 
             color = _normalize_ncolor(ch.get("non_stroking_color"))
+            # Real manufacturing title blocks may overprint an identical
+            # Chinese glyph to mimic bold (e.g. two origins 0.24 pt apart).
+            # Require same source font/CID, color, angle and glyph extent;
+            # otherwise leave the original glyphs alone.
+            if len(c_txt) == 1 and '\u3400' <= c_txt <= '\u9fff' and ch.get('cid') is not None:
+                cell = 0.35
+                ix, iy = math.floor(e / cell), math.floor(f_mat / cell)
+                identity = (_font_source_key(ch), ch['cid'], c_txt, round(angle, 2), color)
+                near = min(cell, font_h * 0.04)
+                if any(math.hypot(e - px, f_mat - py) <= near
+                       and abs(font_h - ph) <= 0.02 * font_h
+                       and abs(char_w - pw) <= 0.02 * max(char_w, 1e-6)
+                       for dx in (-1, 0, 1) for dy in (-1, 0, 1)
+                       for px, py, ph, pw in cjk_overprints.get((identity, ix + dx, iy + dy), ())):
+                    continue
+                cjk_overprints[(identity, ix, iy)].append((e, f_mat, font_h, char_w))
             along = e * cos_r + f_mat * sin_r
             perp = -e * sin_r + f_mat * cos_r
             char_items.append({
@@ -441,6 +464,7 @@ def extract_sorted_pdf_texts(pdf_path, bt_records, escaped_slashes=None, all_str
                 "perp": perp,
                 "color": color,
                 "fontname": str(ch.get("fontname", "") or ""),
+                "font_identity": ch.get("font_identity"),
                 "cid": ch.get("cid"),
                 "matrix": ch.get("matrix"),
                 "fontsize": ch.get("fontsize"),
@@ -586,8 +610,8 @@ def extract_sorted_pdf_texts(pdf_path, bt_records, escaped_slashes=None, all_str
             for c in cluster:
                 fn_c = c.get("fontname") or ""
                 if fn_c:
-                    fn_counts[fn_c] += 1
-            dom_font = max(fn_counts.items(), key=lambda kv: kv[1])[0] if fn_counts else ""
+                    fn_counts[(fn_c, c.get("font_identity"))] += 1
+            dom_font, dom_identity = max(fn_counts.items(), key=lambda kv: kv[1])[0] if fn_counts else ("", None)
             out_groups.append({
                 "text": raw_str,
                 "x": sx,
@@ -602,10 +626,12 @@ def extract_sorted_pdf_texts(pdf_path, bt_records, escaped_slashes=None, all_str
                 "layer": layer,
                 "stream_pos": best_bt[3],
                 "fontname": dom_font,
+                "font_identity": dom_identity,
                 "chars": [
                     {
                         "text": c["txt"],
                         "fontname": c.get("fontname", ""),
+                        "font_identity": c.get("font_identity"),
                         "cid": c.get("cid"),
                         "matrix": c.get("matrix"),
                         "fontsize": c.get("fontsize"),
@@ -625,8 +651,8 @@ def extract_sorted_pdf_texts(pdf_path, bt_records, escaped_slashes=None, all_str
         # 识别 ToUnicode 塌缩/损坏的子集化 CID 字体并标记不可信文本组
         untrusted_fonts = detect_untrusted_cid_fonts(raw_chars, out_groups)
         for g in out_groups:
-            fn_norm = _normalize_font_key(g.get("fontname", ""))
-            g["cid_untrusted"] = bool(g.get("is_garbled_cid") or (fn_norm and fn_norm in untrusted_fonts))
+            g["cid_untrusted"] = bool(g.get("is_garbled_cid") or _font_source_key(g) in untrusted_fonts
+                                      or any(_font_source_key(c) in untrusted_fonts for c in g.get("chars", ())))
     finally:
         if close_doc and doc is not None:
             try:

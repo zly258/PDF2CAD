@@ -2,6 +2,8 @@
 
 [中文](FIDELITY_VALIDATION.md) · [Pinned new sources, licenses and SHA256](validation/fidelity-sources.json) · [Independent read-back data and timings](validation/fidelity-results.json) · [Previous cross-industry validation](INDUSTRY_VALIDATION.en.md) · [Manufacturing validation](VALIDATION_REPORT.en.md)
 
+[Subsequent dimension association and multi-page scaling validation](METRIC_VALIDATION.en.md)
+
 ## Actual findings and verification
 
 **13 new genuine PDFs, 19 pages**, spanning water machinery, municipal architecture, hydroponic electronics, scientific optics and CNC. In addition, ten historical problem drawings and nine DTU manufacturing PDFs (18 pages) were retested. All new inputs produced an independently readable DXF, with zero ezdxf audit errors/fixes. Mixed raster/vector documents only convert the vector portion: this is **not complete-drawing success**. A = prior repository code, B = updated candidate, same exact vector mode, CID OCR disabled, AC1032. No synthetic drawing used to inflate sample counts.

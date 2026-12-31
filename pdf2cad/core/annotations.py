@@ -1316,6 +1316,158 @@ def _resolve_arch_true_scale(scale_ratios, auto_scale, dim_scale, enabled=True):
     return auto_scale, None
 
 
+def _linear_definition_span_pt(d):
+    """Measure actual DXF definition points, never the label or guessed span."""
+    if d.get("kind") not in ("LINEAR", "ALIGNED"):
+        return None
+    p0, p1 = d["defpoint1"], d["defpoint2"]
+    dx, dy = p1[0] - p0[0], p1[1] - p0[1]
+    if d["kind"] == "ALIGNED":
+        return math.hypot(dx, dy)
+    angle = math.radians(d["dim_angle_deg"])
+    return abs(dx * math.cos(angle) + dy * math.sin(angle))
+
+
+def _metric_value_matches(value, span_pt, scale, relative=0.025):
+    return (value is not None and span_pt is not None and span_pt > 1e-6
+            and math.isfinite(scale) and scale > 0
+            and abs(value - span_pt * scale) <= max(0.05, value * relative))
+
+
+def _source_local_scales(dims, texts, page_size_pt, check_scale):
+    """Assign only independently evidenced, explicit local metric scales.
+
+    Keep the printed geometry in its original page arrangement. A different
+    source scale label must be spatially unambiguous and corroborated by
+    at least two different numeric spans close to that same label. Never
+    derive a factor from the individual dimension's nominal text.
+    """
+    if not page_size_pt:
+        return {}
+    anchors = []
+    for t in texts:
+        labels = detect_metric_scale_labels([t])
+        if not labels:
+            continue
+        xy = (t.get("cx"), t.get("cy"))
+        if any(x is None or not math.isfinite(x) for x in xy):
+            continue
+        scale = float(labels[0]["factor"]) * 25.4 / 72.0
+        if scale > 0:
+            anchors.append((xy, scale))
+    if len({round(a[1], 5) for a in anchors}) < 2:
+        return {}
+    diag = math.hypot(*page_size_pt)
+    votes = {}
+    for d in dims:
+        if not d.get("_pending_texts") or d.get("text_pos_direct") is None:
+            continue
+        span = _linear_definition_span_pt(d)
+        val = parse_dimension_numeric_value(d.get("text") or "")
+        if val is None or span is None or span <= 1e-6:
+            continue
+        if not any(parse_dimension_numeric_value(texts[i].get("text") or "") == val
+                   for i in d["_pending_texts"] if 0 <= i < len(texts)):
+            continue
+        if not d.get("ext_lines"):
+            continue
+        tip_span = math.dist(d["t1"], d["t2"])
+        if abs(tip_span - span) > max(0.02, 0.01 * span):
+            continue
+        # Numeric matches at main scale do not need local override.
+        if _metric_value_matches(val, span, check_scale):
+            continue
+        pt = (0.5 * (d["t1"][0] + d["t2"][0]), 0.5 * (d["t1"][1] + d["t2"][1]))
+        ranked = sorted((math.dist(pt, xy), i, sc) for i, (xy, sc) in enumerate(anchors))
+        nearest, idx, local = ranked[0]
+        rival = next((r[0] for r in ranked if abs(r[2] / local - 1.0) > 0.005), float("inf"))
+        if nearest > 0.30 * diag or nearest > 0.8 * rival:
+            continue
+        if abs(local / check_scale - 1.0) < 0.05:
+            continue
+        if not _metric_value_matches(val, span, local, relative=0.01):
+            continue
+        votes.setdefault(idx, []).append((d, val, span, local))
+    out = {}
+    for group in votes.values():
+        # Two different actual measurements, not duplicates of one mark.
+        if len({round(v[1], 5) for v in group}) < 2 or len({round(v[2], 3) for v in group}) < 2:
+            continue
+        for d, _, _, local in group:
+            out[id(d)] = local
+    return out
+
+
+def _repair_or_reject_metric_sources(dims, texts, check_scale, used_text_indices):
+    """Resolve a wrong nearby source label only with independent scale and
+    a uniquely matching original text aligned to its arrow axis. Uncertain
+    pairs are demoted to original primitives by the caller.
+    """
+    supported = []
+    for d in dims:
+        val = parse_dimension_numeric_value(d.get("text") or "")
+        span = _linear_definition_span_pt(d)
+        if d.get("_pending_texts") and _metric_value_matches(val, span, check_scale):
+            supported.append(val)
+    if len(set(round(x, 4) for x in supported)) < 2:
+        return dims, [], 0
+    kept, rejected, repaired = [], [], 0
+    for d in dims:
+        span = _linear_definition_span_pt(d)
+        val = parse_dimension_numeric_value(d.get("text") or "")
+        if span is None or val is None or not d.get("_pending_texts") or _metric_value_matches(val, span, check_scale):
+            kept.append(d)
+            continue
+        # Only repair a simple source string; never transplant a tolerance,
+        # diameter, thread or multi-line callout to another geometric span.
+        old = str(d.get("text", "")).strip()
+        simple = re.fullmatch(r"[0-9]+(?:[.,][0-9]+)?", old) is not None
+        if simple and len(d["_pending_texts"]) == 1 and not d.get("extra_texts") and span > 1e-6 and d.get("ext_lines"):
+            p0, p1 = d["t1"], d["t2"]
+            axis_len = math.dist(p0, p1)
+            if axis_len > 1e-6 and abs(axis_len-span) <= max(0.02, 0.01*span):
+                ux, uy = (p1[0]-p0[0])/axis_len, (p1[1]-p0[1])/axis_len
+                mx, my = (p0[0]+p1[0])*0.5, (p0[1]+p1[1])*0.5
+                candidates = []
+                prior_id = d["_pending_texts"][0]
+                old_t = texts[prior_id]
+                old_perp = abs(-(old_t.get("cx", mx)-mx)*uy + (old_t.get("cy", my)-my)*ux)
+                for i, t in enumerate(texts):
+                    if i in used_text_indices or t.get("layer") != d.get("layer"):
+                        continue
+                    raw = str(t.get("text", "")).strip()
+                    if not re.fullmatch(r"[0-9]+(?:[.,][0-9]+)?", raw):
+                        continue
+                    v = parse_dimension_numeric_value(raw)
+                    if not _metric_value_matches(v, span, check_scale, relative=0.005):
+                        continue
+                    if abs((t.get("angle", 0.0) - d.get("angle_deg", 0.0) + 90.0) % 180.0 - 90.0) > 8.0:
+                        continue
+                    dx, dy = t["cx"]-mx, t["cy"]-my
+                    along, perp = abs(dx*ux + dy*uy), abs(-dx*uy + dy*ux)
+                    h = max(1.0, t.get("font_h", 0.0))
+                    if perp > 0.8*h or old_perp-perp < 0.25*h or along > axis_len*0.5 + 2.0*h:
+                        continue
+                    candidates.append((i, t))
+                if len(candidates) == 1:
+                    i, t = candidates[0]
+                    old_id = d["_pending_texts"][0]
+                    used_text_indices.discard(old_id)
+                    used_text_indices.add(i)
+                    d["_pending_texts"] = [i]
+                    d["text"] = t["text"]
+                    d["text_pos_direct"] = (t["x"], t["y"], t["font_h"]*0.65)
+                    d["angle_deg"] = t["angle"]
+                    d["text_bbox"] = (min(t["x"], t["end_x"]), min(t["y"], t["end_y"]),
+                                      max(t["x"], t["end_x"]) + (t["font_h"] if abs(abs(t["angle"])-90)<10 else 0),
+                                      max(t["y"], t["end_y"]) + (t["font_h"] if abs(t["angle"])<10 else 0))
+                    repaired += 1
+                    kept.append(d)
+                    continue
+        rejected.append(d)
+    return kept, rejected, repaired
+
+
 def assemble_all_annotations(
     solids_pt,
     all_strokes_pt,
@@ -1799,10 +1951,13 @@ def assemble_all_annotations(
                 n1 = (p1[0] - t1[0]) * nx + (p1[1] - t1[1]) * ny
                 nmin, nmax = min(n0, n1), max(n0, n1)
                 if nmin - alen * 0.6 <= 0.0 <= nmax + alen * 0.6:
-                    if abs(u_pos) <= alen * 0.45:
-                        ext1_candidates.append((l_idx, p0, p1, d_curr, abs(u_pos)))
-                    elif abs(u_pos - dist_pt) <= alen * 0.45:
-                        ext2_candidates.append((l_idx, p0, p1, d_curr, abs(u_pos - dist_pt)))
+                    # For a very short dimension both endpoint windows
+                    # overlap. Assign the actual closest tip, not always t1.
+                    e1, e2 = abs(u_pos), abs(u_pos - dist_pt)
+                    if e1 <= e2 and e1 <= alen * 0.45:
+                        ext1_candidates.append((l_idx, p0, p1, d_curr, e1))
+                    elif e2 < e1 and e2 <= alen * 0.45:
+                        ext2_candidates.append((l_idx, p0, p1, d_curr, e2))
 
         ext_segs = []
         defpoint1, defpoint2 = t1, t2
@@ -2465,6 +2620,12 @@ def assemble_all_annotations(
         scale_info_out["scale_multi"] = bool(scale_multi)
     check_scale = auto_scale if arch_plot_n is not None else (dim_scale if dim_scale is not None else auto_scale)
 
+    local_scales = {}
+    if (fidelity_mode == "exact" and scale_multi and arch_true_enabled
+            and getattr(cfg, "user_scale", None) is None and explicit_scales
+            and not re.search(r"\b(?:DIMENSIONS\s+(?:ARE\s+)?IN\s+INCHES|UNITS\s*:?\s*INCHES)\b", source_title_text)):
+        local_scales = _source_local_scales(assembled_dims_pt, pdf_texts_pt, page_size_pt, check_scale)
+
     # 比例一致性过滤：尺寸文字数值与箭头距离的比值应与整页比例一致，
     # 偏离中位数 >40% 的多为误配对（文字配错箭头），剔除并保留其文字为独立 TEXT
     if len(scale_ratios) >= 5:
@@ -2472,7 +2633,7 @@ def assemble_all_annotations(
         _kept, _rejected = [], []
         for d in assembled_dims_pt:
             _v = parse_dimension_numeric_value(d.get('text') or '')
-            if d.get('spatial_fallback') and _v is not None and d.get('dist_pt', 0) > 1e-2:
+            if id(d) not in local_scales and d.get('spatial_fallback') and _v is not None and d.get('dist_pt', 0) > 1e-2:
                 _r = _v / d['dist_pt']
                 if abs(_r - _med_ratio) / _med_ratio > 0.40:
                     _rejected.append(d)
@@ -2517,6 +2678,8 @@ def assemble_all_annotations(
                 )
 
             def _ratio_plausible(d):
+                if id(d) in local_scales:
+                    return True
                 _txt = d.get('text') or ''
                 if "'" in _txt or '"' in _txt:
                     return True  # 英制尺寸文字（16' / 3'-1"）不按公制比例校验
@@ -2597,7 +2760,7 @@ def assemble_all_annotations(
     # Retain source text/lines for any local measurement that cannot be
     # represented honestly at the selected page scale; never guess a value.
     if scale_multi and check_scale and explicit_scales and all(
-        0.05 <= x['factor'] <= (20.0 if metric_mechanical_title else 5.0)
+        0.05 <= x['factor'] <= (1000.0 if fidelity_mode == "exact" else (20.0 if metric_mechanical_title else 5.0))
         for x in explicit_scales
     ):
         kept_multi = []
@@ -2606,8 +2769,8 @@ def assemble_all_annotations(
             value = parse_dimension_numeric_value(d.get('text') or '')
             if (d.get('kind') in ('LINEAR', 'ALIGNED')
                 and (d.get('_pending_texts') or (d.get('is_arch_tick') and value is None))):
-                expected = d['dist_pt'] * check_scale
-                if value is None or abs(value - expected) > max(0.05, expected * 0.025):
+                expected = (_linear_definition_span_pt(d) or 0.0) * check_scale
+                if id(d) not in local_scales and (value is None or abs(value - expected) > max(0.05, expected * 0.025)):
                     rejected_multi.append(d)
                     continue
             kept_multi.append(d)
@@ -2685,6 +2848,33 @@ def assemble_all_annotations(
                                                  used_solid_indices, used_pdf_text_indices)
             assembled_dims_pt = kept_metric
             scale_warnings.append(f'{len(rejected_metric)} 个公制标注的定义点测量值与源文字不一致或文字缺失，已保留原始文字和图线，需复核。')
+
+    # One independent declared scale (or a confirmed architecture-scale vote)
+    # and at least two distinct correctly matched original labels guard all
+    # sheet languages, not only English title-block text. Keep uncertain
+    # numeric measurements as source text/lines rather than false DIMENSIONs.
+    if (fidelity_mode == "exact" and not scale_multi and getattr(cfg, "user_scale", None) is None
+            and ((len(explicit_scales) == 1 and
+                  abs(check_scale / (float(explicit_scales[0]["factor"])*paper_scale) - 1.0) <= 0.05)
+                 or (est_plot_n is not None and len(valid_ratios) >= 3))
+            and not re.search(r"\b(?:DIMENSIONS\s+(?:ARE\s+)?IN\s+INCHES|UNITS\s*:?\s*INCHES)\b", source_title_text)):
+        kept, rejected, repaired = _repair_or_reject_metric_sources(
+            assembled_dims_pt, pdf_texts_pt, check_scale, used_pdf_text_indices)
+        if rejected:
+            _release_rejected_annotation_sources(kept, rejected, used_stroke_indices,
+                                                 used_solid_indices, used_pdf_text_indices)
+        assembled_dims_pt = kept
+        if rejected or repaired:
+            scale_warnings.append(f"{repaired} 个标注按同一比例及唯一近邻源文字校正；{len(rejected)} 个不一致标注保留原始图线与文字。")
+    local_count = 0
+    for d in assembled_dims_pt:
+        if id(d) in local_scales:
+            d["local_scale_mm_per_pt"] = local_scales[id(d)]
+            local_count += 1
+    if local_count:
+        scale_warnings.append(f"{local_count} 个标注有独立局部比例及多个不同实测数值支持，保持页内几何位置并设置各标注 DIMLFAC；不是局部几何自动恢复1:1。")
+    if isinstance(scale_info_out, dict):
+        scale_info_out["local_scale_dimensions"] = local_count
 
     # Outline reservations are scratch ownership for candidate arrows. Keep
     # only accepted dimension ownership and single arrows (processed by the

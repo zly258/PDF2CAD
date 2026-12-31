@@ -934,6 +934,9 @@ def _extract_single_pdf_page_entities(pdf_path, reader, page_index: int, cfg: En
             ],
             'is_arch_tick': bool(d.get('is_arch_tick', False)),
             'dimstyle': d.get('dimstyle', 'ARCH_TICK' if d.get('is_arch_tick') else 'STANDARD'),
+            # Every entity retains its own page measurement factor. A proven
+            # local view may differ, but paper geometry coordinates stay fixed.
+            'dimlfac': (d['local_scale_mm_per_pt'] / sc if d.get('local_scale_mm_per_pt') else dimlfac),
         })
 
     # 独立 SHX TEXT 在 annotations 中按 auto_scale 生成；手动比例与自动比例不一致时
@@ -1214,6 +1217,7 @@ def convert_vector_pdf_to_dxf(pdf_path, out_dxf_path, config: EngineConfig = Non
     scale_from_pt = cfg.user_scale or 1.0
     global_ltscale = round(max(0.1, min(1000.0, scale_from_pt / PT_TO_MM)), 4)
     global_dimlfac = 1.0
+    page_measurement_factors = []
     arch_plot_scale_n = None
     offset_x_mm = 0.0
 
@@ -1234,6 +1238,11 @@ def convert_vector_pdf_to_dxf(pdf_path, out_dxf_path, config: EngineConfig = Non
             scale_from_pt = page_res["scale_from_pt"]
             global_ltscale = page_res.get("ltscale", global_ltscale)
             global_dimlfac = page_res.get("dimlfac", global_dimlfac)
+            page_measurement_factors.append({
+                "page": p_idx + 1, "geometry_mm_per_pt": round(scale_from_pt, 8),
+                "default_dimlfac": float(global_dimlfac),
+                "local_scale_dimensions": int((page_res.get("scale_info") or {}).get("local_scale_dimensions", 0)),
+            })
             if page_res.get("arch_plot_scale_n") is not None:
                 arch_plot_scale_n = page_res.get("arch_plot_scale_n")
             all_warnings.extend(page_res.get("warnings", []))
@@ -1332,7 +1341,9 @@ def convert_vector_pdf_to_dxf(pdf_path, out_dxf_path, config: EngineConfig = Non
             except Exception:
                 pass
 
-    return _finalize_and_write_dxf(
+    if len({round(x["default_dimlfac"], 5) for x in page_measurement_factors}) > 1:
+        all_warnings.append("多页尺寸倍率不同：各原生标注保留所属页的 DIMLFAC，纸面几何仍保持原布局。")
+    result = _finalize_and_write_dxf(
         out_dxf_path, cfg, all_oc_layers,
         lines_out, exact_shx_lines_out, circles_out, arcs_out,
         polylines_out, exact_shx_polylines_out, solids_out, hatches_out,
@@ -1356,6 +1367,8 @@ def convert_vector_pdf_to_dxf(pdf_path, out_dxf_path, config: EngineConfig = Non
         scale_info=last_scale_info,
         dropped=total_dropped,
     )
+    result["page_measurement_factors"] = page_measurement_factors
+    return result
 
 
 def _finalize_and_write_dxf(

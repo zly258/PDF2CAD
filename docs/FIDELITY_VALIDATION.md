@@ -2,6 +2,8 @@
 
 [English](FIDELITY_VALIDATION.en.md) · [新样本来源、许可证及 SHA256](validation/fidelity-sources.json) · [实际独立读回、计时与逐尺寸数据](validation/fidelity-results.json) · [既有跨行业验证](INDUSTRY_VALIDATION.md) · [制造图验证](VALIDATION_REPORT.md)
 
+[尺寸关联与多页倍率的后续专项验证](METRIC_VALIDATION.md)
+
 ## 真实问题及验证结论
 
 对公开工程/开放硬件原始PDF进行同配置实测：新增 **13份、19页**，包括水利设备、市政建筑、水培控制、光学制造与CNC。另定向复验10份前期问题图纸、9份DTU制造图（18页）。所有新文件均生成可由独立ezdxf读取的DXF，审计0错误/0修复；部分图纸是位图+矢量混合，**仅转换矢量部分，不是整图成功**。A为本次改造前代码，B为当前候选，exact模式、关闭CID OCR、AC1032。没有使用合成图填充样本数量。

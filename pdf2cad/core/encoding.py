@@ -621,10 +621,16 @@ def parse_dimension_numeric_value(txt):
     """从尺寸文本（如 '107.5', '120±0.2', 'Φ180F7', '(15)'）提取用于比例标定的主数值。"""
     if not txt:
         return None
-    s = (str(txt).replace("%%c", "").replace("Φ", "")
-         .replace("Ø", "").replace("∅", "").replace("⌀", "").strip())
+    s = str(txt).strip()
     if s.startswith("(") and s.endswith(")"):
         s = s[1:-1].strip()
+    # A leading diameter symbol is legitimate measurement syntax. A
+    # symbol between digits means separate quantities/callouts, e.g.
+    # 2Φ30, 3Φ42 2Φ35; removing it would manufacture 230 or 342235.
+    diameter = r"(?:%%[cC]|[ΦØ∅⌀])"
+    s = re.sub(r"^" + diameter + r"\s*", "", s, count=1)
+    if re.search(diameter, s):
+        return None
     if any(k in s for k in ("X", "x", "°", "%%d", "/", "↧", "深", "均布")):
         return None
     # Several metric CAD exporters preserve a decimal comma (e.g. 117,53).

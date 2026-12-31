@@ -1,0 +1,349 @@
+[
+  {
+    "id": "arcblue_octagonal_base_frame",
+    "repo": "guansk/ArcBlue-HMT-Lite",
+    "revision": "8b5ed9b6e23af8c16be793d1557407da5425781e",
+    "licence": "CERN-OHL-S-2.0",
+    "license_url": "https://github.com/guansk/ArcBlue-HMT-Lite/blob/8b5ed9b6e23af8c16be793d1557407da5425781e/LICENSE-HARDWARE",
+    "industry": "fabricated telescope steel frame",
+    "path": "fabrication_drawings/octagonal_base_frame.pdf",
+    "sha256": "a6b923379a86263fc5e34f1cf048d450945ce1488ca5eedeea1bc7a152cad387",
+    "bytes": 117287,
+    "pages": 1,
+    "selected_pages": "all",
+    "path_counts": [
+      21
+    ],
+    "page_sizes": [
+      [
+        1190.550048828125,
+        841.8900146484375
+      ]
+    ],
+    "source_scale_tokens": [
+      [
+        "1:3"
+      ]
+    ],
+    "source_url": "https://github.com/guansk/ArcBlue-HMT-Lite/blob/8b5ed9b6e23af8c16be793d1557407da5425781e/fabrication_drawings/octagonal_base_frame.pdf",
+    "attribution": "ArcBlue HMT-Lite project / guansk",
+    "redistribution": "source and DXF not published; metrics and links only"
+  },
+  {
+    "id": "arcblue_upper_welding_jig",
+    "repo": "guansk/ArcBlue-HMT-Lite",
+    "revision": "8b5ed9b6e23af8c16be793d1557407da5425781e",
+    "licence": "CERN-OHL-S-2.0",
+    "license_url": "https://github.com/guansk/ArcBlue-HMT-Lite/blob/8b5ed9b6e23af8c16be793d1557407da5425781e/LICENSE-HARDWARE",
+    "industry": "fabricated telescope steel frame",
+    "path": "fabrication_drawings/upper_welding_jig.pdf",
+    "sha256": "4d0182fa0aa374d124a3dc812df7f0b400373a617ec75716d293b2197720dd77",
+    "bytes": 129910,
+    "pages": 1,
+    "selected_pages": "all",
+    "path_counts": [
+      61
+    ],
+    "page_sizes": [
+      [
+        1190.550048828125,
+        841.8900146484375
+      ]
+    ],
+    "source_scale_tokens": [
+      [
+        "1:2"
+      ]
+    ],
+    "source_url": "https://github.com/guansk/ArcBlue-HMT-Lite/blob/8b5ed9b6e23af8c16be793d1557407da5425781e/fabrication_drawings/upper_welding_jig.pdf",
+    "attribution": "ArcBlue HMT-Lite project / guansk",
+    "redistribution": "source and DXF not published; metrics and links only"
+  },
+  {
+    "id": "arcblue_mirror_cell_base",
+    "repo": "guansk/ArcBlue-HMT-Lite",
+    "revision": "8b5ed9b6e23af8c16be793d1557407da5425781e",
+    "licence": "CERN-OHL-S-2.0",
+    "license_url": "https://github.com/guansk/ArcBlue-HMT-Lite/blob/8b5ed9b6e23af8c16be793d1557407da5425781e/LICENSE-HARDWARE",
+    "industry": "fabricated telescope steel frame",
+    "path": "fabrication_drawings/mirror_cell_base.pdf",
+    "sha256": "d910c786db7740e3c8d85f7a7643e0c84e5f25d4e747e1650fb6c015e0163b12",
+    "bytes": 187947,
+    "pages": 1,
+    "selected_pages": "all",
+    "path_counts": [
+      605
+    ],
+    "page_sizes": [
+      [
+        1190.550048828125,
+        841.8900146484375
+      ]
+    ],
+    "source_scale_tokens": [
+      [
+        "1:3"
+      ]
+    ],
+    "source_url": "https://github.com/guansk/ArcBlue-HMT-Lite/blob/8b5ed9b6e23af8c16be793d1557407da5425781e/fabrication_drawings/mirror_cell_base.pdf",
+    "attribution": "ArcBlue HMT-Lite project / guansk",
+    "redistribution": "source and DXF not published; credited comparison render in source notices"
+  },
+  {
+    "id": "arcblue_base_mounting_plate_A",
+    "repo": "guansk/ArcBlue-HMT-Lite",
+    "revision": "8b5ed9b6e23af8c16be793d1557407da5425781e",
+    "licence": "CERN-OHL-S-2.0",
+    "license_url": "https://github.com/guansk/ArcBlue-HMT-Lite/blob/8b5ed9b6e23af8c16be793d1557407da5425781e/LICENSE-HARDWARE",
+    "industry": "fabricated telescope steel frame",
+    "path": "fabrication_drawings/base_mounting_plate_A.pdf",
+    "sha256": "79ecaed5c2d507dffab1649d018c774be8709b19cd2c36e141ef677484bf4434",
+    "bytes": 147211,
+    "pages": 1,
+    "selected_pages": "all",
+    "path_counts": [
+      124
+    ],
+    "page_sizes": [
+      [
+        1190.550048828125,
+        841.8900146484375
+      ]
+    ],
+    "source_scale_tokens": [
+      [
+        "1:2"
+      ]
+    ],
+    "source_url": "https://github.com/guansk/ArcBlue-HMT-Lite/blob/8b5ed9b6e23af8c16be793d1557407da5425781e/fabrication_drawings/base_mounting_plate_A.pdf",
+    "attribution": "ArcBlue HMT-Lite project / guansk",
+    "redistribution": "source and DXF not published; metrics and links only"
+  },
+  {
+    "id": "arcblue_middle_cross_beam",
+    "repo": "guansk/ArcBlue-HMT-Lite",
+    "revision": "8b5ed9b6e23af8c16be793d1557407da5425781e",
+    "licence": "CERN-OHL-S-2.0",
+    "license_url": "https://github.com/guansk/ArcBlue-HMT-Lite/blob/8b5ed9b6e23af8c16be793d1557407da5425781e/LICENSE-HARDWARE",
+    "industry": "fabricated telescope steel frame",
+    "path": "fabrication_drawings/middle_cross_beam.pdf",
+    "sha256": "67ce85caf19c06896a583ad6cd24fde1f5d799d022693fb50acaa8ae63571a0b",
+    "bytes": 108853,
+    "pages": 1,
+    "selected_pages": "all",
+    "path_counts": [
+      10
+    ],
+    "page_sizes": [
+      [
+        1190.550048828125,
+        841.8900146484375
+      ]
+    ],
+    "source_scale_tokens": [
+      [
+        "1:3"
+      ]
+    ],
+    "source_url": "https://github.com/guansk/ArcBlue-HMT-Lite/blob/8b5ed9b6e23af8c16be793d1557407da5425781e/fabrication_drawings/middle_cross_beam.pdf",
+    "attribution": "ArcBlue HMT-Lite project / guansk",
+    "redistribution": "source and DXF not published; metrics and links only"
+  },
+  {
+    "id": "biogas_CE002_GA_Plan_and_Section_rev02",
+    "repo": "creativenergie/open-source-biogas-digester",
+    "revision": "b7f632de823f647555edbd22a803f46f45c7513f",
+    "licence": "CERN-OHL-1.2 (README explicitly licenses drawings; license file confirmed)",
+    "license_url": "https://github.com/creativenergie/open-source-biogas-digester/blob/b7f632de823f647555edbd22a803f46f45c7513f/CERN%20Open%20Hardware%20Licence%20v1.txt",
+    "industry": "biogas civil/pipe process",
+    "path": "CE002 GA Plan & Section rev02.pdf",
+    "sha256": "05bfda1fd428440b8c087217512c5808aecf720fa5ceaa7b1ae306870ff4b61f",
+    "bytes": 908995,
+    "pages": 1,
+    "selected_pages": "all",
+    "path_counts": [
+      13718
+    ],
+    "page_sizes": [
+      [
+        1190.0,
+        841.0
+      ]
+    ],
+    "source_scale_tokens": [
+      []
+    ],
+    "source_url": "https://github.com/creativenergie/open-source-biogas-digester/blob/b7f632de823f647555edbd22a803f46f45c7513f/CE002%20GA%20Plan%20%26%20Section%20rev02.pdf",
+    "attribution": "Creativenergie",
+    "redistribution": "source and DXF not published; metrics and links only"
+  },
+  {
+    "id": "biogas_CE003_GA_Plan_and_Section_rev02",
+    "repo": "creativenergie/open-source-biogas-digester",
+    "revision": "b7f632de823f647555edbd22a803f46f45c7513f",
+    "licence": "CERN-OHL-1.2 (README explicitly licenses drawings; license file confirmed)",
+    "license_url": "https://github.com/creativenergie/open-source-biogas-digester/blob/b7f632de823f647555edbd22a803f46f45c7513f/CERN%20Open%20Hardware%20Licence%20v1.txt",
+    "industry": "biogas civil/pipe process",
+    "path": "CE003 GA Plan & Section rev02.pdf",
+    "sha256": "90931eafe564405699768f6427d8fcf2cf9dce2d15125a46c08679dd8968e2c6",
+    "bytes": 176199,
+    "pages": 1,
+    "selected_pages": "all",
+    "path_counts": [
+      11519
+    ],
+    "page_sizes": [
+      [
+        1191.0,
+        842.0
+      ]
+    ],
+    "source_scale_tokens": [
+      []
+    ],
+    "source_url": "https://github.com/creativenergie/open-source-biogas-digester/blob/b7f632de823f647555edbd22a803f46f45c7513f/CE003%20GA%20Plan%20%26%20Section%20rev02.pdf",
+    "attribution": "Creativenergie",
+    "redistribution": "source and DXF not published; metrics and links only"
+  },
+  {
+    "id": "biogas_CE003_Section_AA_rev02",
+    "repo": "creativenergie/open-source-biogas-digester",
+    "revision": "b7f632de823f647555edbd22a803f46f45c7513f",
+    "licence": "CERN-OHL-1.2 (README explicitly licenses drawings; license file confirmed)",
+    "license_url": "https://github.com/creativenergie/open-source-biogas-digester/blob/b7f632de823f647555edbd22a803f46f45c7513f/CERN%20Open%20Hardware%20Licence%20v1.txt",
+    "industry": "biogas civil/pipe process",
+    "path": "CE003 Section AA rev02.pdf",
+    "sha256": "fc65ea376339d93440e6a2171408ff92f72e9fdf75c9a83ca42e519e3c665b68",
+    "bytes": 123250,
+    "pages": 1,
+    "selected_pages": "all",
+    "path_counts": [
+      7966
+    ],
+    "page_sizes": [
+      [
+        1191.0,
+        842.0
+      ]
+    ],
+    "source_scale_tokens": [
+      []
+    ],
+    "source_url": "https://github.com/creativenergie/open-source-biogas-digester/blob/b7f632de823f647555edbd22a803f46f45c7513f/CE003%20Section%20AA%20rev02.pdf",
+    "attribution": "Creativenergie",
+    "redistribution": "source and DXF not published; metrics and links only"
+  },
+  {
+    "id": "bms_10003_BackPlateAsm",
+    "repo": "LibreSolar/bms-c1",
+    "revision": "7c2dcc1c4f266ce2a977c386ddaa4319f1ed1095",
+    "licence": "CERN-OHL-W-2.0 hardware / CC-BY-SA-4.0 docs",
+    "license_url": "https://github.com/LibreSolar/bms-c1/blob/7c2dcc1c4f266ce2a977c386ddaa4319f1ed1095/LICENCE",
+    "industry": "renewable energy heat sink",
+    "path": "housing/10003_BackPlateAsm.pdf",
+    "sha256": "2834e5b25a33af6077da7ea765d9eb9a5b686ed3dfcdc7d96942d49fc3e5d076",
+    "bytes": 300041,
+    "pages": 1,
+    "selected_pages": "all",
+    "path_counts": [
+      270
+    ],
+    "page_sizes": [
+      [
+        1684.0,
+        1191.0
+      ]
+    ],
+    "source_scale_tokens": [
+      [
+        "1:1"
+      ]
+    ],
+    "source_url": "https://github.com/LibreSolar/bms-c1/blob/7c2dcc1c4f266ce2a977c386ddaa4319f1ed1095/housing/10003_BackPlateAsm.pdf",
+    "attribution": "LibreSolar / Martin Jäger",
+    "redistribution": "source and DXF not published; credited comparison render in source notices"
+  },
+  {
+    "id": "scara_drawings",
+    "repo": "Clip2004/scara-robot-rrp",
+    "revision": "e7176e045b1fffc254641a30381dfe1ba95398e1",
+    "licence": "MIT (repository LICENSE; associated documentation); prototype CAD drawing set",
+    "license_url": "https://github.com/Clip2004/scara-robot-rrp/blob/e7176e045b1fffc254641a30381dfe1ba95398e1/LICENSE",
+    "industry": "prototype welding robot",
+    "path": "mechanical/drawings/drawings.pdf",
+    "sha256": "1d43595c9b398d913a21c7077aeaa59a8def9ba6029748cec9347af37d267ca7",
+    "bytes": 746099,
+    "pages": 7,
+    "selected_pages": "all",
+    "path_counts": [
+      260,
+      285,
+      368,
+      207,
+      359,
+      423,
+      377
+    ],
+    "page_sizes": [
+      [
+        842.0,
+        595.0
+      ],
+      [
+        595.0,
+        842.0
+      ],
+      [
+        595.0,
+        842.0
+      ],
+      [
+        595.0,
+        842.0
+      ],
+      [
+        595.0,
+        842.0
+      ],
+      [
+        595.0,
+        842.0
+      ],
+      [
+        595.0,
+        842.0
+      ]
+    ],
+    "source_scale_tokens": [
+      [
+        "2 : 1"
+      ],
+      [
+        "1 : 2",
+        "1:1"
+      ],
+      [
+        "1 : 2"
+      ],
+      [
+        "3 : 1",
+        "3:1",
+        "4:1"
+      ],
+      [
+        "2 : 1",
+        "1:1"
+      ],
+      [
+        "2 : 1",
+        "1:1"
+      ],
+      [
+        "2 : 1"
+      ]
+    ],
+    "source_url": "https://github.com/Clip2004/scara-robot-rrp/blob/e7176e045b1fffc254641a30381dfe1ba95398e1/mechanical/drawings/drawings.pdf",
+    "attribution": "Felipe Jesús Mercado Mercado / project team, Universidad EIA",
+    "redistribution": "source and DXF not published; metrics and links only"
+  }
+]

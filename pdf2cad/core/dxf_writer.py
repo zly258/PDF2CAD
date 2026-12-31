@@ -584,7 +584,7 @@ def _write_insert_attributes(wp, sb, ins_pt, handle_gen=None, owner_handle=None,
     wp(8, sanitize_layer_name(sb.get("layer", "0")))
 
 
-def _write_dimension(wp, bname, d, handle_gen=None, owner_handle=None, dxf_version="AC1032"):
+def _write_dimension(wp, bname, d, handle_gen=None, owner_handle=None, dxf_version="AC1032", dimlfac=1.0):
     """按 d['kind'] 写出符合 AutoCAD 规范的 DIMENSION 实体（支持 LINEAR / ALIGNED / ANGULAR / DIAMETER / RADIUS）。"""
     lay = sanitize_layer_name(d.get("layer", "0"))
     aci = d.get("aci", 2)
@@ -708,6 +708,19 @@ def _write_dimension(wp, bname, d, handle_gen=None, owner_handle=None, dxf_versi
         wp(15, f"{t2[0]:.4f}")
         wp(25, f"{t2[1]:.4f}")
         wp(35, "0.0")
+
+    # A page-local or view-local factor is a real CAD measurement style
+    # override, not a changed text label or a rescaled paper-space feature.
+    factor = d.get("dimlfac")
+    if kind != "ANGULAR" and factor is not None:
+        factor = float(factor)
+        if math.isfinite(factor) and factor > 0 and abs(factor - float(dimlfac)) > 1e-5:
+            wp(1001, "ACAD")
+            wp(1000, "DSTYLE")
+            wp(1002, "{")
+            wp(1070, 144)  # DIMLFAC DIMSTYLE variable code
+            wp(1040, f"{factor:.10g}")
+            wp(1002, "}")
 
 
 def deduplicate_line_pairs(seg_list):
@@ -974,6 +987,15 @@ def _write_r12_dxf(
     wp(4, DEFAULT_TEXT_BIGFONT)
     wp(0, "ENDTAB")
 
+    if any(d.get("dimlfac") is not None and abs(float(d["dimlfac"]) - float(dimlfac)) > 1e-5 for _, d in dim_blocks):
+        wp(0, "TABLE")
+        wp(2, "APPID")
+        wp(70, 1)
+        wp(0, "APPID")
+        wp(2, "ACAD")
+        wp(70, 0)
+        wp(0, "ENDTAB")
+
     wp(0, "TABLE")
     wp(2, "DIMSTYLE")
     wp(70, 2)
@@ -1043,7 +1065,7 @@ def _write_r12_dxf(
     wp(2, "ENTITIES")
 
     for bname, d in dim_blocks:
-        _write_dimension(wp, bname, d, handle_gen=None, owner_handle=None, dxf_version="AC1009")
+        _write_dimension(wp, bname, d, handle_gen=None, owner_handle=None, dxf_version="AC1009", dimlfac=dimlfac)
 
     for bname, sb in sym_inserts:
         ins_pt = sb['ins_pt']
@@ -1451,7 +1473,7 @@ def _write_modern_dxf(
     wp(2, "ENTITIES")
 
     for bname, d in dim_blocks:
-        _write_dimension(wp, bname, d, handle_gen=next_handle, owner_handle=h_ms_blkrec, dxf_version=dxf_version)
+        _write_dimension(wp, bname, d, handle_gen=next_handle, owner_handle=h_ms_blkrec, dxf_version=dxf_version, dimlfac=dimlfac)
 
     for bname, sb in sym_inserts:
         ins_pt = sb['ins_pt']

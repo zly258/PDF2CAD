@@ -233,8 +233,8 @@ def prune_linux_bundle() -> None:
 
     removed = 0
     # Qt 插件目录中的无用插件（libqgtk3.so 会连带整个 GTK3 运行库）
-    for plugin_name in ("libqgtk3.so", "libqgtk4.so", "qtvirtualkeyboardplugin.so"):
-        for plugin in bundle.rglob(plugin_name):
+    for plugin_pat in ("libqgtk3.so*", "libqgtk4.so*", "libqtvirtualkeyboard*.so*"):
+        for plugin in bundle.rglob(plugin_pat):
             if plugin.is_file():
                 plugin.unlink(missing_ok=True)
                 removed += 1

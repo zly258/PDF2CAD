@@ -93,7 +93,7 @@ jobs:
             libx11-6 libxext6 libxrender1 libxfixes3 libxi6 libsm6 libice6 \
             libxcb1 libxcb-xinerama0 libxcb-cursor0 libxcb-icccm4 libxcb-image0 \
             libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 libxcb-shape0 libxcb-xkb1 \
-            libgomp1
+            libgomp1 binutils
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ env.PYTHON_VERSION }}
@@ -109,7 +109,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: PDF2CAD-${{ needs.version.outputs.version }}-linux64
-          path: dist/PDF2CAD-*-linux64.tar.gz
+          path: dist/PDF2CAD-*-linux64.tar.xz
           if-no-files-found: error
 
   release:
@@ -127,7 +127,7 @@ jobs:
         run: |
           ls -la artifacts
           test -f "artifacts/PDF2CAD-${{ needs.version.outputs.version }}-win64.7z"
-          test -f "artifacts/PDF2CAD-${{ needs.version.outputs.version }}-linux64.tar.gz"
+          test -f "artifacts/PDF2CAD-${{ needs.version.outputs.version }}-linux64.tar.xz"
       - name: Create or update GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -137,7 +137,7 @@ jobs:
         shell: bash
         run: |
           WIN="PDF2CAD-${VERSION}-win64.7z"
-          LINUX="PDF2CAD-${VERSION}-linux64.tar.gz"
+          LINUX="PDF2CAD-${VERSION}-linux64.tar.xz"
           WIN_SHA=$(sha256sum "artifacts/${WIN}" | awk '{print $1}')
           LINUX_SHA=$(sha256sum "artifacts/${LINUX}" | awk '{print $1}')
           WIN_SIZE=$(du -h "artifacts/${WIN}" | awk '{print $1}')
